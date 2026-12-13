@@ -69,6 +69,7 @@ jobs:
         with:
           ref: main            # never the event's head: the pipeline code is main's
           persist-credentials: false
+          fetch-depth: 0       # INT-024: trial balance sign-offs are checked against who committed them (git blame)
       - name: Mask tenant settings
         id: mask
         # Public logs guard: every host, tenant name and id in the settings is masked for the rest of the job.

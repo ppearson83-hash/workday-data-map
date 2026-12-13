@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "PSA",
+    "description": "Professional services: hours, billable utilisation and cost by project, person and month on the gold tables (Direct Lake), with roles from the core access model and rows by project (FAB-005)."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "c250b43b-307d-56e8-9742-8333d5a70fb8"
+  }
+}

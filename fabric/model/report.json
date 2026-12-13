@@ -15,13 +15,13 @@
   ]},
   {"id": "movement", "title": "Hires and leavers", "visuals": [
    {"id": "hires_card", "type": "card", "title": "Hires", "pos": [24, 24, 296, 120],
-    "roles": {"Values": ["dim_worker[Hires]"]}},
+    "roles": {"Values": ["fact_worker_event[Hires]"]}},
    {"id": "leavers_card", "type": "card", "title": "Leavers", "pos": [344, 24, 296, 120],
-    "roles": {"Values": ["dim_worker[Leavers]"]}},
+    "roles": {"Values": ["fact_worker_event[Leavers]"]}},
    {"id": "movement_trend", "type": "clusteredColumnChart", "title": "Hires and leavers by month", "pos": [24, 168, 616, 528],
-    "roles": {"Category": ["dim_date[month_start]"], "Y": ["dim_worker[Hires]", "dim_worker[Leavers]"]}},
+    "roles": {"Category": ["dim_date[month_start]"], "Y": ["fact_worker_event[Hires]", "fact_worker_event[Leavers]"]}},
    {"id": "hires_by_job", "type": "clusteredBarChart", "title": "Hires by job family", "pos": [664, 24, 592, 672],
-    "roles": {"Category": ["dim_job_profile[job_family]"], "Y": ["dim_worker[Hires]"]}}
+    "roles": {"Category": ["dim_job_profile[job_family]"], "Y": ["fact_worker_event[Hires]"]}}
   ]},
   {"id": "leave", "title": "Leave", "visuals": [
    {"id": "leave_card", "type": "card", "title": "Leave days approved", "pos": [24, 24, 296, 120],

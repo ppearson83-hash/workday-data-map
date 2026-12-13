@@ -130,6 +130,16 @@ A run outside Actions needs a token. `EVAL_MODEL_TOKEN` is passed through, but t
 
 Live score, 2026-12-02 (Workers AI `@cf/qwen/qwen2.5-coder-32b-instruct`, before the keyword and DISTINCT prompt rules): 13 of 15. The misses were an unquoted `check` column (NL-012) and a list cut short by repeated names under LIMIT 200 (NL-005).
 
+**Why the first scored run gave 2 of 5 (AI-047).** Run 2026-12-05 on `@cf/qwen/qwen2.5-coder-32b-instruct` passed NL-003 and NL-007 and failed three cases, all scored by the reference's first column:
+
+- NL-012 "Which assessment checks are not supported by the map?": the model selected the `"check"` text, not `check_id`, and wrote `map_support = 'not_in_map'`, which drops the `partial` checks; "not supported" means `<> 'supported'`.
+- NL-008 "Which columns have salary in their field name?": the filter was right, but it returned `column_name` and `field` without `table_name`, so the columns could not be told apart or checked.
+- NL-006 "List the health checks with severity 5": the filter was right, but it returned titles and 18 other columns (with list columns aggregated) and no `id`.
+
+Two causes, both fixed in the prompt (`nl2sql/server.mjs`): every view now shows its key columns (`[key: ...]`, `KEYS`) and the model is told to put them first, unrenamed, with one or two readable columns; and a negated condition on a column with allowed values is `<> 'value'`. The scorer is unchanged: an answer a person cannot follow back to a row should not pass.
+
+**Second run (2026-12-13 19:11, after #554): 3 of 5.** NL-001, NL-003 and NL-014 passed. NL-005 ("Which tables point at the worker table?") returned `DISTINCT from_table, from_column` under LIMIT 200, so 435 rows were cut to 200 and some tables were lost; NL-006 still returned `DISTINCT title` without `hc.id`, following the "distinct names" exception. The prompt now names the identifier for each kind of thing asked about ("which health checks" -> `hc.id`), asks for DISTINCT on the identifier only where a view has several rows per thing, and raises the list limit to 1000.
+
 ## Traces (AI-011)
 
 `node evals/run.mjs --model ... --trace` records each case as one agent run in the core's trace tables (the PGlite

@@ -134,11 +134,11 @@ def test_tools_are_read_only_against_the_map_and_the_repository(session):
 
 
 def test_no_engine_tool_on_the_anonymous_map_endpoint():
-    """SEC-017: /mcp (mcp/server.js) keeps its six read-only tools; mcp/test/server.test.js asserts the exact list."""
+    """SEC-017: /mcp (mcp/server.js) keeps only its read-only map tools; mcp/test/server.test.js asserts the exact list."""
     js = text(REPO, 'mcp', 'server.js')
     registered = set(re.findall(r"\{\s*name:\s*'([a-z_]+)'", js))
     assert registered == {'find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see',
-                          'compare_to_target_schema'}
+                          'compare_to_target_schema', 'list_checks', 'explain_check', 'search_map'}
     assert not registered & set(tools.TOOLS)
     assert 'ie.tools' not in js and 'ie/tools' not in js
 

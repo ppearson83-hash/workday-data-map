@@ -28,7 +28,20 @@ PLANTED = {
     "HC-C-002": 1,   # an enabled implementer account
     "HC-I-006": 1,   # an integration system user allowed to sign on to the UI
     "HC-C-024": 1,   # a disabled account that still owns custom reports
+    "HC-D-022": 1,   # still active more than 30 days after the contract end date (TH-019)
 }
+# TH-019: planted for the HR compliance slice (health/people_compliance.py), which reads the tenant's own field and
+# source names from tenant settings; these are the invented names the test sets.
+SLICE_SETTINGS = {"rtw_expiry_field": "rightToWorkExpirationDate", "dsr_source": "dataSubjectRequests",
+                  "dsr_country_field": "requestCountry", "dsr_due_field": "dueDate", "dsr_open_field": "isOpen"}
+SLICE_PLANTED = {"HC-D-014": {"United States of America": 1}, "HC-D-015": {"United Kingdom": 1, "France": 1},
+                 "HC-D-016": {"Germany": 1}, "HC-D-017": {"United Kingdom": 1}, "HC-D-022": {"United Kingdom": 1}}
+# TH-023: items due within 30 days of AS_OF, per (invented) manager. None of them is a finding yet.
+DUE_SETTINGS = {"manager_field": "managerRef", "cert_source": "workerCertifications", "cert_expiry_field": "expiresOn",
+                "cert_manager_field": "managerRef", "bp_step_source": "openBusinessProcessSteps", "bp_step_due_field": "ageingFrom",
+                "bp_step_manager_field": "assigneeManagerRef", "delegation_source": "openDelegations",
+                "delegation_start_field": "beginDate", "delegation_end_field": "endDate", "delegation_manager_field": "delegatorRef"}
+DUE_PLANTED = {"HC-D-022": {"mgr-a": 1, "mgr-b": 1}, "HC-D-023": {"mgr-a": 2}, "HC-D-021": {"mgr-b": 1}, "HC-C-009": {"mgr-c": 1}}
 
 
 def employee(i, **kw):
@@ -43,7 +56,8 @@ def employee(i, **kw):
          "age": 35, "expiredCertifications": [], "primaryHomeAddress": [{"id": "ad1"}], "FTE": 1,
          "scheduledWeeklyHours": 40, "timeType": [{"id": "tt1"}], "payRateType": [{"id": "pr1"}],
          "citizenshipStatusLocaleSensitive": [{"id": "cs1"}], "emergencyContacts": [{"id": "ec1"}],
-         "backgroundCheck": [{"id": "bc1"}]}
+         "backgroundCheck": [{"id": "bc1"}], "rightToWorkExpirationDate": "2028-06-30", "contractEndDate": None,
+         "endEmploymentDate": None, "managerRef": [{"id": "mgr-a"}]}
     r.update(kw)
     return r
 
@@ -63,12 +77,20 @@ def active():
     rows[3]["expiredCertifications"] = [{"id": "cert2"}]
     rows[4].update(hireDate="2027-01-04", originalHireDate="2027-01-04", continuousServiceDate="2027-01-04")  # HC-D-019
     rows[5].update(onLeave=True, firstDayOfLeave="2026-09-01", estimatedLastDayOfLeave="2026-10-01")  # HC-D-038
+    rows[6]["rightToWorkExpirationDate"] = "2026-11-15"                   # HC-D-015 (slice)
+    rows[7].update(workAddress_Country="France", rightToWorkExpirationDate="2026-10-01")  # HC-D-015 (slice)
+    rows[8]["rightToWorkExpirationDate"] = "2027-02-01"                   # expiring, not expired: not counted
+    rows[9]["contractEndDate"] = "2026-09-30"                             # HC-D-022
+    rows[10]["contractEndDate"] = "2026-11-20"                            # passed by 11 days: not counted
+    rows[11]["contractEndDate"] = "2026-12-20"                            # TH-023: due in 19 days, manager a
+    rows[12].update(endEmploymentDate="2026-12-31", managerRef=[{"id": "mgr-b"}])  # TH-023: due in 30 days, manager b
+    rows[13]["contractEndDate"] = "2027-01-15"                            # due in 45 days: not yet
     return rows
 
 
 def terminated():
     rows = [{"workdayID": f"term-{i:03d}", "hasWorkdayAccount": False, "terminationDate1": "2025-06-30",
-             "terminatedWhileOnLeave": False} for i in range(1, 11)]
+             "terminatedWhileOnLeave": False, "workAddress_Country": "United Kingdom"} for i in range(1, 11)]
     rows[0]["hasWorkdayAccount"] = True                                   # HC-C-001
     rows[1]["terminationDate1"] = "2015-03-31"                            # HC-D-017
     return rows
@@ -92,7 +114,38 @@ def accounts():
     return rows
 
 
-SOURCES = {"wql:allActiveEmployees": active, "wql:allTerminatedEmployees": terminated, "wql:allWorkdayAccounts": accounts}
+def requests():
+    """Data subject requests (an invented source name, filled from tenant settings by the slice)."""
+    rows = [{"workdayID": f"dsr-{i:03d}", "requestCountry": "Germany", "dueDate": "2026-11-20", "isOpen": True} for i in range(1, 4)]
+    rows[0]["dueDate"] = "2026-08-01"                                     # HC-D-016: open, 122 days past due
+    rows.append({"workdayID": "dsr-004", "requestCountry": "Germany", "dueDate": "2026-05-01", "isOpen": False})  # closed
+    return rows
+
+
+def certifications():
+    rows = [{"workdayID": f"cert-{i:03d}", "expiresOn": "2027-06-30", "managerRef": [{"id": "mgr-a"}]} for i in range(1, 6)]
+    rows[0]["expiresOn"] = "2026-12-10"                                   # due in 9 days
+    rows[1]["expiresOn"] = "2026-12-30"                                   # due in 29 days
+    rows[2]["expiresOn"] = "2026-11-01"                                   # already expired: a finding, not a warning
+    return rows
+
+
+def bp_steps():
+    rows = [{"workdayID": f"step-{i:03d}", "ageingFrom": "2027-02-01", "assigneeManagerRef": [{"id": "mgr-b"}]} for i in range(1, 4)]
+    rows[0]["ageingFrom"] = "2026-12-05"                                  # reaches the ageing limit in 4 days
+    return rows
+
+
+def delegations():
+    rows = [{"workdayID": f"dlg-{i:03d}", "beginDate": "2026-11-20", "endDate": "2026-12-15", "delegatorRef": [{"id": "mgr-c"}]} for i in range(1, 3)]
+    rows.append({"workdayID": "dlg-003", "beginDate": "2026-11-20", "endDate": None, "delegatorRef": [{"id": "mgr-c"}]})  # open-ended: 30 days on 20 Dec
+    rows.append({"workdayID": "dlg-004", "beginDate": "2026-06-01", "endDate": None, "delegatorRef": [{"id": "mgr-c"}]})  # open-ended past 30 days: a finding
+    return rows
+
+
+SOURCES = {"wql:allActiveEmployees": active, "wql:allTerminatedEmployees": terminated, "wql:allWorkdayAccounts": accounts,
+           "wql:dataSubjectRequests": requests, "wql:workerCertifications": certifications, "wql:openBusinessProcessSteps": bp_steps,
+           "wql:openDelegations": delegations}
 
 
 def write(out):

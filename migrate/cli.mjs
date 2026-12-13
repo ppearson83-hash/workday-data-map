@@ -29,6 +29,7 @@ import { openItems } from './src/openitems.js';
 import { verify, nameHash } from './src/verify.js';
 import { approvals } from './src/approvals.js';
 import { inflightExtract } from './src/inflight.js';
+import { runner } from './src/tbsignoff.js';
 import { COMPANY_COMMANDS, resolveCompany, companyRunId } from './src/company.js';
 import { WorkdayClient, workdayConfig } from './src/workday.js';
 import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
@@ -108,6 +109,10 @@ export async function run(command, args, env = process.env) {
     const { cfg, entities } = hubspotRunConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
     return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
   }
+  // INT-024: who runs the load. Recorded with the reconciliation; their own trial balance sign-offs do not count.
+  // A real ledger load needs a runner Actions vouches for (tbsignoff.js runner): a typed name is not enough.
+  const runBy = runner(env);
+  if (write && ['history', 'sync'].includes(command) && !runBy.verified) { const err = new Error('a real ledger load runs only in Actions, where the runner is known'); err.code = 'run_by_unknown'; throw err; }
   const c = clients(env, { write: write && command !== 'verify' && command !== 'approvals' });
   switch (command) {
     case 'check': return check(c);
@@ -119,13 +124,13 @@ export async function run(command, args, env = process.env) {
       return stageEntity(c, loadConfig(), { entity: String(args.entity || ''), runId: args['run-id'] ? `${co.key}-${args['run-id']}` : '' });
     }
     case 'cutover-extract': return inflightExtract(c, loadConfig(), { runId: String(args['run-id'] || '') });
-    case 'sync': return sync(c, loadConfig(), { apply: write });
+    case 'sync': return sync(c, loadConfig(), { apply: write, runBy });
     case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId });
-    case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId });
+    case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId, runBy });
     case 'verify': return verify(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, person: args.person, via: args.via, nameKey: env.MIGRATE_NAME_KEY });
     case 'approvals': return approvals(c, loadConfig(), { via: args.via, target: args.target, apply: write, runId, stage: (staged, opt) => buildRun(staged, opt) });
-    case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });
+    case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail, runBy });
     default: throw new Error(`unknown command "${command}"`);
   }
 }
@@ -170,6 +175,8 @@ export function emit(r, env = process.env) {
   if (!env.MIGRATE_SEAL_DIR) return r;
   mkdirSync(env.MIGRATE_SEAL_DIR, { recursive: true });
   writeFileSync(`${env.MIGRATE_SEAL_DIR}/result.json`, JSON.stringify(r, null, 2));
+  // INT-024: the run's reconciliation as a file of its own, sealed with the result.
+  if (r?.reconciliation) writeFileSync(`${env.MIGRATE_SEAL_DIR}/reconciliation.json`, JSON.stringify(r.reconciliation, null, 2));
   // MIGRATION RULE MIG-13 (migrate/PLAYBOOK.md)
   return { ...publicCopy(r), sealed: true };
 }

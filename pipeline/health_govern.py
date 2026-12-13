@@ -15,6 +15,10 @@ What fails (each message starts with its rule name):
             not marked read_only there, or its query type is not one of the read-only kinds
   shape     severity 5 above the limit, or a pillar below its floor (limits in backlog/health/governance.json)
   basis     a check's threshold has no source tag (threshold_basis) in the ASM-007 benchmark library format
+  person    a check has no output_level (aggregate, organisation, restricted: ASM-019's levels); its evidence lists
+            people (worker, employee, payee or delegator ids) but it is not restricted; or a restricted check has no
+            legitimate_reasons list (cases that count as green) or no remediation naming the contact role and saying
+            that no pay is paused, held or changed on the finding alone (TH-021)
   version   the catalogue differs from backlog/health/catalogue_lock.json without a higher catalogue_version,
             or the lock was not updated after the bump (run --accept)
 
@@ -43,6 +47,13 @@ BASIS_TYPES = ('benchmark', 'regulation', 'framework', 'practice', 'heuristic')
 POPULATION_KEYS = ('org_size_min', 'org_size_max', 'sector', 'year')
 TOKEN_RE = re.compile(r'[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)+')
 REST_WRITE_RE = re.compile(r'\b(POST|PUT|PATCH|DELETE)\b')
+# TH-021: the levels a check's output may have (the same three as ASM-019 in assessment/engine.py), the evidence
+# wording that means a check lists people, and the statement every restricted check's remediation must make.
+OUTPUT_LEVELS = ('aggregate', 'organisation', 'restricted')
+PERSON_EVIDENCE_RE = re.compile(
+    r'(?i)(?<!no )\b(worker|employee|payee|delegator)s?\b[^.;]*?\bIDs?\b|\bIDs? of the failing (?:\w+ )*?(worker|employee)'
+    r'|\bworker id pairs\b|\(restricted')
+NO_PAY_ACTION = 'No pay is paused, held or changed on this finding alone.'
 
 
 def load_json(path):
@@ -258,6 +269,31 @@ def check_basis(catalogue, limits):
     return errs
 
 
+def check_person(catalogue):
+    """TH-021: a check that finds people says what counts as a legitimate reason and who may contact the person."""
+    errs = []
+    for c in catalogue['checks']:
+        i, level = c['id'], c.get('output_level')
+        if level not in OUTPUT_LEVELS:
+            errs.append(f"person: {i} has output_level {level!r}, not one of {', '.join(OUTPUT_LEVELS)}")
+            continue
+        if level != 'restricted':
+            if PERSON_EVIDENCE_RE.search(str(c.get('evidence') or '')):
+                errs.append(f"person: {i}'s evidence lists people but its output_level is {level}, not restricted")
+            if c.get('legitimate_reasons') is not None or c.get('remediation') is not None:
+                errs.append(f"person: {i} has legitimate_reasons or remediation but is not restricted")
+            continue
+        reasons = c.get('legitimate_reasons')
+        if not isinstance(reasons, list) or not reasons or not all(isinstance(r, str) and r.strip() for r in reasons):
+            errs.append(f'person: {i} is restricted but has no legitimate_reasons list (cases that count as green)')
+        rem = c.get('remediation')
+        if not isinstance(rem, dict) or not str(rem.get('contact_role') or '').strip():
+            errs.append(f'person: {i} is restricted but its remediation names no contact_role')
+        elif NO_PAY_ACTION not in str(rem.get('note') or ''):
+            errs.append(f"person: {i}'s remediation note does not say {NO_PAY_ACTION!r}")
+    return errs
+
+
 def check_version(catalogue, lock):
     v = str(catalogue.get('catalogue_version') or '')
     if not VERSION_RE.match(v):
@@ -283,7 +319,8 @@ def check_version(catalogue, lock):
 def govern(catalogue, lock, limits, tables, operations, persona_ids, with_version=True):
     """Every problem, in rule order. with_version=False leaves out the lock comparison (used by --accept)."""
     errs = check_ids(catalogue, lock) + check_personas(catalogue, persona_ids) + check_tables(catalogue, tables) \
-        + check_operations(catalogue, operations, tables) + check_shape(catalogue, limits) + check_basis(catalogue, limits)
+        + check_operations(catalogue, operations, tables) + check_shape(catalogue, limits) + check_basis(catalogue, limits) \
+        + check_person(catalogue)
     return errs + (check_version(catalogue, lock) if with_version else [])
 
 

@@ -10,9 +10,8 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015 |
-| 2 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
-| 3 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-011 |
+| 1 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | in_progress | yes |
+| 2 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-011 |
 
 ## Security and trust
 
@@ -23,9 +22,8 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | in_progress | yes |
-| 2 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-010, FAB-011, FAB-007 |
-| 3 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
-| 4 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | yes |
+| 2 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | yes |
+| 3 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | yes |
 
 ## Data map and knowledge bases
 
@@ -33,7 +31,6 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | in_progress | yes |
 
 ## MCP and AI platform
 
@@ -41,17 +38,11 @@ Owns: `mcp/`, `api/`, `evals/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
-| 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
-| 3 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
-| 4 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
-| 5 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 9 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 10 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | proposed | waits on AI-043 |
-| 11 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
+| 1 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | in_progress | yes |
+| 2 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | in_progress | yes |
+| 3 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | in_progress | yes |
+| 4 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
+| 5 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | in_progress | yes |
 
 ## HR app
 
@@ -81,7 +72,6 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-025 Record tenant payloads for the PSA load | P2 | proposed | yes |
 
 ## Tenant health
 
@@ -89,24 +79,6 @@ Owns: `health/`, `backlog/health/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | in_progress | yes |
-| 2 | TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice) | P1 | in_progress | yes |
-| 3 | TH-025 Seal every tenant artifact that leaves GitHub Actions now the repository is public | P1 | in_progress | yes |
-| 4 | TH-020 Build one tenant access layer and make the health checks read through it | P1 | in_progress | yes |
-| 5 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | yes |
-| 6 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on TH-011 |
-| 7 | TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day | P1 | proposed | waits on TH-024 |
-| 8 | TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events) | P1 | proposed | waits on TH-024 |
-| 9 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-017, TH-021 |
-| 10 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
-| 11 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-019, TH-021 |
-| 12 | TH-009 Ship the payroll pack | P2 | proposed | waits on TH-021 |
-| 13 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
-| 14 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on TH-011 |
-| 15 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-017, TH-021 |
-| 16 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
-| 17 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
-| 18 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
 
 ## Assessment
 
@@ -122,7 +94,7 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | in_progress | yes |
-| 2 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | in_progress | waits on INT-025 |
+| 2 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | in_progress | yes |
 
 ## Dynamics migration
 
@@ -130,8 +102,6 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | in_progress | yes |
-| 2 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | in_progress | yes |
 
 ## Fabric and analytics
 
@@ -141,12 +111,6 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | in_progress | waits on FAB-004, FAB-005 |
-| 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
-| 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | yes |
-| 4 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
-| 5 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
-| 6 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
 
@@ -161,7 +125,6 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
 
 ## Module usage and API forecast
 
@@ -177,7 +140,6 @@ Owns: `connections/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | CONN-002 Read-only broker so Actions jobs read a tenant without holding a token | P1 | in_progress | yes |
-| 2 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
 
 ## Operating model
 
@@ -192,4 +154,3 @@ Owns: `industry/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | IND-016 Dry run an industry solution on the demo tenant with Tenant Build | P2 | picked | yes |

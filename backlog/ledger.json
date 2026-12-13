@@ -1,0 +1,4070 @@
+{
+ "generated": "2026-12-13",
+ "wishes": 230,
+ "personas": {
+  "caio": [
+   {
+    "wish": "CAIO-01",
+    "title": "Ship the read-only map MCP server with six intent tools, not a SQL passthrough",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-001",
+      "status": "done"
+     },
+     {
+      "id": "MAP-007",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-001 Ship the read-only map MCP server v1 on Vercel with six intent tools; MAP-007 Publish one chain dataset: table to business process to operation to security domain"
+   },
+   {
+    "wish": "CAIO-02",
+    "title": "Carry provenance and confidence on every fact the agents read",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "MAP-004",
+      "status": "done"
+     },
+     {
+      "id": "MAP-005",
+      "status": "done"
+     },
+     {
+      "id": "FIN-001",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows; MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist; FIN-001 Score the Finance knowledge base against a written question set"
+   },
+   {
+    "wish": "CAIO-03",
+    "title": "Unify the three knowledge bases under one agent-readable manifest and join-key contract",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "MAP-002",
+      "status": "done"
+     },
+     {
+      "id": "MAP-011",
+      "status": "done"
+     },
+     {
+      "id": "MAP-017",
+      "status": "done"
+     },
+     {
+      "id": "MAP-006",
+      "status": "done"
+     },
+     {
+      "id": "FIN-001",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-002 Define one knowledge base manifest and join-key contract, with a validator for HR and PSA; MAP-011 Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot; MAP-017 Make the HR and PSA knowledge bases conform to the contract; MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement; FIN-001 Score the Finance knowledge base against a written question set"
+   },
+   {
+    "wish": "CAIO-04",
+    "title": "Add hybrid semantic search over tables, columns, processes and operations",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-007",
+      "status": "in_progress"
+     }
+    ],
+    "reason": "Taken into AI-007 Add hybrid semantic search over the map as an MCP search tool"
+   },
+   {
+    "wish": "CAIO-05",
+    "title": "Generate MCP tool schemas, API validation and docs from one command registry",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-004",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-004 Stand up the single command registry that generates MCP tools, validators and docs"
+   },
+   {
+    "wish": "CAIO-06",
+    "title": "Make one write contract for every act tool: dry-run diff, idempotency key, requires_approval",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-002",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-002 Define the one write contract and a conformance test kit for every act tool; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "CAIO-07",
+    "title": "Give drafts a first-class home: one exception inbox with the agent's reasoning attached",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-003",
+      "status": "done"
+     },
+     {
+      "id": "PSA-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-003 Build the unified approvals inbox with dated delegation; PSA-014 Draft contracts and rate cards, including from an uploaded SOW"
+   },
+   {
+    "wish": "CAIO-08",
+    "title": "Stand up an agent evaluation and regression suite that gates every release",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-003",
+      "status": "done"
+     },
+     {
+      "id": "SEC-012",
+      "status": "done"
+     },
+     {
+      "id": "AI-008",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-003 Build the golden-question eval set for the map and run it in CI; SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set; AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard"
+   },
+   {
+    "wish": "CAIO-09",
+    "title": "Trace every agent run: tools called, rows touched, tokens, cost and outcome",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-004",
+      "status": "done"
+     },
+     {
+      "id": "SEC-007",
+      "status": "done"
+     },
+     {
+      "id": "AI-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; SEC-007 Make the event log and audit log tamper-evident and exported out of reach; AI-011 Trace every agent run and enforce model-cost budgets"
+   },
+   {
+    "wish": "CAIO-10",
+    "title": "Route work by tier of model, with a no-model fallback for every process",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-013",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-013 Route tasks to model tiers by configuration, with a no-model path for every process"
+   },
+   {
+    "wish": "CAIO-11",
+    "title": "Let scheduled agents keep the knowledge bases fresh by opening reviewed pull requests",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "MAP-001",
+      "status": "done"
+     },
+     {
+      "id": "MAP-011",
+      "status": "done"
+     },
+     {
+      "id": "AI-015",
+      "status": "in_progress"
+     },
+     {
+      "id": "MAP-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-001 Make the pipeline reproducible: lock file, data manifest, assertion tests, CI; MAP-011 Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot; AI-015 Schedule agents that refresh the knowledge bases through pull requests; MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release"
+   },
+   {
+    "wish": "CAIO-12",
+    "title": "Serve the target system's own metadata to agents as a live semantic layer",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-001",
+      "status": "done"
+     },
+     {
+      "id": "SEC-004",
+      "status": "done"
+     },
+     {
+      "id": "AI-009",
+      "status": "in_progress"
+     },
+     {
+      "id": "AI-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-001 Publish the shared core schema: person, organisation, employment, event log and as-of queries; SEC-004 Publish one sensitivity-class register for every column, enforced by CI; AI-009 Answer plain-language questions with the query, definition and data date shown; AI-010 Expose the target system's own catalog as a describe tool"
+   },
+   {
+    "wish": "CAIO-13",
+    "title": "Refuse any agent path that holds its own keys: agents act as the requesting person, always",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-005",
+      "status": "done"
+     },
+     {
+      "id": "SEC-001",
+      "status": "done"
+     },
+     {
+      "id": "SEC-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access; SEC-001 Write up the agent identity decision: agents act as the signed-in person; SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports"
+   },
+   {
+    "wish": "CAIO-14",
+    "title": "Refuse silent auto-approval: one written autonomy policy, enforced in code, across HR, PSA and Finance",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "PSA-004",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "CAIO-15",
+    "title": "Refuse to treat record text as instructions: isolate untrusted content and validate every proposed write",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set"
+   },
+   {
+    "wish": "CAIO-16",
+    "title": "Rebuild the MCP bundle from the KB manifests so Finance and contract ids are served",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "AI-003",
+      "status": "done"
+     },
+     {
+      "id": "AI-017",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-003 Build the golden-question eval set for the map and run it in CI; AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests"
+   },
+   {
+    "wish": "CAIO-17",
+    "title": "Stop collapsing chain provenance to the weakest hop: grade rows and let agents filter",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "MAP-004",
+      "status": "done"
+     },
+     {
+      "id": "AI-018",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows; AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade"
+   },
+   {
+    "wish": "CAIO-18",
+    "title": "Return typed results and record anonymous tool misses to feed the eval set",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "AI-003",
+      "status": "done"
+     },
+     {
+      "id": "AI-019",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-003 Build the golden-question eval set for the map and run it in CI; AI-019 Return typed results and keep an anonymous miss log that feeds the eval set"
+   },
+   {
+    "wish": "CAIO-19",
+    "title": "Put the check catalogue and the engine's concept library under the KB contract",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-002",
+      "status": "done"
+     },
+     {
+      "id": "MAP-018",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first); MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract"
+   },
+   {
+    "wish": "CAIO-20",
+    "title": "Expose the check catalogue to agents as plan tools: what a check needs, reads and may reveal",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-002",
+      "status": "done"
+     },
+     {
+      "id": "AI-020",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first); AI-020 Add list_checks and explain_check tools over the assessment check catalogue"
+   },
+   {
+    "wish": "CAIO-21",
+    "title": "Refuse to add working tools to the anonymous map server: keep it metadata-only by test",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-017",
+      "status": "done"
+     },
+     {
+      "id": "INT-007",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model; INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint"
+   },
+   {
+    "wish": "CAIO-22",
+    "title": "Run the persona and PM loop through the MCP server, and validate wishes by machine",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "AI-023",
+      "status": "in_progress"
+     }
+    ],
+    "reason": "Taken into AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes"
+   },
+   {
+    "wish": "CAIO-23",
+    "title": "Refuse the any-operation tenant write passthrough: put live writes under the write contract",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-024",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-024 Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit"
+   },
+   {
+    "wish": "CAIO-24",
+    "title": "Offer a read-only sign-in to the live tenant server, with write as a separate grant",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-026",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation"
+   },
+   {
+    "wish": "CAIO-25",
+    "title": "Make via_agent a server-set fact and take process definitions and decisions out of core_app's hands",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-028",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "CAIO-26",
+    "title": "Add the agent columns to the core before the log fills: idempotency key, rule id, agent run and draft outcome",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-028",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase"
+   },
+   {
+    "wish": "CAIO-27",
+    "title": "Keep a durable, named audit of live tenant writes in the event_log shape",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-025 Keep a durable, named record of every live tenant write in the event_log shape, with a receipt the person can read"
+   },
+   {
+    "wish": "CAIO-28",
+    "title": "Evaluate agent behaviour on the live tools: go-ahead before a write, and planted text in untrusted_record",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-027",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-027 Measure agent behaviour on the live tools: the documented read path, a go-ahead before any write, and planted text in tenant records"
+   },
+   {
+    "wish": "CAIO-29",
+    "title": "Publish a coverage matrix per knowledge base and return 'not known' with a reason, not an empty list",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "MAP-023",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason"
+   }
+  ],
+  "ceo": [
+   {
+    "wish": "CEO-01",
+    "title": "Publish an honest total cost of running model, by headcount band",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-004",
+      "status": "done"
+     },
+     {
+      "id": "AI-012",
+      "status": "done"
+     },
+     {
+      "id": "AI-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004); AI-011 Trace every agent run and enforce model-cost budgets"
+   },
+   {
+    "wish": "CEO-02",
+    "title": "Give me one headcount and people-cost view, as of any date",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-007",
+      "status": "done"
+     },
+     {
+      "id": "FIN-013",
+      "status": "done"
+     },
+     {
+      "id": "FIN-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-007 Publish governed people analytics views with written definitions; FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects; FIN-014 Build budgets and position-based headcount budget against actuals"
+   },
+   {
+    "wish": "CEO-03",
+    "title": "Show project and customer margin from signed contract to recognised revenue",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-003",
+      "status": "done"
+     },
+     {
+      "id": "PSA-006",
+      "status": "done"
+     },
+     {
+      "id": "PSA-009",
+      "status": "done"
+     },
+     {
+      "id": "MAP-015",
+      "status": "done"
+     },
+     {
+      "id": "PSA-008",
+      "status": "done"
+     },
+     {
+      "id": "PSA-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled; PSA-006 Give every project a budget, actuals and margin page on one actuals ledger; PSA-009 Forecast estimate at completion with what-if and drift alerts; MAP-015 Add an order-to-cash and procure-to-pay lineage view; PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward; PSA-014 Draft contracts and rate cards, including from an uploaded SOW"
+   },
+   {
+    "wish": "CEO-04",
+    "title": "Shorten the time from work done to invoice sent",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "PSA-003",
+      "status": "done"
+     },
+     {
+      "id": "PSA-005",
+      "status": "done"
+     },
+     {
+      "id": "PSA-007",
+      "status": "done"
+     },
+     {
+      "id": "FIN-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled; PSA-005 Draft invoices from unbilled work and measure days from work to invoice; PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules; FIN-010 Build AR cash application and aging, first slice"
+   },
+   {
+    "wish": "CEO-05",
+    "title": "Report how long every decision waits, and on whom",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-003",
+      "status": "done"
+     },
+     {
+      "id": "HR-007",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-003 Build the unified approvals inbox with dated delegation; HR-007 Publish governed people analytics views with written definitions"
+   },
+   {
+    "wish": "CEO-06",
+    "title": "Let me ask a business question in plain English and trust the answer",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-007",
+      "status": "done"
+     },
+     {
+      "id": "PSA-006",
+      "status": "done"
+     },
+     {
+      "id": "AI-009",
+      "status": "in_progress"
+     }
+    ],
+    "reason": "Taken into HR-007 Publish governed people analytics views with written definitions; PSA-006 Give every project a budget, actuals and margin page on one actuals ledger; AI-009 Answer plain-language questions with the query, definition and data date shown"
+   },
+   {
+    "wish": "CEO-07",
+    "title": "Prove a 90 day path off Workday with a reconciliation report",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-016",
+      "status": "done"
+     },
+     {
+      "id": "MAP-009",
+      "status": "done"
+     },
+     {
+      "id": "HR-008",
+      "status": "done"
+     },
+     {
+      "id": "PSA-015",
+      "status": "done"
+     },
+     {
+      "id": "PSA-023",
+      "status": "done"
+     },
+     {
+      "id": "FIN-034",
+      "status": "done"
+     },
+     {
+      "id": "HR-015",
+      "status": "proposed"
+     },
+     {
+      "id": "PSA-025",
+      "status": "done"
+     },
+     {
+      "id": "PSA-024",
+      "status": "done"
+     },
+     {
+      "id": "FIN-035",
+      "status": "done"
+     },
+     {
+      "id": "PSA-016",
+      "status": "done"
+     },
+     {
+      "id": "MAP-016",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover; MAP-009 Publish a migration field-coverage report: which target columns have no Workday source; HR-008 Load current-state HR data from Workday and reconcile it; PSA-015 Publish the PSA migration source map: which target fields have a Workday source; PSA-023 Least-privilege loader login for PSA loads from a tenant; FIN-034 Least-privilege finance loader login; HR-015 Load full HR history as events and gate cutover on a parallel run; PSA-025 Record tenant payloads for the PSA load; PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices; FIN-035 Per-company close controls: second controller and no skipping checked tasks; PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation; MAP-016 Derive a dependency-ordered extraction plan from the map"
+   },
+   {
+    "wish": "CEO-08",
+    "title": "Show coverage and gaps against what we actually use in Workday",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-002",
+      "status": "done"
+     },
+     {
+      "id": "MAP-003",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-002 Derive the Finance coverage and gap inventory from the knowledge base; MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub)"
+   },
+   {
+    "wish": "CEO-09",
+    "title": "Deliver the Finance blueprint to the same standard as HR and PSA",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-019",
+      "status": "done"
+     },
+     {
+      "id": "FIN-005",
+      "status": "done"
+     },
+     {
+      "id": "FIN-001",
+      "status": "done"
+     },
+     {
+      "id": "FIN-015",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package; FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions; FIN-001 Score the Finance knowledge base against a written question set; FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency"
+   },
+   {
+    "wish": "CEO-10",
+    "title": "Let me approve from a short brief, and delegate when I am away",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-003",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-003 Build the unified approvals inbox with dated delegation"
+   },
+   {
+    "wish": "CEO-11",
+    "title": "Guarantee we can leave: full export and self-host at any time",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-015",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel"
+   },
+   {
+    "wish": "CEO-12",
+    "title": "Never let an agent commit money or change a person's employment unapproved",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "SEC-001",
+      "status": "done"
+     },
+     {
+      "id": "SEC-007",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; SEC-001 Write up the agent identity decision: agents act as the signed-in person; SEC-007 Make the event log and audit log tamper-evident and exported out of reach; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "CEO-13",
+    "title": "No production payroll, pay or personal data without backups and a tested restore",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-004",
+      "status": "done"
+     },
+     {
+      "id": "SEC-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner"
+   },
+   {
+    "wish": "CEO-14",
+    "title": "Stand up a working demo company in a day",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-001",
+      "status": "done"
+     },
+     {
+      "id": "PSA-001",
+      "status": "done"
+     },
+     {
+      "id": "AI-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-001 Publish the shared core schema: person, organisation, employment, event log and as-of queries; PSA-001 Stand up the PSA core schema slice with a seeded demo practice; AI-014 Seed a 500-person demo company that runs hire to first invoice"
+   },
+   {
+    "wish": "CEO-15",
+    "title": "Let anyone ask the map what a Workday thing is and what replaces it",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-001",
+      "status": "done"
+     },
+     {
+      "id": "MAP-004",
+      "status": "done"
+     },
+     {
+      "id": "MAP-007",
+      "status": "done"
+     },
+     {
+      "id": "MAP-008",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-001 Ship the read-only map MCP server v1 on Vercel with six intent tools; MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows; MAP-007 Publish one chain dataset: table to business process to operation to security domain; MAP-008 Finish the business process and lifecycle view in the explorer"
+   },
+   {
+    "wish": "CEO-16",
+    "title": "Publish an adoption ladder: assess, integrate, run alongside, migrate, with time and cost per rung",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "FIN-004",
+      "status": "done"
+     },
+     {
+      "id": "ASM-022",
+      "status": "done"
+     },
+     {
+      "id": "ASM-002",
+      "status": "done"
+     },
+     {
+      "id": "PSA-023",
+      "status": "done"
+     },
+     {
+      "id": "AI-012",
+      "status": "done"
+     },
+     {
+      "id": "PSA-025",
+      "status": "done"
+     },
+     {
+      "id": "PSA-024",
+      "status": "done"
+     },
+     {
+      "id": "PSA-016",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; ASM-022 Price each finding as a range and give a stay, fix or leave verdict; ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first); PSA-023 Least-privilege loader login for PSA loads from a tenant; AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004); PSA-025 Record tenant payloads for the PSA load; PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices; PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation"
+   },
+   {
+    "wish": "CEO-17",
+    "title": "End every assessment with a priced stay, fix or leave verdict per finding",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-022",
+      "status": "done"
+     },
+     {
+      "id": "ASM-008",
+      "status": "done"
+     },
+     {
+      "id": "ASM-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-022 Price each finding as a range and give a stay, fix or leave verdict; ASM-008 Generate a fix plan for each finding from the map chain; ASM-010 Score maturity and operating model, and generate a board pack"
+   },
+   {
+    "wish": "CEO-18",
+    "title": "Make every engine integration retarget to the free system from the same spec",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "INT-018",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-018 Build a second target from the same spec: source fields from the blueprint schema"
+   },
+   {
+    "wish": "CEO-19",
+    "title": "Offer Finance as a layer over our existing ledger before asking us to replace it",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "FIN-019",
+      "status": "done"
+     },
+     {
+      "id": "PSA-005",
+      "status": "done"
+     },
+     {
+      "id": "FIN-006",
+      "status": "done"
+     },
+     {
+      "id": "FIN-013",
+      "status": "done"
+     },
+     {
+      "id": "PSA-008",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package; PSA-005 Draft invoices from unbilled work and measure days from work to invoice; FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance; FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects; PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward"
+   },
+   {
+    "wish": "CEO-20",
+    "title": "Clear the rights to publish and sell before anything is offered to a customer",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-019",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off"
+   },
+   {
+    "wish": "CEO-21",
+    "title": "No savings figure or people recommendation reaches the board without basis, size fit and a named reviewer",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-019",
+      "status": "done"
+     },
+     {
+      "id": "ASM-022",
+      "status": "done"
+     },
+     {
+      "id": "ASM-002",
+      "status": "done"
+     },
+     {
+      "id": "ASM-007",
+      "status": "done"
+     },
+     {
+      "id": "ASM-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-019 Give every check an output level and enforce it: person-level lists restricted, org design findings at organisation level only; ASM-022 Price each finding as a range and give a stay, fix or leave verdict; ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first); ASM-007 Version the benchmark library with a source tag on every threshold; ASM-010 Score maturity and operating model, and generate a board pack"
+   },
+   {
+    "wish": "CEO-23",
+    "title": "Turn the 26 open owner decisions into a ranked decision pack with a default, a deadline and what each one blocks",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-029",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-029 Generate a ranked owner decision pack: default, date, cost to reverse and what each decision blocks"
+   },
+   {
+    "wish": "CEO-24",
+    "title": "Make the health score, the migration and the live demo survive the demo tenant expiring on 8 December",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "TH-018",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures"
+   },
+   {
+    "wish": "CEO-25",
+    "title": "Hold the live tenant server's write tools to the autonomy policy we just signed",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-024",
+      "status": "done"
+     },
+     {
+      "id": "SEC-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-024 Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit; SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs"
+   },
+   {
+    "wish": "CEO-26",
+    "title": "Decide whether we are a route to other ERPs, and put the Business Central pipeline on the adoption ladder or take it off",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "INT-021",
+      "status": "done"
+     },
+     {
+      "id": "INT-022",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions; INT-022 Decide what the Business Central route is for and place it on the adoption ladder, or take it off"
+   },
+   {
+    "wish": "CEO-27",
+    "title": "Report 'done' honestly: unmet acceptance criteria shown on the item, and one status page that cannot go stale",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-023",
+      "status": "in_progress"
+     }
+    ],
+    "reason": "Taken into AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes"
+   },
+   {
+    "wish": "CEO-28",
+    "title": "Ship one thing a person can use on the shared core before starting anything else new",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "HR-021",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-021 Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both"
+   },
+   {
+    "wish": "CEO-29",
+    "title": "Write down the events that end free hosting, and price the day after",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "FIN-004",
+      "status": "done"
+     },
+     {
+      "id": "FIN-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; FIN-025 Write down the events that end free hosting, each with the paid plan it forces"
+   }
+  ],
+  "cfo": [
+   {
+    "wish": "CFO-01",
+    "title": "Publish a Finance coverage and gap report in the explorer",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-002",
+      "status": "done"
+     },
+     {
+      "id": "MAP-003",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-002 Derive the Finance coverage and gap inventory from the knowledge base; MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub)"
+   },
+   {
+    "wish": "CFO-02",
+    "title": "Trace any transaction to the ledger: an order-to-cash and procure-to-pay lineage view",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "MAP-008",
+      "status": "done"
+     },
+     {
+      "id": "FIN-003",
+      "status": "done"
+     },
+     {
+      "id": "MAP-015",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-008 Finish the business process and lifecycle view in the explorer; FIN-003 Build the finance lineage chain: source document to ledger and payment; MAP-015 Add an order-to-cash and procure-to-pay lineage view"
+   },
+   {
+    "wish": "CFO-03",
+    "title": "Add a controls and segregation-of-duties lens to the security explorer and MCP",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-009",
+      "status": "done"
+     },
+     {
+      "id": "MAP-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report; MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy"
+   },
+   {
+    "wish": "CFO-04",
+    "title": "Give every MCP answer a source and confidence tag an auditor would accept",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-001",
+      "status": "done"
+     },
+     {
+      "id": "MAP-004",
+      "status": "done"
+     },
+     {
+      "id": "FIN-001",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-001 Ship the read-only map MCP server v1 on Vercel with six intent tools; MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows; FIN-001 Score the Finance knowledge base against a written question set"
+   },
+   {
+    "wish": "CFO-05",
+    "title": "Build a double-entry general ledger with a posting engine fed by sub-ledger events",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-005",
+      "status": "done"
+     },
+     {
+      "id": "FIN-006",
+      "status": "done"
+     },
+     {
+      "id": "FIN-007",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions; FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance; FIN-007 Add account posting rules so sub-ledger events post to the ledger"
+   },
+   {
+    "wish": "CFO-06",
+    "title": "Build period close with hard period locks, a close checklist and an agent-drafted close pack",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-008",
+      "status": "done"
+     },
+     {
+      "id": "FIN-012",
+      "status": "done"
+     },
+     {
+      "id": "FIN-009",
+      "status": "done"
+     },
+     {
+      "id": "FIN-015",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-008 Build fiscal period status and hard period locks; FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation; FIN-009 Build the close checklist and an agent-drafted close pack; FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency"
+   },
+   {
+    "wish": "CFO-07",
+    "title": "Build one schedule engine for billing and revenue, and keep the two books separate",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-007",
+      "status": "done"
+     },
+     {
+      "id": "PSA-008",
+      "status": "done"
+     },
+     {
+      "id": "PSA-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules; PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward; PSA-014 Draft contracts and rate cards, including from an uploaded SOW"
+   },
+   {
+    "wish": "CFO-08",
+    "title": "Build a WIP and revenue-leakage workbench on the billable-transaction hub",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-003",
+      "status": "done"
+     },
+     {
+      "id": "PSA-005",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled; PSA-005 Draft invoices from unbilled work and measure days from work to invoice"
+   },
+   {
+    "wish": "CFO-09",
+    "title": "Build project margin and budget-vs-actual on one actuals ledger, with estimate at completion",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-006",
+      "status": "done"
+     },
+     {
+      "id": "PSA-009",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-006 Give every project a budget, actuals and margin page on one actuals ledger; PSA-009 Forecast estimate at completion with what-if and drift alerts"
+   },
+   {
+    "wish": "CFO-10",
+    "title": "Build accounts receivable: cash application, aging, dunning and credit memos",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-010 Build AR cash application and aging, first slice"
+   },
+   {
+    "wish": "CFO-11",
+    "title": "Build accounts payable with three-way match, linked to project cost",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval"
+   },
+   {
+    "wish": "CFO-12",
+    "title": "Build position-based headcount budget vs actual and a payroll cost interface",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-013",
+      "status": "done"
+     },
+     {
+      "id": "FIN-014",
+      "status": "done"
+     },
+     {
+      "id": "HR-010",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects; FIN-014 Build budgets and position-based headcount budget against actuals; HR-010 Produce a period payroll export with control totals and take results back"
+   },
+   {
+    "wish": "CFO-13",
+    "title": "Safeguard: no agent may post, approve, pay or change master data that moves money",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "AI-002",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; AI-002 Define the one write contract and a conformance test kit for every act tool; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "CFO-14",
+    "title": "Safeguard: enforce segregation of duties and maker-checker in the database",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-009",
+      "status": "done"
+     },
+     {
+      "id": "FIN-021",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report; FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report"
+   },
+   {
+    "wish": "CFO-15",
+    "title": "Safeguard: immutable, tamper-evident books with as-of reporting and a read-only auditor role",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-018",
+      "status": "done"
+     },
+     {
+      "id": "FIN-008",
+      "status": "done"
+     },
+     {
+      "id": "FIN-016",
+      "status": "done"
+     },
+     {
+      "id": "FIN-006",
+      "status": "done"
+     },
+     {
+      "id": "HR-004",
+      "status": "done"
+     },
+     {
+      "id": "FIN-034",
+      "status": "done"
+     },
+     {
+      "id": "SEC-007",
+      "status": "done"
+     },
+     {
+      "id": "HR-015",
+      "status": "proposed"
+     },
+     {
+      "id": "FIN-035",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file; FIN-008 Build fiscal period status and hard period locks; FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover; FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance; HR-004 Make correct and rescind one-step actions with an as-known timeline; FIN-034 Least-privilege finance loader login; SEC-007 Make the event log and audit log tamper-evident and exported out of reach; HR-015 Load full HR history as events and gate cutover on a parallel run; FIN-035 Per-company close controls: second controller and no skipping checked tasks"
+   },
+   {
+    "wish": "CFO-16",
+    "title": "Load the Finance knowledge base into the map MCP server, with tenant-read facts kept apart from inferred ones",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "AI-017",
+      "status": "done"
+     },
+     {
+      "id": "FIN-001",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests; FIN-001 Score the Finance knowledge base against a written question set"
+   },
+   {
+    "wish": "CFO-17",
+    "title": "Safeguard: close the control holes in the published Finance schema before anyone builds on it",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "FIN-018",
+      "status": "done"
+     },
+     {
+      "id": "FIN-008",
+      "status": "done"
+     },
+     {
+      "id": "FIN-006",
+      "status": "done"
+     },
+     {
+      "id": "FIN-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file; FIN-008 Build fiscal period status and hard period locks; FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance; FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation"
+   },
+   {
+    "wish": "CFO-18",
+    "title": "Correction: add indirect tax (VAT or sales tax) to the Finance scope, or state in writing that it is out",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "FIN-005",
+      "status": "done"
+     },
+     {
+      "id": "FIN-020",
+      "status": "done"
+     },
+     {
+      "id": "PSA-005",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions; FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report; PSA-005 Draft invoices from unbilled work and measure days from work to invoice"
+   },
+   {
+    "wish": "CFO-19",
+    "title": "Run the security and control checks now on the Finance tenant capture and publish the first real findings",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-016",
+      "status": "done"
+     },
+     {
+      "id": "SEC-009",
+      "status": "done"
+     },
+     {
+      "id": "ASM-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-016 Run the security and control checks on the Finance tenant capture and publish the first evidenced findings; SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report; ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations"
+   },
+   {
+    "wish": "CFO-20",
+    "title": "Give the assessment a real Finance controls pack: payables, receivables and cash, with read paths from the Finance knowledge base",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-017",
+      "status": "done"
+     },
+     {
+      "id": "ASM-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base; ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks"
+   },
+   {
+    "wish": "CFO-21",
+    "title": "Safeguard: no payroll, pension or bank file leaves the integration engine without totals tied to the source and a named finance sign-off",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "INT-015",
+      "status": "done"
+     },
+     {
+      "id": "INT-017",
+      "status": "done"
+     },
+     {
+      "id": "FIN-013",
+      "status": "done"
+     },
+     {
+      "id": "INT-004",
+      "status": "done"
+     },
+     {
+      "id": "FIN-012",
+      "status": "done"
+     },
+     {
+      "id": "INT-010",
+      "status": "done"
+     },
+     {
+      "id": "INT-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-015 Refuse to run an interface without a named owner sign-off on its current mapping; INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period; FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects; INT-004 Support header and trailer records in the XSLT compiler; FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation; INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail; INT-011 Add a third example: a fixed-width benefits carrier or bank file"
+   },
+   {
+    "wish": "CFO-22",
+    "title": "Correction: resolve finance approvers from the transaction's dimensions, with dated role holders and a vacancy report",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "FIN-005",
+      "status": "done"
+     },
+     {
+      "id": "FIN-021",
+      "status": "done"
+     },
+     {
+      "id": "FIN-032",
+      "status": "done"
+     },
+     {
+      "id": "FIN-033",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions; FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report; FIN-032 Harden finance approvals: void approvals that do not count, re-route when a role moves mid-flight, and start every document as a draft; FIN-033 Finance approvals: fail closed without routed rows, one resolver pass at submit, server-set document creator"
+   },
+   {
+    "wish": "CFO-23",
+    "title": "Safeguard: hold the live tenant write tools to the autonomy policy, with money-moving operations blocked by default and a named audit record",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-024",
+      "status": "done"
+     },
+     {
+      "id": "SEC-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-024 Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit; SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs"
+   },
+   {
+    "wish": "CFO-24",
+    "title": "Safeguard: stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "FIN-023",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role"
+   },
+   {
+    "wish": "CFO-25",
+    "title": "Give every unattended finance job a named owner and a narrow grant, and never let a service account decide",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-029",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision"
+   },
+   {
+    "wish": "CFO-26",
+    "title": "Correction: make the Business Central migration the worked example of keep-your-ledger mode, with a balance reconciliation I can sign",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "INT-021",
+      "status": "done"
+     },
+     {
+      "id": "INT-024",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions; INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode"
+   },
+   {
+    "wish": "CFO-27",
+    "title": "Correction: put materiality into the health score as a per-tenant parameter and show money at risk beside the number",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "TH-001",
+      "status": "done"
+     },
+     {
+      "id": "TH-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set; TH-006 Ship the finance close and controls pack"
+   },
+   {
+    "wish": "CFO-28",
+    "title": "Safeguard: an untested critical control must not read as a healthy tenant",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "TH-001",
+      "status": "done"
+     },
+     {
+      "id": "TH-013",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set; TH-013 Trend view and board one-pager"
+   },
+   {
+    "wish": "CFO-29",
+    "title": "Correction: publish Finance approvers as a labelled reference configuration instead of waiting for documentation that will not exist",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-017",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests"
+   }
+  ],
+  "chro": [
+   {
+    "wish": "CHRO-01",
+    "title": "Ship Hire, Change Job and Terminate as one event-sourced core with dry-run diffs",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-002",
+      "status": "done"
+     },
+     {
+      "id": "HR-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-002 Ship Hire and Change Job as events with a dry-run diff; HR-006 Ship Terminate with enforced onboarding and offboarding checklists"
+   },
+   {
+    "wish": "CHRO-02",
+    "title": "Make correct and rescind first-class, with a 'what did we believe on date X' view",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-001",
+      "status": "done"
+     },
+     {
+      "id": "HR-004",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-001 Publish the shared core schema: person, organisation, employment, event log and as-of queries; HR-004 Make correct and rescind one-step actions with an as-known timeline"
+   },
+   {
+    "wish": "CHRO-03",
+    "title": "Build a reorganisation sandbox with future-dated org design",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-014 Model a reorganisation as a future-dated scenario before committing it"
+   },
+   {
+    "wish": "CHRO-04",
+    "title": "Offer-to-hire without re-keying, on a single person record",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-013",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into HR-013 Carry an accepted offer into Hire on one person record"
+   },
+   {
+    "wish": "CHRO-05",
+    "title": "Onboarding and offboarding as tracked checklists with evidence",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-006",
+      "status": "done"
+     },
+     {
+      "id": "HR-009",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into HR-006 Ship Terminate with enforced onboarding and offboarding checklists; HR-009 Sign in through the company directory and drive accounts from HR events"
+   },
+   {
+    "wish": "CHRO-06",
+    "title": "Absence on a ledger: time off, long leave and return in one place",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-005",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-005 Run time off on a ledger: request, approve, balance and projection"
+   },
+   {
+    "wish": "CHRO-07",
+    "title": "Compensation cycle as bulk draft events with grade and equity checks",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts"
+   },
+   {
+    "wish": "CHRO-08",
+    "title": "People analytics views with definitions I can defend",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-007",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-007 Publish governed people analytics views with written definitions"
+   },
+   {
+    "wish": "CHRO-09",
+    "title": "Performance and goals: a deliberately small version, not 111 tables",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-016",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into HR-016 Add light check-ins and goals instead of a full talent suite"
+   },
+   {
+    "wish": "CHRO-10",
+    "title": "Employee and manager self-service that answers 'why' and 'where is it'",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-003",
+      "status": "done"
+     },
+     {
+      "id": "HR-011",
+      "status": "done"
+     },
+     {
+      "id": "AI-009",
+      "status": "in_progress"
+     },
+     {
+      "id": "AI-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-003 Build the unified approvals inbox with dated delegation; HR-011 Give employees a self-service page for their own details, with safe bank changes; AI-009 Answer plain-language questions with the query, definition and data date shown; AI-010 Expose the target system's own catalog as a describe tool"
+   },
+   {
+    "wish": "CHRO-11",
+    "title": "Show the hire-to-retire journey in the explorer, not just tables",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "MAP-007",
+      "status": "done"
+     },
+     {
+      "id": "MAP-008",
+      "status": "done"
+     },
+     {
+      "id": "MAP-013",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-007 Publish one chain dataset: table to business process to operation to security domain; MAP-008 Finish the business process and lifecycle view in the explorer; MAP-013 Refactor the explorer so new views plug in without touching the core"
+   },
+   {
+    "wish": "CHRO-12",
+    "title": "A coverage and confidence scorecard for the HR knowledge base",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "MAP-003",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub)"
+   },
+   {
+    "wish": "CHRO-13",
+    "title": "Safeguard: special-category data is walled off, logged and suppressed in every output",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-010",
+      "status": "done"
+     },
+     {
+      "id": "SEC-011",
+      "status": "in_progress"
+     },
+     {
+      "id": "SEC-008",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports; SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure; SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked"
+   },
+   {
+    "wish": "CHRO-14",
+    "title": "Safeguard: agents draft, a named human decides, and nobody approves their own event",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "AI-002",
+      "status": "done"
+     },
+     {
+      "id": "SEC-009",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; AI-002 Define the one write contract and a conformance test kit for every act tool; SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "CHRO-15",
+    "title": "Safeguard: no go-live on a tier without backups, and migration must reconcile to zero",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-004",
+      "status": "done"
+     },
+     {
+      "id": "MAP-009",
+      "status": "done"
+     },
+     {
+      "id": "HR-008",
+      "status": "done"
+     },
+     {
+      "id": "SEC-014",
+      "status": "done"
+     },
+     {
+      "id": "HR-015",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; MAP-009 Publish a migration field-coverage report: which target columns have no Workday source; HR-008 Load current-state HR data from Workday and reconcile it; SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner; HR-015 Load full HR history as events and gate cutover on a parallel run"
+   },
+   {
+    "wish": "CHRO-16",
+    "title": "Make 'worker category of equal value' a first-class, versioned object before any pay equity number is produced",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-018",
+      "status": "done"
+     },
+     {
+      "id": "HR-017",
+      "status": "done"
+     },
+     {
+      "id": "ASM-009",
+      "status": "done"
+     },
+     {
+      "id": "HR-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-018 Pay transparency readiness check for reporting year 2026, with a frozen dataset; HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation; ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap); HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts"
+   },
+   {
+    "wish": "CHRO-17",
+    "title": "Run a pay transparency readiness check on the 2026 reporting year and freeze that year's pay data",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-018",
+      "status": "done"
+     },
+     {
+      "id": "ASM-005",
+      "status": "done"
+     },
+     {
+      "id": "ASM-009",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-018 Pay transparency readiness check for reporting year 2026, with a frozen dataset; ASM-005 Create a private snapshot store off the public site; ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)"
+   },
+   {
+    "wish": "CHRO-18",
+    "title": "Build the employee-facing pay transparency duties into the HR system, not only the annual report",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "HR-018",
+      "status": "proposed"
+     },
+     {
+      "id": "HR-013",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes; HR-013 Carry an accepted offer into Hire on one person record"
+   },
+   {
+    "wish": "CHRO-19",
+    "title": "Use the people-side check catalogue as live warnings in every dry-run of the target system",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-002",
+      "status": "done"
+     },
+     {
+      "id": "HR-019",
+      "status": "done"
+     },
+     {
+      "id": "HR-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first); HR-019 Run the people-side check rules as live warnings in every dry run; HR-014 Model a reorganisation as a future-dated scenario before committing it"
+   },
+   {
+    "wish": "CHRO-20",
+    "title": "Keep a decision register for values a supplier format cannot represent, starting with gender",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "INT-013",
+      "status": "done"
+     },
+     {
+      "id": "INT-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-013 Keep a decision register and never recode a value the supplier format cannot carry; INT-006 Confirm value maps against tenant reference values"
+   },
+   {
+    "wish": "CHRO-21",
+    "title": "Safeguard: no HR interface runs until its personal data disclosure is signed off by a named HR owner",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "INT-014",
+      "status": "done"
+     },
+     {
+      "id": "INT-015",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping; INT-015 Refuse to run an interface without a named owner sign-off on its current mapping"
+   },
+   {
+    "wish": "CHRO-22",
+    "title": "Safeguard: org design and cost-of-management findings never become a list of named people to remove",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-019",
+      "status": "done"
+     },
+     {
+      "id": "ASM-008",
+      "status": "done"
+     },
+     {
+      "id": "ASM-010",
+      "status": "done"
+     },
+     {
+      "id": "ASM-015",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-019 Give every check an output level and enforce it: person-level lists restricted, org design findings at organisation level only; ASM-008 Generate a fix plan for each finding from the map chain; ASM-010 Score maturity and operating model, and generate a board pack; ASM-015 Model what-if scenarios: spans, range redesign, remediation budget"
+   },
+   {
+    "wish": "CHRO-23",
+    "title": "Make employment status, hire date and termination date answerable as-of and as-known, like assignment",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "HR-022",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-022 Make employment status, hire date and termination date answerable as-of and as-known"
+   },
+   {
+    "wish": "CHRO-24",
+    "title": "Split person_sensitive: date of birth and legal sex apart from ethnicity and disability, each with provenance",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-004",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-004 Publish one sensitivity-class register for every column, enforced by CI"
+   },
+   {
+    "wish": "CHRO-25",
+    "title": "Safeguard: hold live tenant writes to the same human-only rule as our own system, and name the person in the audit",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-024",
+      "status": "done"
+     },
+     {
+      "id": "SEC-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-024 Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit; SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs"
+   },
+   {
+    "wish": "CHRO-26",
+    "title": "Write the autonomy policy for absence, and never let a rule refuse an employee",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-002",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-002 Define the one write contract and a conformance test kit for every act tool"
+   },
+   {
+    "wish": "CHRO-27",
+    "title": "Give the tenant health score an honest people pillar: say 'not assessed', then ship a thin HR compliance slice",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "TH-001",
+      "status": "done"
+     },
+     {
+      "id": "TH-017",
+      "status": "done"
+     },
+     {
+      "id": "TH-019",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set; TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings; TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar"
+   },
+   {
+    "wish": "CHRO-28",
+    "title": "Seed the awkward people: leavers, rehires, part-timers, two jobs, on leave, future-dated and corrected records",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "HR-023",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test"
+   },
+   {
+    "wish": "CHRO-29",
+    "title": "State what happens to people data in the Workday to Business Central migration before it moves a single worker",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "INT-021",
+      "status": "done"
+     },
+     {
+      "id": "INT-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions; INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions"
+   }
+  ],
+  "cio": [
+   {
+    "wish": "CIO-01",
+    "title": "Publish one canonical shared-core schema across HR, PSA and Finance",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-017",
+      "status": "done"
+     },
+     {
+      "id": "HR-001",
+      "status": "done"
+     },
+     {
+      "id": "PSA-001",
+      "status": "done"
+     },
+     {
+      "id": "FIN-005",
+      "status": "done"
+     },
+     {
+      "id": "MAP-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-017 Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance; HR-001 Publish the shared core schema: person, organisation, employment, event log and as-of queries; PSA-001 Stand up the PSA core schema slice with a seeded demo practice; FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions; MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement"
+   },
+   {
+    "wish": "CIO-02",
+    "title": "Build a resumable Workday extraction kit driven by the mapped operations",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-008",
+      "status": "done"
+     },
+     {
+      "id": "PSA-015",
+      "status": "done"
+     },
+     {
+      "id": "PSA-023",
+      "status": "done"
+     },
+     {
+      "id": "PSA-025",
+      "status": "done"
+     },
+     {
+      "id": "PSA-024",
+      "status": "done"
+     },
+     {
+      "id": "PSA-016",
+      "status": "done"
+     },
+     {
+      "id": "MAP-016",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-008 Load current-state HR data from Workday and reconcile it; PSA-015 Publish the PSA migration source map: which target fields have a Workday source; PSA-023 Least-privilege loader login for PSA loads from a tenant; PSA-025 Record tenant payloads for the PSA load; PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices; PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation; MAP-016 Derive a dependency-ordered extraction plan from the map"
+   },
+   {
+    "wish": "CIO-03",
+    "title": "Publish a migration coverage report: which target fields have no API source",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-002",
+      "status": "done"
+     },
+     {
+      "id": "MAP-009",
+      "status": "done"
+     },
+     {
+      "id": "PSA-015",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-002 Derive the Finance coverage and gap inventory from the knowledge base; MAP-009 Publish a migration field-coverage report: which target columns have no Workday source; PSA-015 Publish the PSA migration source map: which target fields have a Workday source"
+   },
+   {
+    "wish": "CIO-04",
+    "title": "Replace the name-matching API-to-table heuristic with a scored, sourced mapping",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "MAP-005",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist"
+   },
+   {
+    "wish": "CIO-05",
+    "title": "Make the explorer pipeline reproducible, tested and versioned",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "MAP-001",
+      "status": "done"
+     },
+     {
+      "id": "SEC-013",
+      "status": "done"
+     },
+     {
+      "id": "MAP-013",
+      "status": "done"
+     },
+     {
+      "id": "MAP-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-001 Make the pipeline reproducible: lock file, data manifest, assertion tests, CI; SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers; MAP-013 Refactor the explorer so new views plug in without touching the core; MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release"
+   },
+   {
+    "wish": "CIO-06",
+    "title": "Fold the HR, PSA and Finance knowledge bases into one versioned repo with a common contract",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "MAP-002",
+      "status": "done"
+     },
+     {
+      "id": "MAP-004",
+      "status": "done"
+     },
+     {
+      "id": "MAP-011",
+      "status": "done"
+     },
+     {
+      "id": "MAP-017",
+      "status": "done"
+     },
+     {
+      "id": "MAP-006",
+      "status": "done"
+     },
+     {
+      "id": "FIN-001",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-002 Define one knowledge base manifest and join-key contract, with a validator for HR and PSA; MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows; MAP-011 Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot; MAP-017 Make the HR and PSA knowledge bases conform to the contract; MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement; FIN-001 Score the Finance knowledge base against a written question set"
+   },
+   {
+    "wish": "CIO-07",
+    "title": "Remove third-party runtime dependencies from the explorer",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-013",
+      "status": "done"
+     },
+     {
+      "id": "MAP-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers; MAP-010 Self-host the explorer runtime and add a browser smoke test"
+   },
+   {
+    "wish": "CIO-08",
+    "title": "Ship the read-only MCP server with versioned, stable identifiers and provenance",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-001",
+      "status": "done"
+     },
+     {
+      "id": "MAP-002",
+      "status": "done"
+     },
+     {
+      "id": "MAP-004",
+      "status": "done"
+     },
+     {
+      "id": "MAP-007",
+      "status": "done"
+     },
+     {
+      "id": "MAP-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-001 Ship the read-only map MCP server v1 on Vercel with six intent tools; MAP-002 Define one knowledge base manifest and join-key contract, with a validator for HR and PSA; MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows; MAP-007 Publish one chain dataset: table to business process to operation to security domain; MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release"
+   },
+   {
+    "wish": "CIO-09",
+    "title": "Publish one OpenAPI contract and one event catalogue for all three modules",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-004",
+      "status": "done"
+     },
+     {
+      "id": "AI-005",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-004 Stand up the single command registry that generates MCP tools, validators and docs; AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry"
+   },
+   {
+    "wish": "CIO-10",
+    "title": "Build identity lifecycle: SSO, SCIM provisioning out and joiner-mover-leaver events",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-009",
+      "status": "proposed"
+     },
+     {
+      "id": "SEC-016",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into HR-009 Sign in through the company directory and drive accounts from HR events; SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events"
+   },
+   {
+    "wish": "CIO-11",
+    "title": "Build certified payroll and bank interfaces with a reconciliation loop",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-013",
+      "status": "done"
+     },
+     {
+      "id": "FIN-012",
+      "status": "done"
+     },
+     {
+      "id": "HR-010",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects; FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation; HR-010 Produce a period payroll export with control totals and take results back"
+   },
+   {
+    "wish": "CIO-12",
+    "title": "Guarantee a full, documented exit: one-command export of everything",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-015",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel"
+   },
+   {
+    "wish": "CIO-13",
+    "title": "Refuse production on tiers with no backups: enforce backup, restore drill and environments",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-004",
+      "status": "done"
+     },
+     {
+      "id": "SEC-014",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner"
+   },
+   {
+    "wish": "CIO-14",
+    "title": "Add a quota and health dashboard with alerts ahead of every free-tier cliff",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-004",
+      "status": "done"
+     },
+     {
+      "id": "SEC-014",
+      "status": "done"
+     },
+     {
+      "id": "AI-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner; AI-011 Trace every agent run and enforce model-cost budgets"
+   },
+   {
+    "wish": "CIO-15",
+    "title": "Gate cutover on automated reconciliation and a proven rollback",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-016",
+      "status": "done"
+     },
+     {
+      "id": "HR-008",
+      "status": "done"
+     },
+     {
+      "id": "PSA-023",
+      "status": "done"
+     },
+     {
+      "id": "FIN-034",
+      "status": "done"
+     },
+     {
+      "id": "HR-015",
+      "status": "proposed"
+     },
+     {
+      "id": "PSA-025",
+      "status": "done"
+     },
+     {
+      "id": "PSA-024",
+      "status": "done"
+     },
+     {
+      "id": "FIN-035",
+      "status": "done"
+     },
+     {
+      "id": "PSA-016",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover; HR-008 Load current-state HR data from Workday and reconcile it; PSA-023 Least-privilege loader login for PSA loads from a tenant; FIN-034 Least-privilege finance loader login; HR-015 Load full HR history as events and gate cutover on a parallel run; PSA-025 Record tenant payloads for the PSA load; PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices; FIN-035 Per-company close controls: second controller and no skipping checked tasks; PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation"
+   },
+   {
+    "wish": "CIO-16",
+    "title": "Feed the explorer, the MCP bundle and the validator from one knowledge base snapshot",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "MAP-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-011 Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot"
+   },
+   {
+    "wish": "CIO-17",
+    "title": "Load the three blueprint schemas into one Postgres in CI and fail on collisions",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "HR-020",
+      "status": "done"
+     },
+     {
+      "id": "PSA-017",
+      "status": "done"
+     },
+     {
+      "id": "PSA-001",
+      "status": "done"
+     },
+     {
+      "id": "FIN-005",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-020 Load the three blueprint schemas into one Postgres in CI and report every collision; PSA-017 Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance; PSA-001 Stand up the PSA core schema slice with a seeded demo practice; FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions"
+   },
+   {
+    "wish": "CIO-18",
+    "title": "Pin the integration engine to a map version and rebuild its examples when the map changes",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "INT-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-012 Pin the engine to a map version and run its examples in CI"
+   },
+   {
+    "wish": "CIO-19",
+    "title": "Use the integration engine as the migration extractor: target schema in, Workday extract out",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "INT-019",
+      "status": "done"
+     },
+     {
+      "id": "HR-008",
+      "status": "done"
+     },
+     {
+      "id": "PSA-023",
+      "status": "done"
+     },
+     {
+      "id": "PSA-025",
+      "status": "done"
+     },
+     {
+      "id": "PSA-024",
+      "status": "done"
+     },
+     {
+      "id": "PSA-016",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-019 Use the engine as the migration extractor: target table in, Workday extract out; HR-008 Load current-state HR data from Workday and reconcile it; PSA-023 Least-privilege loader login for PSA loads from a tenant; PSA-025 Record tenant payloads for the PSA load; PSA-024 Load PSA data from Workday, second slice: rate cards, tasks, billable transactions and invoices; PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation"
+   },
+   {
+    "wish": "CIO-20",
+    "title": "Record API response fields for the finance migration operations, because the catalog has no ledger",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "FIN-002",
+      "status": "done"
+     },
+     {
+      "id": "FIN-016",
+      "status": "done"
+     },
+     {
+      "id": "MAP-009",
+      "status": "done"
+     },
+     {
+      "id": "MAP-019",
+      "status": "done"
+     },
+     {
+      "id": "FIN-017",
+      "status": "done"
+     },
+     {
+      "id": "FIN-034",
+      "status": "done"
+     },
+     {
+      "id": "FIN-035",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-002 Derive the Finance coverage and gap inventory from the knowledge base; FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover; MAP-009 Publish a migration field-coverage report: which target columns have no Workday source; MAP-019 Add an API field layer: request and response fields for the essential migration operations; FIN-017 Capture request and response fields for the essential finance operations as a map layer; FIN-034 Least-privilege finance loader login; FIN-035 Per-company close controls: second controller and no skipping checked tasks"
+   },
+   {
+    "wish": "CIO-21",
+    "title": "Gate MCP releases on CI and prove the server runs off Vercel",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-017",
+      "status": "done"
+     },
+     {
+      "id": "SEC-018",
+      "status": "done"
+     },
+     {
+      "id": "AI-022",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model; SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green; AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register"
+   },
+   {
+    "wish": "CIO-22",
+    "title": "Decide where generated integrations run, and price it",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "FIN-004",
+      "status": "done"
+     },
+     {
+      "id": "INT-020",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; INT-020 Decide where generated integrations run, and price it"
+   },
+   {
+    "wish": "CIO-23",
+    "title": "Put guardrails on live tenant writes: named tenant, operation allow-list and an audit that names the person",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-024",
+      "status": "done"
+     },
+     {
+      "id": "SEC-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-024 Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit; SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs"
+   },
+   {
+    "wish": "CIO-24",
+    "title": "Give the live tenant endpoint its own deployment, its own sealing key and an off switch for writes",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-024",
+      "status": "done"
+     },
+     {
+      "id": "AI-026",
+      "status": "in_progress"
+     }
+    ],
+    "reason": "Taken into AI-024 Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch; AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in"
+   },
+   {
+    "wish": "CIO-25",
+    "title": "Test core upgrades with data in place, and run the core on Supabase before anything builds on it",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-028",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase"
+   },
+   {
+    "wish": "CIO-26",
+    "title": "Decide the migration shape once: one staged Workday extract, with Business Central and the blueprint as two loaders",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "INT-019",
+      "status": "done"
+     },
+     {
+      "id": "INT-021",
+      "status": "done"
+     },
+     {
+      "id": "INT-023",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-019 Use the engine as the migration extractor: target table in, Workday extract out; INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions; INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders"
+   },
+   {
+    "wish": "CIO-27",
+    "title": "Build one tenant access layer and make every tool that reads a tenant go through it",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "TH-020",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into TH-020 Build one tenant access layer and make the health checks read through it"
+   },
+   {
+    "wish": "CIO-28",
+    "title": "Publish a component register with an owner, a support level and a stop rule for each part",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-022",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register"
+   }
+  ],
+  "ciso": [
+   {
+    "wish": "CISO-01",
+    "title": "Publish one sensitivity-class register for every column, enforced by CI",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-004",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-004 Publish one sensitivity-class register for every column, enforced by CI"
+   },
+   {
+    "wish": "CISO-02",
+    "title": "Ship deny-by-default RLS with an automated cross-role leak test suite",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-005",
+      "status": "done"
+     },
+     {
+      "id": "SEC-032",
+      "status": "done"
+     },
+     {
+      "id": "SEC-030",
+      "status": "done"
+     },
+     {
+      "id": "SEC-031",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access; SEC-032 Pin the Tenant build write guard to main so a branch push cannot change it; SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths; SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another"
+   },
+   {
+    "wish": "CISO-03",
+    "title": "Model roles on positions with org-subtree scope and a 'why can I see this?' explainer",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-005",
+      "status": "done"
+     },
+     {
+      "id": "SEC-030",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access; SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths"
+   },
+   {
+    "wish": "CISO-04",
+    "title": "Give each agent its own identity with intersection-only delegated tokens",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-001",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-001 Write up the agent identity decision: agents act as the signed-in person"
+   },
+   {
+    "wish": "CISO-05",
+    "title": "Enforce draft-only agent writes and human approval in the database, not the prompt",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "AI-002",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; AI-002 Define the one write contract and a conformance test kit for every act tool; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "CISO-06",
+    "title": "Make the audit trail tamper-evident and exportable",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-007",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-007 Make the event log and audit log tamper-evident and exported out of reach"
+   },
+   {
+    "wish": "CISO-07",
+    "title": "Log every sensitive read, including reads used to build an AI answer",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-008",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked"
+   },
+   {
+    "wish": "CISO-08",
+    "title": "Enforce segregation of duties as data, with a conflict report",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-009",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report"
+   },
+   {
+    "wish": "CISO-09",
+    "title": "Build GDPR subject access, erasure and retention on top of the event log",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-011",
+      "status": "in_progress"
+     }
+    ],
+    "reason": "Taken into SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure"
+   },
+   {
+    "wish": "CISO-10",
+    "title": "Keep special-category data out of models, embeddings and logs by default",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-007",
+      "status": "in_progress"
+     },
+     {
+      "id": "SEC-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-007 Add hybrid semantic search over the map as an MCP search tool; SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports"
+   },
+   {
+    "wish": "CISO-11",
+    "title": "Guarantee no tenant data reaches the public explorer or knowledge bases",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-003",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-003 Publish only an allow-listed folder, and prove no tenant data is in it"
+   },
+   {
+    "wish": "CISO-12",
+    "title": "Treat record text as data and red-team the agents for injection and exfiltration",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-012",
+      "status": "done"
+     },
+     {
+      "id": "AI-008",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set; AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard"
+   },
+   {
+    "wish": "CISO-13",
+    "title": "Lock down the read-only MCP server over the data map",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-001",
+      "status": "done"
+     },
+     {
+      "id": "SEC-003",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-001 Ship the read-only map MCP server v1 on Vercel with six intent tools; SEC-003 Publish only an allow-listed folder, and prove no tenant data is in it"
+   },
+   {
+    "wish": "CISO-14",
+    "title": "Add a security crosswalk view to the explorer: domain to role, class and RLS policy",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-004",
+      "status": "done"
+     },
+     {
+      "id": "MAP-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-004 Publish one sensitivity-class register for every column, enforced by CI; MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy"
+   },
+   {
+    "wish": "CISO-15",
+    "title": "Harden secrets, supply chain and free-tier hosting, with an exit plan",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-013",
+      "status": "done"
+     },
+     {
+      "id": "SEC-014",
+      "status": "done"
+     },
+     {
+      "id": "FIN-012",
+      "status": "done"
+     },
+     {
+      "id": "SEC-015",
+      "status": "proposed"
+     },
+     {
+      "id": "SEC-016",
+      "status": "proposed"
+     },
+     {
+      "id": "MAP-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers; SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner; FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation; SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel; SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events; MAP-010 Self-host the explorer runtime and add a browser smoke test"
+   },
+   {
+    "wish": "CISO-16",
+    "title": "Publish the site from an allow-listed output folder, not the repository root",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-003",
+      "status": "done"
+     },
+     {
+      "id": "ASM-005",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-003 Publish only an allow-listed folder, and prove no tenant data is in it; ASM-005 Create a private snapshot store off the public site"
+   },
+   {
+    "wish": "CISO-17",
+    "title": "Keep the anonymous /mcp endpoint metadata-only for good, and close its lock-down review with evidence",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-017",
+      "status": "done"
+     },
+     {
+      "id": "INT-007",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model; INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint"
+   },
+   {
+    "wish": "CISO-18",
+    "title": "Make the CI pipeline a trust boundary: hash-locked installs, actions pinned by commit, deploy gated on checks",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-018",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green"
+   },
+   {
+    "wish": "CISO-19",
+    "title": "Run tenant pulls with a customer-owned, per-pack credential and a signed pull record",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-020",
+      "status": "done"
+     },
+     {
+      "id": "ASM-004",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first; ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client)"
+   },
+   {
+    "wish": "CISO-20",
+    "title": "Treat pay equity runs as a sealed job: pseudonymised in, aggregates out, row-level data purged",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-001",
+      "status": "done"
+     },
+     {
+      "id": "ASM-003",
+      "status": "done"
+     },
+     {
+      "id": "SEC-021",
+      "status": "done"
+     },
+     {
+      "id": "ASM-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-001 Build a synthetic test tenant extract seeded with known findings; ASM-003 Enforce privacy controls for pay equity and special-category checks; SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked; ASM-012 Run checks continuously and diff results at each Workday release"
+   },
+   {
+    "wish": "CISO-21",
+    "title": "Accept only synthetic or scrubbed sample files into the integration engine, and prove it",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-022",
+      "status": "done"
+     },
+     {
+      "id": "INT-002",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-022 Let only synthetic or scrubbed sample files into the integration engine, and generate every example from a seed; INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs"
+   },
+   {
+    "wish": "CISO-22",
+    "title": "Make the generated security design least-privilege and checkable, not a starting list to confirm",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-023",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing"
+   },
+   {
+    "wish": "CISO-23",
+    "title": "Put the live tenant write tools under the autonomy policy: an operation allow-list, human_only refused, a dry run first",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-024",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-024 Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch"
+   },
+   {
+    "wish": "CISO-24",
+    "title": "Make every live tenant write attributable and keep the record out of the runtime logs",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs"
+   },
+   {
+    "wish": "CISO-25",
+    "title": "Give the live endpoint real session control: separate sealing key, per-session revocation, write scope by opt-in, non-production tenants only",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-024",
+      "status": "done"
+     },
+     {
+      "id": "SEC-026",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-024 Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit; SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation"
+   },
+   {
+    "wish": "CISO-26",
+    "title": "Close the gap between grants and row-level security in the shared core schema",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-027",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-027 Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables"
+   },
+   {
+    "wish": "CISO-27",
+    "title": "Set the actor, the agent name and the timestamps on the server, and prove a client cannot forge them",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-028",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables"
+   },
+   {
+    "wish": "CISO-28",
+    "title": "Decide unattended jobs properly: a service account register with an owner, narrow grants and no interactive login",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-029",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision"
+   },
+   {
+    "wish": "CISO-29",
+    "title": "Never let an unknown access answer read as 'nobody': mark missing security groups as unknown and keep tenant-read approvers out of the published KB",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "MAP-023",
+      "status": "done"
+     },
+     {
+      "id": "MAP-024",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason; MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks"
+   }
+  ],
+  "employee": [
+   {
+    "wish": "EMP-01",
+    "title": "Log my time by just saying it",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-002",
+      "status": "done"
+     },
+     {
+      "id": "PSA-013",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-002 Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff; PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted"
+   },
+   {
+    "wish": "EMP-02",
+    "title": "Tell me why my time or expense was bounced, and let me fix it in place",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-004",
+      "status": "done"
+     },
+     {
+      "id": "PSA-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason; PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items"
+   },
+   {
+    "wish": "EMP-03",
+    "title": "Photograph a receipt and get a finished expense line",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "FIN-011",
+      "status": "done"
+     },
+     {
+      "id": "PSA-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval; PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items"
+   },
+   {
+    "wish": "EMP-04",
+    "title": "Request time off in a sentence and see the knock-on effects first",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-005",
+      "status": "done"
+     },
+     {
+      "id": "PSA-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-005 Run time off on a ledger: request, approve, balance and projection; PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking"
+   },
+   {
+    "wish": "EMP-05",
+    "title": "Show me my balance as a ledger I can check",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-005",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-005 Run time off on a ledger: request, approve, balance and projection"
+   },
+   {
+    "wish": "EMP-06",
+    "title": "Change my own bank details safely",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-011 Give employees a self-service page for their own details, with safe bank changes"
+   },
+   {
+    "wish": "EMP-07",
+    "title": "Give me my payslips even though payroll is not built here",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-011",
+      "status": "done"
+     },
+     {
+      "id": "HR-010",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into HR-011 Give employees a self-service page for their own details, with safe bank changes; HR-010 Produce a period payroll export with control totals and take results back"
+   },
+   {
+    "wish": "EMP-08",
+    "title": "Onboard me from my phone before day one",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-006 Ship Terminate with enforced onboarding and offboarding checklists"
+   },
+   {
+    "wish": "EMP-09",
+    "title": "One 'My data' page: everything held about me, and who can see it",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-005",
+      "status": "done"
+     },
+     {
+      "id": "HR-011",
+      "status": "done"
+     },
+     {
+      "id": "SEC-031",
+      "status": "done"
+     },
+     {
+      "id": "SEC-011",
+      "status": "in_progress"
+     }
+    ],
+    "reason": "Taken into SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access; HR-011 Give employees a self-service page for their own details, with safe bank changes; SEC-031 Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another; SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure"
+   },
+   {
+    "wish": "EMP-10",
+    "title": "Show me who actually looked at my sensitive data, including AI",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-008",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked"
+   },
+   {
+    "wish": "EMP-11",
+    "title": "Never let an agent act as me without my confirmation, and never let it approve",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "AI-002",
+      "status": "done"
+     },
+     {
+      "id": "SEC-001",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; AI-002 Define the one write contract and a conformance test kit for every act tool; SEC-001 Write up the agent identity decision: agents act as the signed-in person; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "EMP-12",
+    "title": "Keep my special-category data and private notes out of models and out of staffing",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-010",
+      "status": "done"
+     },
+     {
+      "id": "AI-007",
+      "status": "in_progress"
+     },
+     {
+      "id": "SEC-010",
+      "status": "done"
+     },
+     {
+      "id": "HR-016",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into PSA-010 Add a worker-owned skills profile that staffing can read and explain; AI-007 Add hybrid semantic search over the map as an MCP search tool; SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports; HR-016 Add light check-ins and goals instead of a full talent suite"
+   },
+   {
+    "wish": "EMP-13",
+    "title": "Let me own my skills profile and see why I was or was not staffed",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-011",
+      "status": "done"
+     },
+     {
+      "id": "PSA-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking; PSA-010 Add a worker-owned skills profile that staffing can read and explain"
+   },
+   {
+    "wish": "EMP-14",
+    "title": "Ask anything about me or policy in plain language, with sources",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-011",
+      "status": "done"
+     },
+     {
+      "id": "AI-009",
+      "status": "in_progress"
+     }
+    ],
+    "reason": "Taken into HR-011 Give employees a self-service page for their own details, with safe bank changes; AI-009 Answer plain-language questions with the query, definition and data date shown"
+   },
+   {
+    "wish": "EMP-15",
+    "title": "Publish a plain-language 'what this field means and who sees it' glossary from the map",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-004",
+      "status": "done"
+     },
+     {
+      "id": "MAP-012",
+      "status": "done"
+     },
+     {
+      "id": "MAP-021",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-004 Publish one sensitivity-class register for every column, enforced by CI; MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy; MAP-021 Publish plain-language 'data about a worker' pages for employees"
+   },
+   {
+    "wish": "EMP-16",
+    "title": "Publish a one-page 'what this supplier gets about you' sheet from every integration mapping",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "INT-014",
+      "status": "done"
+     },
+     {
+      "id": "INT-008",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping; INT-008 Export the generated design documents to Claude Docs or Word"
+   },
+   {
+    "wish": "EMP-17",
+    "title": "Fail the integration build when it sends more about me than the supplier requires",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "INT-016",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-016 Fail the build when a mapping sends more than the supplier requires"
+   },
+   {
+    "wish": "EMP-18",
+    "title": "Never silently recode who I am to fit a supplier's code list",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "INT-013",
+      "status": "done"
+     },
+     {
+      "id": "INT-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-013 Keep a decision register and never recode a value the supplier format cannot carry; INT-006 Confirm value maps against tenant reference values"
+   },
+   {
+    "wish": "EMP-19",
+    "title": "Keep person-level reward findings out of the consultant's report, not just pay equity cohorts",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-003",
+      "status": "done"
+     },
+     {
+      "id": "ASM-019",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-003 Enforce privacy controls for pay equity and special-category checks; ASM-019 Give every check an output level and enforce it: person-level lists restricted, org design findings at organisation level only"
+   },
+   {
+    "wish": "EMP-20",
+    "title": "Tell staff before an assessment reads their records, in a notice the tool writes itself",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-020",
+      "status": "done"
+     },
+     {
+      "id": "ASM-004",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first; ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client)"
+   },
+   {
+    "wish": "EMP-21",
+    "title": "Show me my own pay band position and my category's average once the assessment computes them",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-009",
+      "status": "done"
+     },
+     {
+      "id": "HR-018",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap); HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes"
+   },
+   {
+    "wish": "EMP-22",
+    "title": "Add a plain-language 'data about a worker' answer to the live MCP server and explorer",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "MAP-022",
+      "status": "done"
+     },
+     {
+      "id": "MAP-021",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-022 Publish manager task cards generated from the map; MAP-021 Publish plain-language 'data about a worker' pages for employees"
+   },
+   {
+    "wish": "EMP-23",
+    "title": "Deny by default on the person tables before anyone is told to grant core_app to signed-in users",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-027",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-027 Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables"
+   },
+   {
+    "wish": "EMP-24",
+    "title": "Make every change to my personal details an event, with no silent update or delete",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "HR-024",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-024 Change personal details only through events: no silent update or delete on the person tables"
+   },
+   {
+    "wish": "EMP-25",
+    "title": "Split 'gender' into what the law needs and what I told you, and let me decline",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "HR-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value"
+   },
+   {
+    "wish": "EMP-26",
+    "title": "Hold the live tenant write tools to the autonomy policy, and give me a receipt",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-024",
+      "status": "done"
+     },
+     {
+      "id": "AI-025",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-024 Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch; AI-025 Keep a durable, named record of every live tenant write in the event_log shape, with a receipt the person can read"
+   },
+   {
+    "wish": "EMP-27",
+    "title": "Tell me when a rule, not a person, decided my request, and make an agent decision impossible in the table",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "SEC-028",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "EMP-28",
+    "title": "Stop the health score rewarding HR for filling in what I chose not to say, or for chasing me over a shared bank account",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "TH-021",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found"
+   },
+   {
+    "wish": "EMP-29",
+    "title": "Add a staff-side pack to the health check: is this tenant healthy for the people in it?",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "TH-022",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into TH-022 Add a staff-side pack: is this tenant healthy for the people in it?"
+   }
+  ],
+  "manager": [
+   {
+    "wish": "MGR-01",
+    "title": "Build one approvals inbox across HR, time, expenses and project staffing",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-003",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-003 Build the unified approvals inbox with dated delegation"
+   },
+   {
+    "wish": "MGR-02",
+    "title": "Auto-approve in-policy time and expenses, route only the exceptions to me",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "PSA-004",
+      "status": "done"
+     },
+     {
+      "id": "PSA-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason; PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items"
+   },
+   {
+    "wish": "MGR-03",
+    "title": "Hire and onboard a team member from one sentence, with a tracked checklist",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-002",
+      "status": "done"
+     },
+     {
+      "id": "HR-006",
+      "status": "done"
+     },
+     {
+      "id": "HR-013",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into HR-002 Ship Hire and Change Job as events with a dry-run diff; HR-006 Ship Terminate with enforced onboarding and offboarding checklists; HR-013 Carry an accepted offer into Hire on one person record"
+   },
+   {
+    "wish": "MGR-04",
+    "title": "Propose job and pay changes with a plain-language preview before anything is submitted",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-002",
+      "status": "done"
+     },
+     {
+      "id": "HR-012",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-002 Ship Hire and Change Job as events with a dry-run diff; HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts"
+   },
+   {
+    "wish": "MGR-05",
+    "title": "Show team absence and project capacity in one calendar",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-005",
+      "status": "done"
+     },
+     {
+      "id": "PSA-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-005 Run time off on a ledger: request, approve, balance and projection; PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking"
+   },
+   {
+    "wish": "MGR-06",
+    "title": "Add lightweight performance check-ins and goals, not a full review cycle",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-016",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into HR-016 Add light check-ins and goals instead of a full talent suite"
+   },
+   {
+    "wish": "MGR-07",
+    "title": "Staff a project by asking who is available, with reasons for each suggestion",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking"
+   },
+   {
+    "wish": "MGR-08",
+    "title": "Give every project a live budget, burn and margin page with a forecast",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-006",
+      "status": "done"
+     },
+     {
+      "id": "FIN-022",
+      "status": "done"
+     },
+     {
+      "id": "PSA-009",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-006 Give every project a budget, actuals and margin page on one actuals ledger; FIN-022 Show budget, actuals, commitments and remaining at the moment of approval; PSA-009 Forecast estimate at completion with what-if and drift alerts"
+   },
+   {
+    "wish": "MGR-09",
+    "title": "Pre-fill my team's timesheets and my own from assignments and the calendar",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "PSA-002",
+      "status": "done"
+     },
+     {
+      "id": "PSA-013",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-002 Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff; PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted"
+   },
+   {
+    "wish": "MGR-10",
+    "title": "Answer team and project questions in plain language, with saved weekly reports",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-007",
+      "status": "done"
+     },
+     {
+      "id": "PSA-006",
+      "status": "done"
+     },
+     {
+      "id": "AI-009",
+      "status": "in_progress"
+     }
+    ],
+    "reason": "Taken into HR-007 Publish governed people analytics views with written definitions; PSA-006 Give every project a budget, actuals and margin page on one actuals ledger; AI-009 Answer plain-language questions with the query, definition and data date shown"
+   },
+   {
+    "wish": "MGR-11",
+    "title": "Delegate my inbox when I am away and hand over cleanly when someone leaves",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-003",
+      "status": "done"
+     },
+     {
+      "id": "HR-006",
+      "status": "done"
+     },
+     {
+      "id": "SEC-016",
+      "status": "proposed"
+     }
+    ],
+    "reason": "Taken into HR-003 Build the unified approvals inbox with dated delegation; HR-006 Ship Terminate with enforced onboarding and offboarding checklists; SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events"
+   },
+   {
+    "wish": "MGR-12",
+    "title": "Let the MCP map explain a manager task end to end",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "AI-001",
+      "status": "done"
+     },
+     {
+      "id": "MAP-007",
+      "status": "done"
+     },
+     {
+      "id": "MAP-008",
+      "status": "done"
+     },
+     {
+      "id": "MAP-022",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-001 Ship the read-only map MCP server v1 on Vercel with six intent tools; MAP-007 Publish one chain dataset: table to business process to operation to security domain; MAP-008 Finish the business process and lifecycle view in the explorer; MAP-022 Publish manager task cards generated from the map"
+   },
+   {
+    "wish": "MGR-13",
+    "title": "Never let an agent approve on my behalf without my explicit confirmation",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "AI-002",
+      "status": "done"
+     },
+     {
+      "id": "PSA-004",
+      "status": "done"
+     },
+     {
+      "id": "SEC-006",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; AI-002 Define the one write contract and a conformance test kit for every act tool; PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason; SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch"
+   },
+   {
+    "wish": "MGR-14",
+    "title": "Keep my project manager role from exposing pay and personal data of people outside my line",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "SEC-005",
+      "status": "done"
+     },
+     {
+      "id": "SEC-030",
+      "status": "done"
+     },
+     {
+      "id": "PSA-006",
+      "status": "done"
+     },
+     {
+      "id": "SEC-008",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access; SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths; PSA-006 Give every project a budget, actuals and margin page on one actuals ledger; SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked"
+   },
+   {
+    "wish": "MGR-15",
+    "title": "Make every assistant-drafted change undoable, and always show me the effective date",
+    "iteration": 1,
+    "items": [
+     {
+      "id": "HR-002",
+      "status": "done"
+     },
+     {
+      "id": "HR-004",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-002 Ship Hire and Change Job as events with a dry-run diff; HR-004 Make correct and rescind one-step actions with an as-known timeline"
+   },
+   {
+    "wish": "MGR-16",
+    "title": "Publish manager task cards generated from the live map MCP",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "MAP-022",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-022 Publish manager task cards generated from the map"
+   },
+   {
+    "wish": "MGR-17",
+    "title": "Show each manager the findings about their own team first, as a one-page team sheet",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "ASM-020",
+      "status": "done"
+     },
+     {
+      "id": "ASM-010",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into ASM-020 Produce a one-page team sheet for each manager from the same extract and rules; ASM-010 Score maturity and operating model, and generate a board pack"
+   },
+   {
+    "wish": "MGR-18",
+    "title": "Let span and cost-of-management checks count project load and take a manager's annotation",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "PSA-018",
+      "status": "done"
+     },
+     {
+      "id": "ASM-021",
+      "status": "done"
+     },
+     {
+      "id": "ASM-015",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-018 Publish the project-side reporting line: who approves time and staffing for whom; ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act; ASM-015 Model what-if scenarios: spans, range redesign, remediation budget"
+   },
+   {
+    "wish": "MGR-19",
+    "title": "Attribute cycle time and data-quality findings to whoever could actually act",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "HR-003",
+      "status": "done"
+     },
+     {
+      "id": "ASM-008",
+      "status": "done"
+     },
+     {
+      "id": "ASM-021",
+      "status": "done"
+     },
+     {
+      "id": "ASM-011",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-003 Build the unified approvals inbox with dated delegation; ASM-008 Generate a fix plan for each finding from the map chain; ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act; ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks"
+   },
+   {
+    "wish": "MGR-20",
+    "title": "Stop the assessment flagging rule-completed time approval as a missing control",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "SEC-002",
+      "status": "done"
+     },
+     {
+      "id": "ASM-016",
+      "status": "done"
+     },
+     {
+      "id": "PSA-004",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command; ASM-016 Run the security and control checks on the Finance tenant capture and publish the first evidenced findings; PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason"
+   },
+   {
+    "wish": "MGR-21",
+    "title": "Show cost-centre budget, commitments and remaining at the moment I approve spend",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "HR-003",
+      "status": "done"
+     },
+     {
+      "id": "FIN-014",
+      "status": "done"
+     },
+     {
+      "id": "FIN-022",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-003 Build the unified approvals inbox with dated delegation; FIN-014 Build budgets and position-based headcount budget against actuals; FIN-022 Show budget, actuals, commitments and remaining at the moment of approval"
+   },
+   {
+    "wish": "MGR-22",
+    "title": "Extend trace_chain to Finance so a manager task can be followed into spend",
+    "iteration": 2,
+    "items": [
+     {
+      "id": "AI-017",
+      "status": "done"
+     },
+     {
+      "id": "MAP-007",
+      "status": "done"
+     },
+     {
+      "id": "FIN-003",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests; MAP-007 Publish one chain dataset: table to business process to operation to security domain; FIN-003 Build the finance lineage chain: source document to ledger and payment"
+   },
+   {
+    "wish": "MGR-23",
+    "title": "Resolve the 'manager' approver to a named person, including when the seat is empty or the manager is the subject",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "HR-026",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-026 Resolve the 'manager' approver to a named person, with a stated fallback when the seat is empty or the manager is the subject"
+   },
+   {
+    "wish": "MGR-24",
+    "title": "Put a preview and a short allow-list in front of the live tenant write tools before a manager is pointed at them",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "AI-024",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into AI-024 Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch"
+   },
+   {
+    "wish": "MGR-25",
+    "title": "Make the sampled review of rule-completed approvals a weekly digest with pull-back, not a second inbox",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "PSA-019",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state"
+   },
+   {
+    "wish": "MGR-26",
+    "title": "Turn the manager-owned health checks into warnings 30 days ahead, each with the task to run",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "TH-023",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it"
+   },
+   {
+    "wish": "MGR-27",
+    "title": "Seed the awkward manager cases into the demo organisation and test them",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "HR-023",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test"
+   },
+   {
+    "wish": "MGR-28",
+    "title": "At cutover, give each manager a list of in-flight approvals and delegations that did not move",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "INT-026",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each"
+   },
+   {
+    "wish": "MGR-29",
+    "title": "Say 'approver not known' on Finance chains and source the approvers for the four spend tasks managers touch",
+    "iteration": 3,
+    "items": [
+     {
+      "id": "MAP-023",
+      "status": "done"
+     },
+     {
+      "id": "MAP-022",
+      "status": "done"
+     },
+     {
+      "id": "MAP-024",
+      "status": "done"
+     }
+    ],
+    "reason": "Taken into MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason; MAP-022 Publish manager task cards generated from the map; MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks"
+   }
+  ]
+ }
+}

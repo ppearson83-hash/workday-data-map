@@ -113,3 +113,15 @@ test('Claude request: key in the header, schema in the system prompt, question a
   const err = async () => new Response('{}', { status: 529 });
   assert.equal((await handleNl2Sql(post('x'), { ANTHROPIC_API_KEY: 'k' }, err)).status, 502);
 });
+
+test('AI-047: every view names its key columns, and each is a real column of that view', async () => {
+  const { KEYS } = await import('../server.mjs');
+  const schema = (await import('../schema.mjs')).default;
+  for (const v of schema.views) {
+    assert.ok(KEYS[v.name]?.length, `${v.name} has no key in KEYS`);
+    const cols = new Set(v.columns.map((c) => c.name));
+    for (const k of KEYS[v.name]) assert.ok(cols.has(k), `${v.name}.${k} is not a column`);
+    assert.match(SYSTEM, new RegExp(`^${v.name} \\(.*\\[key: ${KEYS[v.name].join(', ')}\\]$`, 'm'));
+  }
+  assert.match(SYSTEM, /<> 'value'/);
+});

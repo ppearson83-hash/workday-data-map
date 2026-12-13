@@ -38,6 +38,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          fetch-depth: 0       # INT-024: trial balance sign-offs are checked against who committed them (git blame)
       - name: Mask tenant settings
         id: mask
         # Public logs guard: every host, tenant name and id in the settings is masked for the rest of the job.

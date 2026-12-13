@@ -31,3 +31,10 @@ condition = "AND"
 regexTarget = "secret"
 regexes = ['''^Iv1\.abcdefgh$''']
 paths = ['''^connections/test/connections\.test\.mjs$''']
+
+[[allowlists]]
+description = "AI-026 live tests: a made-up rotation key from an early #558 commit that stays in the PR history gitleaks scans (the file now builds it with 'rotated-'.repeat(6))"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^rotated-sealing-key-0123456789abcdefghij$''']
+paths = ['''^mcp/test/live\.test\.js$''']

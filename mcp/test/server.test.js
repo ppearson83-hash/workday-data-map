@@ -53,10 +53,10 @@ function checkRow(r, tool) {
   assert.equal(r.map_version, m.version, `${tool}: row without map_version`);
 }
 
-test('lists exactly the six documented tools, all read-only, none takes SQL', () => {
+test('lists exactly the documented tools, all read-only, none takes SQL', () => {
   const res = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   const names = res.result.tools.map(t => t.name).sort();
-  assert.deepEqual(names, ['compare_to_target_schema', 'describe_table', 'find_object', 'list_operations_for', 'trace_chain', 'who_can_see']);
+  assert.deepEqual(names, ['compare_to_target_schema', 'describe_table', 'explain_check', 'find_object', 'list_checks', 'list_operations_for', 'search_map', 'trace_chain', 'who_can_see']);
   for (const t of res.result.tools) {
     assert.equal(t.annotations.readOnlyHint, true);
     assert.equal(t.annotations.destructiveHint, false);
@@ -406,7 +406,7 @@ test('Node handler (local viewer, e2e) works end to end over HTTP', async () => 
     assert.equal(init.result.serverInfo.name, 'workday-data-map');
     assert.equal((await post({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
     const list = await (await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).json();
-    assert.equal(list.result.tools.length, 6);
+    assert.equal(list.result.tools.length, TOOLS.length);
     const call = await (await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'trace_chain', arguments: { start: 'Hire' } } })).json();
     assert.equal(JSON.parse(call.result.content[0].text).subject.name, 'Hire');
     assert.equal((await fetch(url)).status, 405);
@@ -458,4 +458,288 @@ test('MAP-023: no business process in the bundle has an empty group list without
       for (const kb of Object.keys(gs)) assert.ok(['known', 'not_known'].includes(gs[kb][role].status), `${b.id} ${kb} ${role}`);
     }
   }
+});
+
+// ---------------------------------------------------------------- AI-018 evidence grades: filter and sort
+import { GRADES, gradeFromHops } from '../server.js';
+test('AI-018: every chain row grade recomputes from its hops; at least two grades; counts printed', () => {
+  const counts = {};
+  for (const c of m.B.chain) {
+    assert.equal(c.evidence_grade, gradeFromHops(c.hops), `${c.id}: grade ${c.evidence_grade} but hops give ${gradeFromHops(c.hops)}`);
+    counts[c.evidence_grade] = (counts[c.evidence_grade] || 0) + 1;
+  }
+  console.log('AI-018 chain rows per evidence_grade:', JSON.stringify(counts));
+  assert.ok(Object.keys(counts).length >= 2);
+});
+test('AI-018: trace_chain Hire with min_grade A returns fewer rows, all grade A, and total follows the filter', () => {
+  const all = pageAll('trace_chain', { start: 'Hire' });
+  const best = pageAll('trace_chain', { start: 'Hire', min_grade: 'A' });
+  assert.ok(best.length < all.length, `A ${best.length} vs all ${all.length}`);
+  assert.ok(best.every(r => r.evidence_grade === 'A'));
+  assert.equal(callTool('trace_chain', { start: 'Hire', min_grade: 'A' }).total, best.length);
+  const ranks = all.map(r => GRADES.indexOf(r.evidence_grade));
+  assert.deepEqual(ranks, [...ranks].sort((x, y) => x - y), 'rows come best grade first');
+});
+test('AI-018: list_operations_for and describe_table operations filter and sort by grade; name matches never A or B', () => {
+  for (const [tool, args] of [['list_operations_for', { target: 'worker' }], ['describe_table', { table: 'worker', section: 'operations' }], ['list_operations_for', { target: 'Hire' }]]) {
+    const rows = pageAll(tool, args);
+    assert.ok(rows.length && rows.every(r => GRADES.includes(r.evidence_grade)), `${tool} rows carry a grade`);
+    const ranks = rows.map(r => GRADES.indexOf(r.evidence_grade));
+    assert.deepEqual(ranks, [...ranks].sort((x, y) => x - y), `${tool} best grade first`);
+    for (const g of GRADES) { const f = pageAll(tool, { ...args, min_grade: g }); assert.ok(f.every(r => GRADES.indexOf(r.evidence_grade) <= GRADES.indexOf(g))); }
+  }
+  const nameMatch = m.B.operations.filter(o => o.tables.length && /^name_/.test(o.table_match || 'name_match')).slice(0, 10);
+  assert.equal(nameMatch.length, 10);
+  for (const o of nameMatch) {
+    const t = o.tables[0];
+    const row = pageAll('describe_table', { table: t, section: 'operations' }).find(r => r.id === o.id);
+    assert.ok(row && row.evidence_grade !== 'A' && row.evidence_grade !== 'B', `${o.id} name match graded ${row?.evidence_grade}`);
+  }
+  // Each operation carries the best grade any of its links has (catalog link or knowledge base chain).
+  for (const [args, cands] of [[{ target: 'ad_hoc_payment' }, op => [...m.B.operations.filter(o => o.tables.includes('ad_hoc_payment') && o.id === op), ...(m.idx.chainByTable.get('ad_hoc_payment') || []).filter(c => c.op_id === op)]],
+                               [{ target: 'customer_overpayment_event' }, op => m.B.chain.filter(c => c.bp_id === 'customer_overpayment_event' && c.op_id === op)]]) {
+    const rows = pageAll('list_operations_for', args);
+    assert.equal(new Set(rows.map(r => r.op_id || r.id)).size, rows.length, 'one row per operation');
+    for (const r of rows) {
+      const grades = cands(r.op_id || r.id).map(x => x.evidence_grade || gradeFromHops({ table: 'catalog', bp_to_op: x.table_match_source || 'inferred', op: x.source }));
+      if (grades.length) assert.equal(r.evidence_grade, grades.sort()[0], `${args.target} ${r.id}: best grade`);
+      if (r.evidence_grade === 'A') assert.notEqual(r.source, 'inferred', `${r.id}: grade A row says source inferred`);
+    }
+  }
+  const err = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'worker', min_grade: 'A' } } });
+  assert.equal(err.result.isError, true);
+});
+
+// ---------------------------------------------------------------- AI-020 list_checks and explain_check
+test('AI-020: list_checks returns every catalogue check, packs and map_support counts match the catalogue', () => {
+  const cat = csv('kb/library/assessment/checks.csv');
+  const rows = pageAll('list_checks', {});
+  assert.equal(rows.length, cat.length);
+  assert.deepEqual(rows.map(r => r.check_id).sort(), cat.map(r => r.check_id).sort());
+  assert.equal(new Set(rows.map(r => r.pack)).size, new Set(cat.map(r => r.pack)).size);
+  const env = callTool('list_checks', {});
+  const count = k => rows.reduce((o, r) => ((o[r[k]] = (o[r[k]] || 0) + 1), o), {});
+  assert.deepEqual(env.subject.by_map_support, count('map_support'));
+  for (const s of ['supported', 'partial', 'not_in_map']) assert.equal(pageAll('list_checks', { map_support: s }).length, count('map_support')[s] || 0);
+  assert.equal(pageAll('list_checks', { pack: 'Org design' }).length, cat.filter(r => r.pack === 'Org design').length);
+  assert.deepEqual([...TOOLS.find(t => t.name === 'list_checks').inputSchema.properties.pack.enum].sort(), [...new Set(cat.map(r => r.pack))].sort(), 'pack enum matches the catalogue');
+  assert.deepEqual(callTool('list_checks', { map_support: 'partial' }).subject.by_map_support, count('map_support'), 'counts cover the whole catalogue');
+  console.log(`AI-020: ${rows.length} checks in ${new Set(rows.map(r => r.pack)).size} packs; by map_support ${JSON.stringify(count('map_support'))}`);
+});
+test('AI-020: explain_check ORG-01 gives threshold and basis, resolvable columns and operations, and domains from who_can_see', () => {
+  const env = callTool('explain_check', { check_id: 'ORG-01', limit: 200 });
+  assert.ok(env.subject.untrusted_threshold && env.subject.untrusted_threshold_basis);
+  assert.ok(env.untrusted_fields.includes('untrusted_threshold') && env.notice);
+  assert.equal(env.subject.threshold_basis_type, 'benchmark');
+  // Library entries come through the built checks' catalogue_ref and basis_ref (assessment/packs/*.json).
+  const packs = ['people', 'controls', 'events', 'staff_side', 'data_config'].flatMap(f => JSON.parse(readFileSync(path.join(ROOT, 'assessment/packs', f + '.json'), 'utf8')).checks);
+  for (const id of ['ORG-01', 'ORG-02', 'SEC-01', 'BP-02']) {
+    const want = packs.filter(p => p.catalogue_ref === id && p.basis_ref).map(p => p.basis_ref).sort();
+    assert.deepEqual(callTool('explain_check', { check_id: id }).subject.benchmarks.map(b => b.ref).sort(), want, id);
+  }
+  assert.ok(env.subject.benchmarks.length && env.subject.benchmarks.every(b => /^BM-/.test(b.ref) && b.untrusted_citation));
+  assert.ok(env.untrusted_fields.includes('untrusted_citation'));
+  const cols = env.rows.filter(r => r.kind === 'column');
+  assert.ok(cols.length > 0);
+  for (const c of cols.filter(c => c.resolved)) {
+    const d = callTool('describe_table', { table: c.table, limit: 200 });
+    assert.ok(pageAll('describe_table', { table: c.table }).some(r => r.id === c.id), `${c.id} is a describe_table column id`);
+    assert.ok(d.subject.id === c.table);
+    const who = pageAll('who_can_see', { target: c.id }).filter(r => r.kind === 'security_domain').map(r => r.domain);
+    for (const dm of c.domains) assert.ok(who.includes(dm), `${c.id}: ${dm} also from who_can_see`);
+    for (const dm of c.domains) assert.ok(env.rows.some(r => r.kind === 'security_domain' && r.domain === dm));
+  }
+  const ops = env.rows.filter(r => r.kind === 'operation');
+  assert.ok(ops.length && ops.every(o => o.resolved));
+  // Each resolved op_id is an operation id the other tools return (find_object finds it exactly).
+  for (const o of ops) assert.ok(callTool('find_object', { query: o.id, kinds: ['operation'] }).rows.some(r => r.id === o.id && r.match === 'exact'), `${o.id} is a known operation`);
+  assert.ok(env.rows.some(r => r.kind === 'wql' && r.read_source === 'WQL'));
+});
+test('AI-020: every check explains; unresolved needs are resolved=false and counted', () => {
+  let unresolved = 0;
+  for (const c of m.B.checks) {
+    const rows = pageAll('explain_check', { check_id: c.check_id });
+    for (const r of rows) {
+      assert.ok(SOURCES.includes(r.source));
+      if (['column', 'table', 'operation'].includes(r.kind)) assert.equal(typeof r.resolved, 'boolean');
+      if (r.resolved === false) unresolved++;
+      if (r.kind === 'column' && r.resolved) assert.ok(m.idx.col.has(r.id));
+    }
+  }
+  console.log(`AI-020: unresolved columns, tables and operations across all checks: ${unresolved}`);
+  const bad = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'explain_check', arguments: { check_id: 'NOPE-99' } } });
+  assert.equal(bad.result.isError, true);
+});
+test('AI-020: the check tools take no file, tenant name or credential, and no tool writes or takes SQL', () => {
+  for (const name of ['list_checks', 'explain_check']) {
+    const t = TOOLS.find(x => x.name === name);
+    assert.deepEqual(anonToolViolations([t]), []);
+    assert.deepEqual(Object.keys(t.inputSchema.properties).filter(k => /tenant|file|credential|secret|token|password|sql/i.test(k)), []);
+  }
+  assert.ok(TOOLS.every(t => t.annotations.readOnlyHint === true && !/sql/i.test(JSON.stringify(t.inputSchema.properties))));
+});
+
+// ---------------------------------------------------------------- AI-019 typed results and the miss log
+import { OUTPUT_SCHEMA, normaliseQuery, MISS_QUERY_MAX } from '../server.js';
+import { report as missReport, drafts as missDrafts } from '../misslog.mjs';
+// Small JSON Schema check for the keywords OUTPUT_SCHEMA uses (type, properties, required, items, enum, minimum).
+function schemaErrors(s, v, at = '$') {
+  const errs = [], types = [].concat(s.type || []);
+  const typeOf = x => x === null ? 'null' : Array.isArray(x) ? 'array' : Number.isInteger(x) ? 'integer' : typeof x;
+  if (types.length && !types.some(t => t === typeOf(v) || (t === 'number' && typeof v === 'number'))) return [`${at}: ${typeOf(v)} not ${types}`];
+  if (s.enum && !s.enum.includes(v)) errs.push(`${at}: ${v} not in enum`);
+  if (s.minimum !== undefined && v < s.minimum) errs.push(`${at}: below minimum`);
+  if (typeOf(v) === 'object') {
+    for (const k of s.required || []) if (!(k in v)) errs.push(`${at}.${k}: required`);
+    for (const [k, p] of Object.entries(s.properties || {})) if (k in v && v[k] !== undefined) errs.push(...schemaErrors(p, v[k], `${at}.${k}`));
+  }
+  if (typeOf(v) === 'array' && s.items) v.forEach((x, i) => errs.push(...schemaErrors(s.items, x, `${at}[${i}]`)));
+  return errs;
+}
+const sweep = [['find_object', { query: 'worker' }], ['describe_table', { table: 'worker' }], ['trace_chain', { start: 'Hire' }], ['list_operations_for', { target: 'worker' }],
+  ['who_can_see', { target: 'Hire' }], ['compare_to_target_schema', {}], ['list_checks', {}], ['explain_check', { check_id: 'ORG-01' }], ['search_map', { query: 'vendor bills' }]];
+test('AI-019: every tool declares an outputSchema; structuredContent validates and equals the unchanged text item', () => {
+  const list = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' }).result.tools;
+  assert.ok(list.every(t => t.outputSchema === OUTPUT_SCHEMA));
+  assert.deepEqual(new Set(sweep.map(s => s[0])), new Set(TOOLS.map(t => t.name)), 'the sweep covers every tool');
+  for (const [name, args] of sweep) {
+    const res = JSON.parse(handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name, arguments: args } }), ip: 'typed' }).body).result;
+    assert.equal(res.isError, false);
+    assert.deepEqual(schemaErrors(OUTPUT_SCHEMA, res.structuredContent), [], name);
+    assert.deepEqual(JSON.parse(res.content[0].text), JSON.parse(JSON.stringify(res.structuredContent)), `${name}: text item carries the same envelope`);
+  }
+});
+test('AI-019: scripted run of 20 calls with 5 misses: the report lists the 5 normalised queries, counts, tool and paging depth', () => {
+  const calls = [
+    ...Array.from({ length: 11 }, (_, i) => ['find_object', { query: ['worker', 'job requisition', 'Hire', 'supplier invoice', 'ledger'][i % 5] }]),
+    ['describe_table', { table: 'worker' }], ['describe_table', { table: 'worker' }, true], ['who_can_see', { target: 'worker' }],
+    ['find_object', { query: 'Plover Quokka' }], ['find_object', { query: 'zzqx bench' }], ['trace_chain', { start: 'no such process' }],
+    ['describe_table', { table: 'not_a_table' }], ['explain_check', { check_id: 'NOPE-1' }], ['who_can_see', { target: 'Hire' }],
+  ];
+  assert.equal(calls.length, 20);
+  const lines = []; let cursor = null;
+  for (const [name, a, next] of calls) {
+    const args = next && cursor ? { ...a, cursor } : a;
+    const out = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }), ip: '203.0.113.7', missLog: true });
+    lines.push(out.log);
+    if (name === 'describe_table' && !next && !cursor) cursor = JSON.parse(out.body).result.structuredContent?.next_cursor;
+  }
+  const rep = missReport(lines);
+  assert.equal(rep.calls, 20);
+  const want = [['find_object', 'plover quokka'], ['find_object', 'zzqx bench'], ['trace_chain', 'no such process'], ['describe_table', 'not a table'], ['explain_check', 'nope 1']];
+  assert.deepEqual(rep.misses.map(r => [r.tool, r.q]).sort(), want.sort());
+  for (const r of rep.misses) assert.ok(r.empty + r.errors === 1 && r.calls === 1);
+  assert.ok(rep.by_query.some(r => r.tool === 'describe_table' && r.q === 'worker' && r.pages === 1 && r.max_offset > 0), 'paging depth per call');
+  const d = missDrafts(rep);
+  assert.equal(d.length, 5);
+  assert.ok(d.every(c => c.origin === 'miss_log' && c.draft === true && c.expect.length === 0 && /from miss log/.test(c.question)));
+  assert.equal(new Set(d.map(c => c.id)).size, 5);
+  for (const c of d) { const [tool, args] = c.plan[0]; validateArgsOk(tool, args); }
+});
+test('AI-019: log records hold no address, header value, long or email-like or long-number query text', () => {
+  const bad = ['someone@example.org', 'employee 12345678', '+44 20 7946 0000', 'x'.repeat(MISS_QUERY_MAX + 5), '4111,1111,1111,1111', '555/123/4567', '123_45_6789', 'jane.doe\uFF20example.com', 'jane dot doe at example.com'];
+  for (const q of bad) assert.match(normaliseQuery(q), /^\[(redacted|too_long)\]$/);
+  for (const q of [...bad, 'worker']) {
+    const out = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: q.slice(0, 100) } } }), ip: '198.51.100.23', missLog: true });
+    const text = JSON.stringify(out.log);
+    assert.ok(!text.includes('198.51.100.23') && !text.includes('@') && !/\d{6,}/.test(text) && !text.includes('xxxxxxxxxx'), text);
+    assert.deepEqual(Object.keys(out.log).sort(), ['event', 'http', 'miss_log', 'offset', 'outcome', 'q', 'rpc', 'status', 'tool']);
+  }
+  // Off by default: the line is the old one.
+  const off = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: 'worker' } } }), ip: 'x' });
+  assert.equal(off.log.q, undefined);
+});
+function validateArgsOk(tool, args) {
+  const r = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: args } }).result;
+  assert.ok(!/Unknown argument/.test(r.content[0].text), `${tool} draft plan uses a real argument`);
+}
+test('AI-019: a rate-limited call is not counted as a miss', () => {
+  _resetRateLimit();
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: 'worker' } } });
+  const out = handleHttp({ method: 'POST', body, ip: 'rl', limited: true, missLog: true });
+  assert.equal(out.status, 429);
+  assert.equal(out.log.outcome, undefined);
+  _resetRateLimit();
+});
+test('AI-019: /mcp pages count both copies; callTool without structured keeps the old page size', () => {
+  const big = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 'x'.repeat(5000), method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'worker', limit: 200 } } }), ip: 'id' });
+  assert.ok(Buffer.byteLength(big.body) <= SIZE_LIMIT_BYTES, `${Buffer.byteLength(big.body)} bytes with a long request id`);
+  assert.ok(callTool('describe_table', { table: 'worker', limit: 200 }).returned > JSON.parse(big.body).result.structuredContent.returned);
+});
+test('AI-019: a miss record that cannot be built never fails the call', () => {
+  for (const args of [null, 'text', [1, 2], { query: { nested: true } }]) {
+    const out = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: args } }), ip: 'z', missLog: true });
+    assert.equal(out.status, 200);
+    assert.ok(Buffer.byteLength(out.body) <= SIZE_LIMIT_BYTES);
+  }
+});
+
+// ---------------------------------------------------------------- AI-007 search_map
+import { words as searchWords, SEARCH_STOP } from '../server.js';
+test('AI-007: search_map beats name-only search on the 30-query set (top 5), scores printed', () => {
+  const [hdr, ...cases] = readFileSync(path.join(ROOT, 'evals/search/cases.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  assert.equal(cases.length, 30);
+  const key = r => `${r.kind}:${r.id}`;
+  let sem = 0, name = 0;
+  for (const c of cases) {
+    if (c.targets.some(t => callTool('search_map', { query: c.query, limit: 5 }).rows.map(key).includes(t))) sem++;
+    let n = []; try { n = callTool('find_object', { query: c.query, limit: 5, kinds: ['table', 'column', 'business_process', 'operation'] }).rows.map(key); } catch { /* no letters */ }
+    if (c.targets.some(t => n.includes(t))) name++;
+  }
+  console.log(`AI-007: search_map top-5 ${sem}/${cases.length}, find_object ${name}/${cases.length} (target ${hdr.target_top5}, CI floor ${hdr.ci_floor_top5})`);
+  assert.ok(sem / cases.length >= hdr.ci_floor_top5, `search_map ${sem}/30 is under the floor`);
+  assert.ok(sem > name, 'name-only search scores lower');
+});
+test('AI-007: every model entry records model, dim and build date; vectors match tokens x dim; meta lists them', () => {
+  const models = m.B.search.models;
+  assert.ok(models.length >= 1);
+  const keys = Object.keys(models[0]).sort();
+  for (const x of models) {
+    assert.deepEqual(Object.keys(x).sort(), keys, 'every model entry has the same fields');
+    assert.ok(x.model && Number.isInteger(x.dim) && /^\d{4}-\d{2}-\d{2}$/.test(x.build_date));
+    assert.equal(Buffer.from(x.vectors, 'base64').length, x.tokens.length * x.dim);
+  }
+  assert.deepEqual(m.B.meta.search_models, models.map(x => ({ model_id: x.model_id, dim: x.dim, build_date: x.build_date })));
+  const env = callTool('search_map', { query: 'vendor bills' });
+  assert.equal(env.subject.model_id, models[0].model_id);
+  assert.equal(env.subject.dim, models[0].dim);
+});
+test('AI-007: the bundle\'s word ids per object follow the server\'s word rule', () => {
+  const S = m.B.search, W = new Uint16Array(Buffer.from(S.doc_words, 'base64').buffer.slice(0)), O = new Uint32Array(new Uint8Array(Buffer.from(S.doc_offsets, 'base64')).buffer);
+  const docs = [...m.B.tables.map(t => [t.id, t.business_object]), ...m.B.business_processes.map(b => [b.name]), ...m.B.operations.map(o => [o.id.slice(o.id.indexOf('.') + 1), o.object]), ...m.B.columns.map(c => [c.column, c.field])];
+  assert.equal(O.length, docs.length + 1);
+  assert.deepEqual(m.B.search.stop, [...SEARCH_STOP].sort(), 'one stop list in the bundle and the server');
+  for (let i = 0; i < docs.length; i++) assert.deepEqual([...W.subarray(O[i], O[i + 1])].map(j => S.words[j]), docs[i].flatMap(searchWords), `doc ${i}`);
+});
+test('AI-007: search_map rows carry find_object ids that the other tools take', () => {
+  const rows = callTool('search_map', { query: 'expense claims', limit: 20 }).rows;
+  assert.ok(rows.length && rows.every(r => SOURCES.includes(r.source) && ['keyword', 'semantic', 'keyword+semantic'].includes(r.match)));
+  for (const r of rows) {
+    if (r.kind === 'table') assert.equal(callTool('describe_table', { table: r.id }).subject.id, r.id);
+    if (r.kind === 'column') assert.ok(callTool('who_can_see', { target: r.id }).subject.id === r.id);
+    if (r.kind === 'business_process') assert.ok(callTool('trace_chain', { start: r.id }).subject.bp_id === r.bp_id);
+    if (r.kind === 'operation') assert.ok(callTool('find_object', { query: r.id, kinds: ['operation'] }).rows.some(x => x.id === r.id));
+  }
+  assert.deepEqual(anonToolViolations([TOOLS.find(t => t.name === 'search_map')]), []);
+  const kindOnly = callTool('search_map', { query: 'expense claims', kinds: ['table'] }).rows;
+  assert.ok(kindOnly.every(r => r.kind === 'table'));
+});
+
+// ---------------------------------------------------------------- AI-017 Finance approve and view answer
+test('AI-017: who_can_see for Finance processes answers approve and view as labelled documented defaults or not_known, never empty', () => {
+  for (const start of ['Accounting Journal Event', 'Expense Report Event']) assert.ok(callTool('trace_chain', { start, kb: 'finance' }).total > 0, start);
+  let labelled = 0, notKnown = 0;
+  for (const b of m.B.business_processes.filter(x => x.kb === 'finance')) {
+    const rows = pageAll('who_can_see', { target: b.id, kb: 'finance' });
+    for (const role of ['initiate', 'approve', 'view']) {
+      const r = rows.filter(x => x.role === role);
+      assert.ok(r.length, `${b.id} ${role}: an empty list would read as nobody`);
+      for (const x of r) {
+        if (x.kind === 'not_known') { assert.ok(x.reason && x.reason_text); notKnown++; }
+        else if (role !== 'initiate') { assert.equal(x.source, 'workday_docs'); assert.match(x.label, /delivered default/); assert.ok(x.citation?.length); labelled++; }
+      }
+    }
+  }
+  console.log(`AI-017: Finance approve/view rows labelled from docs ${labelled}, not_known ${notKnown}`);
+  assert.ok(labelled > 0);
 });

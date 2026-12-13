@@ -1,0 +1,78 @@
+/// fin_fact_trial_balance (gold). 5 rows in the run this was built from.
+table fin_fact_trial_balance
+	lineageTag: ba269367-9566-51ae-80bd-f616a4c91d1c
+
+	measure 'Total debit' = SUM ( fin_fact_trial_balance[debit] )
+		formatString: #,0.00
+		lineageTag: 022bd667-bcde-5353-a3de-0d46f54aa57d
+
+	measure 'Total credit' = SUM ( fin_fact_trial_balance[credit] )
+		formatString: #,0.00
+		lineageTag: 0a851552-c987-5a1f-9515-b31ebf09004d
+
+	measure 'Net balance' = SUM ( fin_fact_trial_balance[balance] )
+		formatString: #,0.00
+		lineageTag: 578a88f9-a506-5e8c-a101-292ca045c370
+
+	/// Company. Class: internal. Source: finance.trial_balance.company_id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 56c52132-720e-57d7-a59c-96b6b5797cce
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = internal
+
+	/// Fiscal period. Class: internal. Source: finance.trial_balance.fiscal_period_id.
+	column fiscal_period_id
+		dataType: string
+		isHidden
+		lineageTag: e402fb5b-1567-53ae-91ff-484b8fb4618c
+		summarizeBy: none
+		sourceColumn: fiscal_period_id
+
+		annotation SensitivityClass = internal
+
+	/// Account. Class: internal. Source: finance.trial_balance.ledger_account_id.
+	column ledger_account_id
+		dataType: string
+		isHidden
+		lineageTag: 57272bc2-6d75-5b68-bbab-4ace06fa5bca
+		summarizeBy: none
+		sourceColumn: ledger_account_id
+
+		annotation SensitivityClass = internal
+
+	/// Sum of debits posted in the period. Class: internal. Source: finance.trial_balance.debit.
+	column debit
+		dataType: decimal
+		lineageTag: 94514897-1554-5f63-af47-c3bbcda8e78f
+		summarizeBy: none
+		sourceColumn: debit
+
+		annotation SensitivityClass = internal
+
+	/// Sum of credits posted in the period. Class: internal. Source: finance.trial_balance.credit.
+	column credit
+		dataType: decimal
+		lineageTag: d0403579-0781-5a6e-b359-4dc081129576
+		summarizeBy: none
+		sourceColumn: credit
+
+		annotation SensitivityClass = internal
+
+	/// Debits less credits in the period. Class: internal. Source: derived.
+	column balance
+		dataType: decimal
+		lineageTag: 158808f7-0921-50a3-af79-52f97900ff7e
+		summarizeBy: none
+		sourceColumn: balance
+
+		annotation SensitivityClass = internal
+
+	partition fin_fact_trial_balance = entity
+		mode: directLake
+		source
+			entityName: fin_fact_trial_balance
+			expressionSource: 'DirectLake - WorkdayLakehouse'

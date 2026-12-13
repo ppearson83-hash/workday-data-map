@@ -92,3 +92,22 @@ def test_design_note_lists_every_fin_item_once():
     note = (HERE / "README.md").read_text()
     rows = re.findall(r"^\| (FIN-\d{3}) \|[^|]*\| (needed|reduced|not needed) \|", note, re.M)
     assert sorted(r[0] for r in rows) == ids
+
+
+def test_company_ledger_map_resolves_like_the_migration():
+    """INT-024: the export resolves accounts through a company's ledger map with the migration's rules."""
+    m = lt.load_ledger_map(ROOT / "migrate" / "config" / "ledger_map.json")
+    assert lt.map_account(m, "6000") == "6000"          # _default same_code copies the chart as it is
+    assert lt.map_dimension(m, "cost_center") == "COSTCENTER"
+    listed = {"account_map": {"_default": "same_code", "1200": "13100"}, "dimension_map": {}}
+    assert lt.map_account(listed, "1200") == "13100"
+    with pytest.raises(LookupError):
+        lt.map_account(listed, "13100")                  # would merge two accounts
+    with pytest.raises(LookupError):
+        lt.map_account(lt.BC, "9999")
+    with pytest.raises(LookupError):
+        lt.map_account(lt.BC, "_about")
+    record = load("supplier_invoice.json")
+    plan = lt.bc_plan(record, {**m, "dimension_map": {t: "D" + t.upper()[:9] for line in record["lines"] for t in line["dimensions"]}})
+    assert plan["status"] == "ready"
+    assert [x["journalLine"]["accountNumber"] for x in plan["lines"]] == [line["account"] for line in record["lines"]]
