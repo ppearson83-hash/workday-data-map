@@ -232,7 +232,7 @@ export function apiOf(method, url) {
   if ((m = p.match(/^\/ccx\/service\/[^/]+\/([^/]+)\//))) return `${method} SOAP ${m[1]}`;
   return `${method} other`;
 }
-const MAP_TOOL = new Set(['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema']);
+const MAP_TOOL = new Set(['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema', 'list_checks', 'explain_check']);
 /** The provenance block added to every tool result. trace: { calls, apis:Set }. */
 export function provenance(name, result, trace, m) {
   const answered_from = MAP_TOOL.has(name) || name === 'atlas_route' ? (name === 'atlas_route' ? 'map (plan)' : 'map')
