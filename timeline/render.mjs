@@ -139,7 +139,30 @@ export function healthBody(ht) {
 </section>`;
 }
 
-export function page(t, { title = 'Tenant timeline', sample = false, health = null } = {}) {
+// TH-027: who gained or lost access to each security domain (timeline/access_drift.py writes <store>/daily/access_drift.json).
+export function accessBody(ad) {
+  const pairs = (ad && ad.pairs) || [];
+  if (!pairs.length) return '';
+  const list = (v) => (v || []).join(', ');
+  const rows = [];
+  for (const p of pairs.slice().reverse()) {
+    if (p.status !== 'ok') { rows.push([day(p.to), '', 'not compared', '', '', '', p.why]); continue; }
+    for (const [d, c] of Object.entries(p.domains || {})) {
+      rows.push([day(p.to), d, list(c.view_gained), list(c.view_lost), list(c.modify_gained), list(c.modify_lost),
+        c.reach ? Object.entries(c.reach).map(([k, n]) => `${k.replace('_', ' ')} ${n}`).join(', ') : '']);
+    }
+    if (rows.length >= 200) break;
+  }
+  const n = pairs.filter((p) => p.status === 'ok').reduce((a, p) => a + Object.keys(p.domains || {}).length, 0);
+  return `
+<section class="ds-section" aria-labelledby="h-access">
+  <div class="ds-section__head"><h2 id="h-access">Who-can-see drift</h2><p>Security groups that gained or lost view or modify on each domain, per run. ${n} domain change${n === 1 ? '' : 's'} in ${pairs.length} runs. Ask who could see a domain on a given day with <code>python3 timeline/access_drift.py who-can-see &lt;store&gt; &lt;domain&gt; --as-of YYYY-MM-DD</code>.</p></div>
+  ${rows.length ? dataTable({ caption: 'Access gained and lost by domain', columns: [{ label: 'Run' }, { label: 'Domain' }, { label: 'View gained' }, { label: 'View lost' }, { label: 'Modify gained' }, { label: 'Modify lost' }, { label: 'Members reached' }], rows })
+    : '<p class="ds-empty">No group gained or lost access in these runs.</p>'}
+</section>`;
+}
+
+export function page(t, { title = 'Tenant timeline', sample = false, health = null, access = null } = {}) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><style>${css}</style></head><body class="ds"><main class="ds-page">
 <section class="ds-hero"><span class="ds-eyebrow">Check · Private · local only</span><h1 class="ds-title">${title}</h1>
@@ -147,6 +170,7 @@ export function page(t, { title = 'Tenant timeline', sample = false, health = nu
 <p class="ds-meta">${t.snapshots.length} snapshots · built ${t.built_at} ${badge('info', 'Never published')}</p></section>
 ${timelineBody(t, { sample })}
 ${healthBody(health)}
+${accessBody(access)}
 <footer class="ds-footer">timeline/tl.py · TH-024</footer></main><script>${uiJs}</script></body></html>`;
 }
 
@@ -156,6 +180,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const t = JSON.parse(readFileSync(`${store}/daily/timeline.json`, 'utf8'));
   let health = null;
   try { health = JSON.parse(readFileSync(`${store}/daily/health_trend.json`, 'utf8')); } catch { /* not scored yet */ }
-  writeFileSync(`${store}/daily/timeline.html`, page(t, { health }));
+  let access = null;
+  try { access = JSON.parse(readFileSync(`${store}/daily/access_drift.json`, 'utf8')); } catch { /* drift not built yet */ }
+  writeFileSync(`${store}/daily/timeline.html`, page(t, { health, access }));
   console.log(`${store}/daily/timeline.html`);
 }
