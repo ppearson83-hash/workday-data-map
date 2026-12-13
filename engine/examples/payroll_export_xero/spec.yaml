@@ -44,6 +44,8 @@ context:
   # The extract is not a Workday report. The core's payroll_export_plan(company, month) hands over one period as
   # JSON; `python3 -m ie payroll-export` turns it into the entries, launch parameters and control figures.
   input: payroll_export_plan
+  # What the generated documents call the source (they say Workday unless a spec names its own).
+  source_label: HR record
 money:
   # The file ties to the export record: the number of employee records and the total annual base pay it holds.
   # One file per company, period and export version; the same version again is a re-issue by a named person.

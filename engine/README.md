@@ -91,9 +91,14 @@ the parts of Xero Payroll UK's `Employee`, `Employment` and `SalaryAndWage` obje
 `format.json_schema`: a committed schema file under `schemas/` with its sha256, `parts` (which key of a record is
 which schema component) and `not_held` (properties the supplier requires and the source does not hold: counted in
 every report, never failed, never invented). The validator checks every record's parts after the spec's own checks,
-with messages that name the rule and never quote a value; decimal and integer fields are written as JSON numbers. A
-money file with a schema is refused before its period is used up when it fails a check, except on a cell a register
-decision with handling `exception` leaves blank (DEC-001, gender). The extract is not a Workday report:
+with messages that name the rule and never quote a value; decimal and integer fields are written as JSON numbers
+with the digits they have (`52500.00` stays `52500.00`; no amount passes through a binary float), and a value that
+is not a plain JSON number stays text for the validator to report. A money file with a schema is refused before its
+period is used up when it fails a check. Only for a file checked against a JSON schema, never a bank file with an
+`xsd` (FIN-012 stays strict: any issue refuses), a cell a register decision with handling `exception` leaves blank is
+not counted (DEC-001, gender). The extract is not a Workday report; `context.source_label` names the source in the
+generated FDD and TDD (they say Workday unless a spec sets it), and the TDD then says which of its Workday pattern
+sections do not apply:
 `python3 -m ie payroll-export <plan.json> <folder outside git> --payroll-calendar-id ID --earnings-rate-id ID` turns
 the core's `payroll_export_plan` into the entries, launch parameters and control figures, recounts employees,
 starters, leavers and base pay from the records and refuses a hand-off that does not tie, and writes the export

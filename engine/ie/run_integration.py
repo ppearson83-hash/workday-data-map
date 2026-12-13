@@ -52,12 +52,16 @@ def main(argv=None):
                 except delta.DeltaError:
                     raise money.MoneyRefused('the output file is inside a git checkout; a money file stays outside it')
             if spec['format'].get('xsd') or spec['format'].get('json_schema'):
-                # a file the bank or payroll provider would reject must not use up its period (FIN-012, HR-010). A cell
-                # a register decision leaves blank for the owner to correct is that decision's outcome (INT-013).
+                # a file the bank or payroll provider would reject must not use up its period (FIN-012, HR-010)
                 rep = validate.validate(spec, text)
-                known = decisions.exception_cells(mapping, entries)
-                rep['issues'] = [i for i in rep['issues'] if (i['row'], i['field']) not in known]
-                if rep['issues'] or rep.get('notes'):
+                if spec['format'].get('json_schema') and not spec['format'].get('xsd') and rep['status'] == 'fail':
+                    # Only for a file checked against a published JSON schema (HR-010), never a bank file (xsd): a cell
+                    # a register decision leaves blank for the owner to correct is that decision's outcome (INT-013).
+                    # When nothing else is wrong the file passes; any other issue, or any other status, still refuses.
+                    known = decisions.exception_cells(mapping, entries)
+                    left = [i for i in rep['issues'] if (i['row'], i['field']) not in known]
+                    rep = {**rep, 'issues': left, 'status': 'fail' if left else 'pass'}
+                if rep['status'] != 'pass' or rep.get('notes'):
                     fields = sorted({i['field'] for i in rep['issues']})
                     raise money.MoneyRefused(f"the file fails its schema or spec checks ({len(rep['issues'])} issues, "
                                              f"fields {', '.join(fields) or 'none'}{'; schema not fetched' if rep.get('notes') else ''})")

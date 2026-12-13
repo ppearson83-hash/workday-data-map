@@ -2,6 +2,8 @@
 
 Integration `INT_PAYROLL_EXPORT_XERO_UK_Outbound` · spec `payroll-export-xero-uk` · map `map-5a732fa309` (catalog export 2026-12-01) · DRAFT
 
+**The source of this integration is the HR record, not a Workday report.** The run is given the hand-off `payroll_export_plan` and the engine's runtime writes the file. Sections 1 to 3, 6, 7 and 10 below are what the engine's pattern knowledge base, which is written for Workday tenants, derives for an integration of this shape (integration system user, custom report, change detection by report prompt): they do not describe how this integration runs and nothing in them is to be built. Change detection is the hand-off's own: it holds the full period or only the records that changed.
+
 ## 1. Pattern
 **Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job**.
 
@@ -96,23 +98,23 @@ Either (a) a report prompt such as 'changed since' fed with the job's stored las
 
 ## 8. Error handling
 - Missing mandatory value: integration event message (warning) per worker and field; run continues.
-- Unmapped code: default sent, warning logged with the Workday value.
+- Unmapped code: default sent, warning logged with the HR record value.
 - Transport failure: integration event fails, retried by the schedule; notification to the integration owner.
 
 ## 9. Test results (automated, synthetic data)
 - Rows: 6; JSON output validated against the spec: **fail**, 1 violations
-- Runtime vs in-Workday XSLT output: **n/a (no XSLT for this format)**
+- Runtime vs XSLT output: **n/a (no XSLT for this format)**
 - DEC-001 (exception) on employee.gender: 1 of 6 people affected
 - row 4 · employee.gender: mandatory field is blank
 
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.json`, `out/test/test_report.json`.
 
 ## 10. Deployment checklist (manual; the engine never writes to a tenant)
-0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **unsigned** for mapping `09b7a3e76dd5`; needs hr_owner and finance_owner. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
+0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **unsigned** for mapping `d3c4263cc01b`; needs hr_owner and finance_owner. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
 1. Create ISU and ISSG; add the domains in section 6; activate pending security policy changes.
 2. Build the custom report from `report_definition.yaml`; enable as web service; share with the ISU.
 4. Configure the Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job integration system, launch parameters and transport.
 5. Run in a sandbox with the parallel test file; compare with the supplier's validator; sign off; schedule.
 
 ## 11. Traceability
-Supplier field -> concept -> Workday column -> domain, in `out/mapping.yaml`.
+Supplier field -> concept -> HR record key, in `out/mapping.yaml`.

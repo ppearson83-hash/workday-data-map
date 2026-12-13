@@ -10,7 +10,8 @@ Three parts:
   reruns, the export report.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest engine/tests/test_payroll_export_file.py -q
 """
-import copy, hashlib, json, os, subprocess, sys, uuid
+import copy, hashlib, json, os, re, subprocess, sys, uuid
+from decimal import Decimal
 import pytest
 import yaml
 
@@ -189,6 +190,29 @@ def test_the_hand_off_is_recounted_and_refused_whole_when_it_does_not_tie():
     d['control'] = plan_doc()['control']
     _, _, control, report = payroll_export.read(d, CAL, RATE)
     assert control['lines'] == 1 and report['changes'] == [{'employee_number': 'W90001', 'change': 'changed'}]
+
+
+def test_amounts_are_written_into_the_file_digit_for_digit_never_through_a_float():
+    """money.py: an amount is exact decimal text. The JSON number in the file has the digits the record had."""
+    big = '9007199254740.99'                       # the most digits the decimal transform lets through (15)
+    entries = [person(0, annual_salary='52500.00'), person(1, annual_salary=big), person(2, annual_salary='0.10')]
+    text = runtime.render(SPEC, MAPPING, entries, PARAMS)
+    assert re.findall(r'"annualSalary": (\S+?),?\n', text) == ['52500.00', big, '0.10']
+    assert '52500.0,' not in text and '"52500.00"' not in text
+    doc = json.loads(text, parse_float=Decimal)    # still one JSON document, and the same every time
+    assert [str(e['salaryAndWages']['annualSalary']) for e in doc['employees']] == ['52500.00', big, '0.10']
+    assert runtime.render(SPEC, MAPPING, entries, PARAMS) == text
+    assert validate.validate(SPEC, text)['status'] == 'pass'
+    # What is not a plain JSON number stays text for the validator to report; text that looks like a mark stays text.
+    for odd in ('052500.00', '1e3', '52,500.00', '.5', '5.', '+5', ''):
+        assert runtime.json_number('decimal', odd) == odd and not isinstance(runtime.json_number('decimal', odd), runtime.JsonNumber)
+    assert not isinstance(runtime.json_number('integer', '007'), runtime.JsonNumber)
+    # The writer itself has no float in it: a value no binary float holds comes out as it went in.
+    wide = '90071992547409.93'
+    assert repr(float(wide)) != wide and runtime.json_dumps([runtime.json_number('decimal', wide)]) == f'[{wide}]'
+    assert runtime.json_dumps({'a': runtime.json_number('integer', '12'), 'b': runtime.json_number('decimal', '-3.50'),
+                               'c': '3.50', 'd': 'x"3.50"', 'e': [runtime.json_number('decimal', '7.000')]}) \
+        == '{"a": 12, "b": -3.50, "c": "3.50", "d": "x\\"3.50\\"", "e": [7.000]}'
 
 
 def test_run_refuses_a_file_that_fails_the_schema_but_not_a_decision_exception(tmp_path):
