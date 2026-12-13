@@ -1,4 +1,4 @@
-/// sec_scope (gold). 2136 rows in the run this was built from.
+/// sec_scope (gold). 2142 rows in the run this was built from.
 table sec_scope
 	lineageTag: b9e3725f-c861-57de-82fb-9659367fa1e3
 	isHidden
@@ -23,13 +23,23 @@ table sec_scope
 
 		annotation SensitivityClass = internal
 
-	/// Employment the viewer may see. Class: employment. Source: core.employment.id.
+	/// Employment in the viewer's scope today. Class: employment. Source: core.employment.id.
 	column employment_id
 		dataType: string
 		isHidden
 		lineageTag: c8fe41f7-a64f-5471-abe8-e66fc7b178d0
 		summarizeBy: none
 		sourceColumn: employment_id
+
+		annotation SensitivityClass = employment
+
+	/// True where the grant is not tied to an org (self, all): every month of the person may be seen. Class: employment. Source: derived.
+	column full_history
+		dataType: boolean
+		isHidden
+		lineageTag: 94efca9f-9873-58e0-a6a6-ce0b844f960f
+		summarizeBy: none
+		sourceColumn: full_history
 
 		annotation SensitivityClass = employment
 

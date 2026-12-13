@@ -1,7 +1,8 @@
 name: backlog-light
 # AI-031: the one light job for changes to the backlog and docs. pipeline.yml, e2e.yml and the deploy skip a
 # change that touches only these paths, so this job is all that runs for it (about half a minute instead of the
-# full rebuild). It checks that the generated backlog files match their sources and the backlog tools' tests pass.
+# full rebuild). It checks that the generated backlog files match their sources and the backlog tools' tests pass,
+# and (MAP-033) that no tracked file, docs and backlog included, carries Workday catalog text.
 on:
   workflow_call:   # from ci.yml, the pull request gate
   push:
@@ -34,17 +35,23 @@ jobs:
           for f in backlog.json $(git ls-files 'backlog/*.json' 'backlog/**/*.json'); do
             python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$f" || { echo "::error file=$f::not valid JSON"; exit 1; }
           done
+      - name: Wishlists and area files are valid (AI-023)
+        run: python3 backlog/tools/validate.py
       - name: Generated backlog files match backlog/areas
         run: |
           # rebuild with the committed date, so the check does not fail just because a day has passed
           BACKLOG_DATE=$(python3 -c 'import json; print(json.load(open("backlog.json"))["generated"])') python3 backlog/build_backlog.py
-          if ! git diff --quiet -- backlog.json BACKLOG.md backlog/MODULES.md backlog/status/status.json; then
-            echo "::error::backlog.json, BACKLOG.md, backlog/MODULES.md or backlog/status/status.json is out of date. Run python3 backlog/build_backlog.py and commit the result."
-            git diff --stat -- backlog.json BACKLOG.md backlog/MODULES.md backlog/status/status.json
+          if ! git diff --quiet -- backlog.json BACKLOG.md backlog/MODULES.md backlog/status/status.json backlog/LEDGER.md backlog/ledger.json; then
+            echo "::error::backlog.json, BACKLOG.md, backlog/MODULES.md, backlog/status/status.json or the wish ledger is out of date. Run python3 backlog/build_backlog.py and commit the result."
+            git diff --stat -- backlog.json BACKLOG.md backlog/MODULES.md backlog/status/status.json backlog/LEDGER.md backlog/ledger.json
             exit 1
           fi
       - name: Backlog tool tests
-        run: pip install --require-hashes -r requirements.lock -q && python -m pytest -q backlog/tools tests/test_status_page.py
+        run: |
+          pip install --require-hashes -r requirements.lock -q
+          python -m pytest -q backlog/tools tests/test_status_page.py \
+            tests/test_catalog_text.py::test_no_tracked_file_carries_catalog_text \
+            tests/test_catalog_text.py::test_allowed_exceptions_are_still_live
 
   secret-scan:
     # SEC-013: the same gitleaks job as pipeline.yml, because pipeline.yml skips backlog-only and docs-only changes.

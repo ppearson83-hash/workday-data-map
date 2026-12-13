@@ -1,6 +1,6 @@
 // Tenant Atlas (AI-040): one Claude connector over the data map and the live tenant, map first.
 //
-// The live endpoint (/live/mcp, also served as /atlas/mcp) already carries the six map tools and the tenant_* tools.
+// The live endpoint (/live/mcp, also served as /atlas/mcp) already carries the map tools and the tenant_* tools.
 // This module adds what makes it one connector rather than two servers side by side:
 //   atlas_route    plans an answer before any Workday call: what the map answers with no call at all, which history
 //                  series already holds it, and otherwise the cheapest live route with its call estimate and the
@@ -15,6 +15,7 @@
 // ATLAS_INGEST_KEY (HMAC-SHA256). It holds counts per source and day, never a record.
 // No fs and no environment here: the Worker imports this.
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { verifyGithubOidc, EVAL_REPOSITORY } from '../evals/proxy/eval_model.mjs';
 import SOURCES from './atlas_sources.js';
 
 export const HISTORY_FRESH_HOURS = 36;          // a daily point younger than this answers "how many now"
@@ -232,7 +233,7 @@ export function apiOf(method, url) {
   if ((m = p.match(/^\/ccx\/service\/[^/]+\/([^/]+)\//))) return `${method} SOAP ${m[1]}`;
   return `${method} other`;
 }
-const MAP_TOOL = new Set(['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema']);
+const MAP_TOOL = new Set(['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema', 'list_checks', 'explain_check', 'search_map']);
 /** The provenance block added to every tool result. trace: { calls, apis:Set }. */
 export function provenance(name, result, trace, m) {
   const answered_from = MAP_TOOL.has(name) || name === 'atlas_route' ? (name === 'atlas_route' ? 'map (plan)' : 'map')
@@ -321,6 +322,23 @@ export function signIngest(key, body, now = Date.now()) {
   return `t=${t},v1=${createHmac('sha256', key).update(`${t}.${body}`).digest('hex')}`;
 }
 
+// CONN-002 step 3: the daily job in environment tenant-read holds no secret, so it proves who it is with a GitHub
+// Actions OIDC token instead of the HMAC key: this repository, main, tenant-daily.yml (also as job_workflow_ref),
+// environment tenant-read, a schedule or workflow_dispatch event. Nothing else is accepted on this route.
+export const INGEST_AUDIENCE = 'workday-data-map-atlas';
+const INGEST_WORKFLOW = 'tenant-daily.yml';
+let _verifyOidc = (token, opts) => verifyGithubOidc(token, opts);
+export function _setIngestOidcVerifier(f) { _verifyOidc = f || ((token, opts) => verifyGithubOidc(token, opts)); }
+export async function verifyIngestOidc(token, now = Date.now()) {
+  try {
+    const c = await _verifyOidc(token, { now, workflow: `.github/workflows/${INGEST_WORKFLOW}`, audience: INGEST_AUDIENCE });
+    if (c.job_workflow_ref !== `${EVAL_REPOSITORY}/.github/workflows/${INGEST_WORKFLOW}@refs/heads/main`) return 'bad_token';
+    if (c.environment !== 'tenant-read') return 'bad_token';
+    if (!['schedule', 'workflow_dispatch'].includes(c.event_name)) return 'bad_token';
+    return 'ok';
+  } catch { return 'bad_token'; }
+}
+
 /** POST /atlas/ingest. req: { method, body (string), headers }. store: the AtlasHistory stub (ingest(payload)). */
 export async function handleIngest(req, env) {
   const J = (status, obj) => ({ status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(obj) });
@@ -328,7 +346,10 @@ export async function handleIngest(req, env) {
   if (!env.ATLAS_HISTORY) return J(503, { error: 'no_history_store' });
   const body = typeof req.body === 'string' ? req.body : '';
   if (body.length > INGEST_MAX_BYTES) return J(413, { error: 'too_large' });
-  const v = verifyIngest(env.ATLAS_INGEST_KEY, req.headers?.['x-atlas-signature'], body);
+  const auth = String(req.headers?.authorization || '');
+  const v = req.headers?.['x-atlas-signature'] !== undefined || !auth.startsWith('Bearer ')
+    ? verifyIngest(env.ATLAS_INGEST_KEY, req.headers?.['x-atlas-signature'], body)
+    : (auth.length > 6000 ? 'bad_token' : await verifyIngestOidc(auth.slice(7)));
   if (v === 'not_configured') return J(503, { error: 'ingest_not_configured' });
   if (v !== 'ok') return J(401, { error: v });
   let p; try { p = JSON.parse(body); } catch { return J(400, { error: 'not_json' }); }

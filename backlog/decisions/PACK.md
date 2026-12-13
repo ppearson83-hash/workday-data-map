@@ -10,35 +10,17 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### Finance approvers in the published map (ai-platform#1)
-- **Blocks 6** (1 directly: AI-017)
-- **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
-
-### Paid tier and privacy regime for real data (security#1)
-- **Blocks 5** (1 directly: SEC-011)
-- **Default**: It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: Low before real data is loaded; high after.
-
 ### Identity and payroll targets (hr#2)
 - **Blocks 3** (3 directly: HR-009, HR-010, SEC-016)
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
 
-### What the Business Central route is for (integration#3)
-- **Blocks 3** (2 directly: INT-024, INT-025)
-- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
-- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
-- **Cost to reverse**: Low. Charging for it later is a pricing change.
-
-### Real data for assessment proofs (assessment#1)
-- **Blocks 1** (1 directly: TH-003)
-- **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
+### Paid tier and privacy regime for real data (security#1)
+- **Blocks 3** (1 directly: SEC-011)
+- **Default**: It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: Low before real data is loaded; high after.
 
 ### Pay transparency: country and what 'pay' means (hr#3)
 - **Blocks 1** (1 directly: HR-018)
@@ -46,17 +28,11 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
 
-### Showing the demo score outside the project (tenant-health#1)
-- **Blocks 1** (1 directly: TH-013)
-- **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
+### Finance approvers in the published map (ai-platform#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
 - **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Showing it later is a release.
-
-### Extend the demo tenant past 8 December (tenant-health#2)
-- **Blocks 1** (1 directly: TH-003)
-- **Default**: Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
+- **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
 
 ### Live write tools while the guard is built (ai-platform#2)
 - **Blocks 0** (0 directly: none)
@@ -69,6 +45,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
+
+### Real data for assessment proofs (assessment#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
 
 ### Assessment: own product or front door (assessment#2)
 - **Blocks 0** (0 directly: none)
@@ -136,6 +118,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.
 
+### What the Business Central route is for (integration#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
+- **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
+- **Cost to reverse**: Low. Charging for it later is a pricing change.
+
 ### Revenue recognition in the first PSA release (psa#1)
 - **Blocks 0** (0 directly: none)
 - **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
@@ -165,6 +153,18 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Writes stay on for the demo tenant only. The non-production list holds just that tenant; no customer or partner implementation tenant ever receives a write without your explicit yes. Same line as ai-platform#2.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The list is data.
+
+### Showing the demo score outside the project (tenant-health#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Showing it later is a release.
+
+### Extend the demo tenant past 8 December (tenant-health#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
 
 ### Untested severity 5 checks (tenant-health#3)
 - **Blocks 0** (0 directly: none)

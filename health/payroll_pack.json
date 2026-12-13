@@ -1,0 +1,9 @@
+{
+ "_comment": "TH-009: the payroll pack (health/payroll_pack.py) is off by default. Turn enabled to true only once every gate below passes, after a reduced run on the private store has been checked. tests/test_health_payroll_pack.py runs the gate tests whenever enabled is true and fails the build if one fails.",
+ "enabled": false,
+ "gates": [
+  {"row": "SEC-010", "what": "bank, ID and special-category values walled off from models, logs and small cells", "tests": ["blueprint/core/tests/test_model_wall.py"]},
+  {"row": "ASM-003", "what": "privacy controls", "tests": ["tests/test_privacy_controls.py"]},
+  {"row": "ASM-019", "what": "person-level lists stay restricted", "tests": ["tests/test_assessment.py::test_no_ids_or_pay_above_restricted"]}
+ ]
+}

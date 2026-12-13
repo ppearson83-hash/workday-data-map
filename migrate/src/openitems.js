@@ -78,7 +78,7 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {}, vi
     creates.push(...create.map(([number, displayName]) => ({ resource: kind.bc_resource, number, displayName })));
     const notLoaded = lines.filter(l => !inBc.has(l.accountNumber) && !newParties.has(l.accountNumber)).length;
     if (notLoaded) rejects.party_not_in_business_central = notLoaded;
-    Object.assign(step, { source: rows.length, lines: lines.length, parties_to_create: create.length, open_total: lines.reduce((s, l) => s + Math.abs(l.amountCents), 0) / 100, rejects });
+    Object.assign(step, { source: rows.length, lines: lines.length, parties_to_create: create.length, open_total: lines.reduce((s, l) => s + Math.abs(l.amountCents), 0) / 100, net_total: lines.reduce((s, l) => s + l.amountCents, 0) / 100, rejects });
     if (Object.keys(rejects).length) { step.status = 'rejected'; report.status = 'stopped'; return report; }
     all.push(...lines);
     const used = [...new Set(lines.map(l => l.accountNumber))];

@@ -17,12 +17,22 @@ role invoice_approver
 	tablePermission dim_worker
 		metadataPermission: none
 
+	tablePermission dim_worker_current
+		metadataPermission: none
+
 	tablePermission fact_assignment
 		metadataPermission: none
 
 	tablePermission fact_leave_request
 		metadataPermission: none
 
-	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+	tablePermission fact_worker_event
+		metadataPermission: none
+
+	tablePermission sec_hidden_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "invoice_approver"
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "invoice_approver"
+
+	tablePermission sec_scope_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "invoice_approver"
 
 	annotation ClassesVisible = public

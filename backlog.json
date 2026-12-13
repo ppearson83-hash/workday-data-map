@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-07",
+ "generated": "2026-12-13",
  "iteration": 3,
  "areas": [
   {
@@ -2230,7 +2230,7 @@
     "TH-018"
    ],
    "evidence": "/mnt/project-files/tenant-health/prototype/integration_events_2026-12-01.json; /mnt/project-files/finance-kb/tenant/ (BP policies, steps, domain permissions, security groups); tenant-native-audits.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -2269,7 +2269,7 @@
     "TH-011"
    ],
    "evidence": "checks.json notes (evidence rule); PAY-HC-11 and AUD-HC-15 hashing practice",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -2296,7 +2296,7 @@
    ],
    "depends_on": [],
    "evidence": "timeline/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -2322,7 +2322,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -2414,8 +2414,8 @@
     "MAP-017",
     "SEC-003"
    ],
-   "evidence": "mcp/server.js lines 106, 116, 121 (kb enum ['hr','psa']); mcp/README.md 'Data' section; kb/kb-contract.md v1.0; kb/manifests/finance.json; kb/reports/finance.md (0 errors), hr.md (16), psa.md (7); finance-kb/finance_chain.csv (2,156 rows); pipeline/source/kb/ holds two copies per area (hr and hr-kb, psa and psa-kb)",
-   "status": "in_progress",
+   "evidence": "mcp/server.js lines 106, 116, 121 (kb enum ['hr','psa']); mcp/README.md 'Data' section; kb/kb-contract.md v1.0; kb/manifests/finance.json; kb/reports/finance.md (0 errors), hr.md (16), psa.md (7); finance-kb/finance_chain.csv (2,156 rows); pipeline/source/kb/ holds two copies per area (hr and hr-kb, psa and psa-kb); Released 2026-12-13: #587 (code in MAP-024)",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -2633,7 +2633,7 @@
     "CONN-001",
     "SEC-034"
    ],
-   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md; 2026-12-13: #582 step 3; open: service-account tenant write and the migrate/tenant-build route",
    "status": "in_progress",
    "area": "connections",
    "recommended": false
@@ -3161,8 +3161,8 @@
     "FIN-019",
     "FIN-016"
    ],
-   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/journals.js balance checks before posting and comparison after; src/reconcile.js counts per entity and trial balance by period); FIN-019; FIN-016; INT-017",
-   "status": "in_progress",
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/journals.js balance checks before posting and comparison after; src/reconcile.js counts per entity and trial balance by period); FIN-019; FIN-016; INT-017; Released 2026-12-13: #583",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -3978,7 +3978,7 @@
     "TH-001"
    ],
    "evidence": "SCORE.md 'Over time'; AUD-HC evidence_package fields (population, as_of, query_hash)",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -4008,7 +4008,7 @@
     "TH-018"
    ],
    "evidence": "timeline/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -4034,8 +4034,8 @@
    "depends_on": [
     "TH-024"
    ],
-   "evidence": "timeline/README.md",
-   "status": "proposed",
+   "evidence": "timeline/README.md; Released 2026-12-13: #563",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -4625,7 +4625,8 @@
     "FAB-011",
     "FAB-007"
    ],
-   "status": "proposed",
+   "status": "done",
+   "evidence": "Released 2026-12-13: FAB-007/010/011/012 merged (#559, #574, #578)",
    "area": "security",
    "recommended": false
   },
@@ -4710,8 +4711,8 @@
     "MAP-004",
     "MAP-005"
    ],
-   "evidence": "mcp/README.md 'A chain row takes the weakest source of its hops'; mcp/data/map.json.gz (hops, op_confidence, link_status 'exact_same_segment' present but not filterable)",
-   "status": "proposed",
+   "evidence": "mcp/README.md 'A chain row takes the weakest source of its hops'; mcp/data/map.json.gz (hops, op_confidence, link_status 'exact_same_segment' present but not filterable); Released 2026-12-13: #552",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -4747,8 +4748,8 @@
     "SEC-017",
     "ASM-002"
    ],
-   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns check_id, threshold, threshold_basis, data_needed, read_source, map_support); gaps.csv G1 and G4; INT-007 does the same for the engine only",
-   "status": "proposed",
+   "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns check_id, threshold, threshold_basis, data_needed, read_source, map_support); gaps.csv G1 and G4; INT-007 does the same for the engine only; Released 2026-12-13: #564",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -5200,8 +5201,8 @@
     "SEC-004",
     "INT-014"
    ],
-   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004",
-   "status": "in_progress",
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004; Released 2026-12-13: #573",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -5813,8 +5814,8 @@
     "TH-021",
     "ASM-019"
    ],
-   "evidence": "backlog/health/checks.json (HC-D-014 to HC-D-017, HC-D-022, HC-C-001); backlog/health/checks/chro.json; TH-008 dependencies",
-   "status": "proposed",
+   "evidence": "backlog/health/checks.json (HC-D-014 to HC-D-017, HC-D-022, HC-C-001); backlog/health/checks/chro.json; TH-008 dependencies; Released 2026-12-13: #571",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -5851,8 +5852,8 @@
     "TH-017",
     "ASM-019"
    ],
-   "evidence": "backlog/health/checks.json HC-D-020, HC-D-032, HC-D-015, HC-D-027; backlog/health/SCORE.md (red credit 0, repeat weight 1.5)",
-   "status": "proposed",
+   "evidence": "backlog/health/checks.json HC-D-020, HC-D-032, HC-D-015, HC-D-027; backlog/health/SCORE.md (red credit 0, repeat weight 1.5); Released 2026-12-13: #557",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -6022,8 +6023,8 @@
     "MAP-002",
     "SEC-010"
    ],
-   "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6",
-   "status": "proposed",
+   "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6; 2026-12-13: #584 scores 23/30 (77%) against 80%; needs real queries from the AI-019 miss log",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -6055,8 +6056,8 @@
     "AI-003",
     "SEC-017"
    ],
-   "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page",
-   "status": "in_progress",
+   "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page; Released 2026-12-13: #581 (miss log off until the owner sets MCP_MISS_LOG=on)",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -6092,8 +6093,8 @@
     "SEC-015",
     "SEC-017"
    ],
-   "evidence": ".github/workflows/pipeline.yml (tests only, no deploy gate); vercel.json (includeFiles, 1024 MB, 10 s); mcp/README.md (rate limit best-effort, in memory); handleHttp in mcp/server.js is platform-neutral; ITERATION_3.md (eight things that now exist); .github/workflows (pipeline, e2e, engine, blueprint-schemas); backlog/health/score.py; pipeline/publish.json",
-   "status": "proposed",
+   "evidence": ".github/workflows/pipeline.yml (tests only, no deploy gate); vercel.json (includeFiles, 1024 MB, 10 s); mcp/README.md (rate limit best-effort, in memory); handleHttp in mcp/server.js is platform-neutral; ITERATION_3.md (eight things that now exist); .github/workflows (pipeline, e2e, engine, blueprint-schemas); backlog/health/score.py; pipeline/publish.json; Released 2026-12-13: #556, #560",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -6126,8 +6127,8 @@
     "AI-017",
     "AI-019"
    ],
-   "evidence": "backlog/PERSONA_BRIEF.md and backlog/ITERATION_2.md (no mention of /mcp; only check is python -m json.tool); backlog/build_backlog.py; backlog/OPERATING_MODEL.md (reviewer for builds, none for wishes or ranking); backlog.json source_wishes (CAIO-09 split across FIN-004, SEC-007, AI-011); backlog/ITERATION_3.md (AI-017 under 'Finished' with an open gap); backlog/workstreams.json; backlog/status/status.json (iteration 2)",
-   "status": "proposed",
+   "evidence": "backlog/PERSONA_BRIEF.md and backlog/ITERATION_2.md (no mention of /mcp; only check is python -m json.tool); backlog/build_backlog.py; backlog/OPERATING_MODEL.md (reviewer for builds, none for wishes or ranking); backlog.json source_wishes (CAIO-09 split across FIN-004, SEC-007, AI-011); backlog/ITERATION_3.md (AI-017 under 'Finished' with an open gap); backlog/workstreams.json; backlog/status/status.json (iteration 2); 2026-12-13: #566 first slice",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -6195,8 +6196,8 @@
     "SEC-018",
     "SEC-026"
    ],
-   "evidence": "vercel.json (static site, api/mcp.js and api/live.js in one project); mcp/LIVE.md ('Nothing is stored server-side', 'rotating the client secret signs everyone out', the endpoint is either configured or answers 503); .github/workflows (no workflow for mcp/live.js on its own); backlog/ITERATION_3.md (only main deploys, free Vercel plan)",
-   "status": "proposed",
+   "evidence": "vercel.json (static site, api/mcp.js and api/live.js in one project); mcp/LIVE.md ('Nothing is stored server-side', 'rotating the client secret signs everyone out', the endpoint is either configured or answers 503); .github/workflows (no workflow for mcp/live.js on its own); backlog/ITERATION_3.md (only main deploys, free Vercel plan); 2026-12-13: #558; open: live endpoint as its own release path (judged not worth it yet in mcp/LIVE.md)",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -6363,7 +6364,8 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "proposed",
+   "status": "in_progress",
+   "evidence": "2026-12-13: #554, #586; open until two nightly runs score 75% or more",
    "area": "ai-platform",
    "recommended": false
   },
@@ -6610,7 +6612,8 @@
     "FAB-008",
     "FAB-009"
    ],
-   "status": "picked",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #574",
    "area": "fabric",
    "recommended": false
   },
@@ -6638,7 +6641,8 @@
     "FAB-004",
     "FAB-005"
    ],
-   "status": "in_progress",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #559",
    "area": "fabric",
    "recommended": false
   },
@@ -7484,7 +7488,8 @@
    "depends_on": [
     "MAP-032"
    ],
-   "status": "in_progress",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #576",
    "area": "data-map",
    "recommended": false
   },
@@ -7798,7 +7803,7 @@
     "SEC-020"
    ],
    "evidence": "mcp/live.js; mcp/test/live.test.js; backlog/health/checks.json (87 checks typed WQL, RaaS, SOAP Get or REST); backlog/INBOX.md (wdcli tenant token); ASM-004; SEC-020; INT-019",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -8586,7 +8591,7 @@
     "SEC-005",
     "SEC-008"
    ],
-   "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands; n<5 suppression; POST /query) and 7.1 (ask_policy, run_report, explain_access); PSA KB has no rpt views (gap noted in MGR-10)",
+   "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands; n<5 suppression; POST /query) and 7.1 (ask_policy, run_report, explain_access); PSA KB has no rpt views (gap noted in MGR-10); 2026-12-13: #561; open: cited policy answers and the saved-question table",
    "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
@@ -9200,8 +9205,8 @@
     "SEC-001",
     "SEC-003"
    ],
-   "evidence": "hr-kb/docs/web-services.md ('read on 2026-12-01 using only metadata calls'); psa-kb/index.json (generated date and counts); pipeline/run.sh; LESSONS.md 'Workday MCP'",
-   "status": "proposed",
+   "evidence": "hr-kb/docs/web-services.md ('read on 2026-12-01 using only metadata calls'); psa-kb/index.json (generated date and counts); pipeline/run.sh; LESSONS.md 'Workday MCP'; 2026-12-13: #562 first slice (PSA, SOAP)",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -9264,7 +9269,8 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "in_progress",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #559",
    "area": "fabric",
    "recommended": false
   },
@@ -9295,7 +9301,8 @@
     "FAB-002",
     "FAB-010"
    ],
-   "status": "picked",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #578",
    "area": "fabric",
    "recommended": false
   },
@@ -9647,7 +9654,8 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "picked",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #579; tenant-build run 49150568660 dry run: 7 files, 81 creates, 0 failures",
    "area": "industry",
    "recommended": false
   },
@@ -10113,8 +10121,8 @@
     "TH-019",
     "TH-021"
    ],
-   "evidence": "persona checks CHRO-HC-01..20; check_catalogue PE-01, PE-03, DQ-01..04",
-   "status": "proposed",
+   "evidence": "persona checks CHRO-HC-01..20; check_catalogue PE-01, PE-03, DQ-01..04; Released 2026-12-13: #571 (payroll pack ships enabled:false)",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10155,8 +10163,8 @@
     "ASM-019",
     "TH-021"
    ],
-   "evidence": "persona checks PAY-HC-01..20, AUD-HC-16",
-   "status": "proposed",
+   "evidence": "persona checks PAY-HC-01..20, AUD-HC-16; Released 2026-12-13: #572",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10191,8 +10199,8 @@
     "TH-011",
     "TH-012"
    ],
-   "evidence": "SCORE.md bands table; ASM-010 board pack",
-   "status": "proposed",
+   "evidence": "SCORE.md bands table; ASM-010 board pack; Released 2026-12-13: #565",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10227,8 +10235,8 @@
     "TH-011",
     "TH-012"
    ],
-   "evidence": "ASM-012; tenant-native-audits.md (Tenant Analyzer re-run at each release)",
-   "status": "proposed",
+   "evidence": "ASM-012; tenant-native-audits.md (Tenant Analyzer re-run at each release); Released 2026-12-13: #568",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10265,8 +10273,8 @@
     "TH-021",
     "ASM-019"
    ],
-   "evidence": "backlog/health/checks.json HC-D-021, HC-D-022, HC-D-023, HC-C-009; pull request 23 (checks tab and private score page, no per-manager view)",
-   "status": "proposed",
+   "evidence": "backlog/health/checks.json HC-D-021, HC-D-022, HC-D-023, HC-C-009; pull request 23 (checks tab and private score page, no per-manager view); Released 2026-12-13: #570",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10321,7 +10329,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10347,7 +10355,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -11130,7 +11138,8 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "picked",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #555",
    "area": "ai-platform",
    "recommended": false
   },
@@ -11263,8 +11272,8 @@
     "CONN-002",
     "ASM-004"
    ],
-   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "proposed",
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md; Released 2026-12-13: #582",
+   "status": "done",
    "area": "connections",
    "recommended": false
   },
@@ -11290,7 +11299,8 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "picked",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #574 (live members need the owner's Entra groups and FABRIC_ROLE_GROUPS)",
    "area": "fabric",
    "recommended": false
   },
@@ -11539,8 +11549,8 @@
    "depends_on": [
     "PSA-016"
    ],
-   "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
-   "status": "proposed",
+   "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions); Released 2026-12-13: #585 (first live recording waits on three PSA reports built in the demo tenant)",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -11747,7 +11757,8 @@
    "depends_on": [
     "AI-039"
    ],
-   "status": "in_progress",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #553; evals run 49151598026 scored all three packs",
    "area": "ai-platform",
    "recommended": false
   },
@@ -12323,8 +12334,8 @@
    "depends_on": [
     "TB-001"
    ],
-   "evidence": "engine/ (report_definition.yaml); health TH RaaS reports",
-   "status": "in_progress",
+   "evidence": "engine/ (report_definition.yaml); health TH RaaS reports; Released 2026-12-13: check run 47448584401 called all 13 TB_* reports",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -12589,6 +12600,33 @@
    "recommended": false
   },
   {
+   "id": "SEC-049",
+   "title": "Revoke temporary-table rights from PUBLIC in the hosted database setup",
+   "type": "hardening",
+   "problem": "The hosted database setup still lets any role create temporary tables. A signed-in role could use one to shadow a table name or stash data outside row security. The review of the decision hook change (pull request 350) flagged it as a follow-up.",
+   "outcome": "Only the roles that need temporary tables can create them, and the upgrade and access tests prove it.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "TEMP is revoked from PUBLIC in the Supabase setup and granted only to named roles that need it",
+    "The leak suite has a test that a signed-in app role cannot create a temporary table",
+    "Fresh install and upgrade paths end in the same grants",
+    "No change for the migration and pipeline roles that rely on temporary tables"
+   ],
+   "depends_on": [
+    "SEC-047"
+   ],
+   "status": "done",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "MAP-025",
    "title": "Add an apps layer: the owner's Extend and integration apps, linked to operations and tables",
    "type": "build",
@@ -12616,33 +12654,6 @@
    "evidence": "backlog/INBOX.md entry of 2026-12-01 from 'Get the Workday CLI installer' (wdcli app list/info/versions/builds, wdcli app download); local/ (local viewer); data/apis.parquet",
    "status": "done",
    "area": "data-map",
-   "recommended": false
-  },
-  {
-   "id": "SEC-049",
-   "title": "Revoke temporary-table rights from PUBLIC in the hosted database setup",
-   "type": "hardening",
-   "problem": "The hosted database setup still lets any role create temporary tables. A signed-in role could use one to shadow a table name or stash data outside row security. The review of the decision hook change (pull request 350) flagged it as a follow-up.",
-   "outcome": "Only the roles that need temporary tables can create them, and the upgrade and access tests prove it.",
-   "personas": [
-    "ciso",
-    "cio"
-   ],
-   "source_wishes": [],
-   "value": 2,
-   "effort": 1,
-   "priority": "P2",
-   "acceptance_criteria": [
-    "TEMP is revoked from PUBLIC in the Supabase setup and granted only to named roles that need it",
-    "The leak suite has a test that a signed-in app role cannot create a temporary table",
-    "Fresh install and upgrade paths end in the same grants",
-    "No change for the migration and pipeline roles that rely on temporary tables"
-   ],
-   "depends_on": [
-    "SEC-047"
-   ],
-   "status": "done",
-   "area": "security",
    "recommended": false
   },
   {
@@ -12847,7 +12858,8 @@
    "depends_on": [
     "FAB-004"
    ],
-   "status": "proposed",
+   "status": "done",
+   "evidence": "Released 2026-12-13: #559",
    "area": "fabric",
    "recommended": false
   },
@@ -12933,7 +12945,7 @@
     "TH-024"
    ],
    "evidence": "timeline/README.md",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
