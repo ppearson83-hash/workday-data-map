@@ -724,3 +724,22 @@ test('AI-007: search_map rows carry find_object ids that the other tools take', 
   const kindOnly = callTool('search_map', { query: 'expense claims', kinds: ['table'] }).rows;
   assert.ok(kindOnly.every(r => r.kind === 'table'));
 });
+
+// ---------------------------------------------------------------- AI-017 Finance approve and view answer
+test('AI-017: who_can_see for Finance processes answers approve and view as labelled documented defaults or not_known, never empty', () => {
+  for (const start of ['Accounting Journal Event', 'Expense Report Event']) assert.ok(callTool('trace_chain', { start, kb: 'finance' }).total > 0, start);
+  let labelled = 0, notKnown = 0;
+  for (const b of m.B.business_processes.filter(x => x.kb === 'finance')) {
+    const rows = pageAll('who_can_see', { target: b.id, kb: 'finance' });
+    for (const role of ['initiate', 'approve', 'view']) {
+      const r = rows.filter(x => x.role === role);
+      assert.ok(r.length, `${b.id} ${role}: an empty list would read as nobody`);
+      for (const x of r) {
+        if (x.kind === 'not_known') { assert.ok(x.reason && x.reason_text); notKnown++; }
+        else if (role !== 'initiate') { assert.equal(x.source, 'workday_docs'); assert.match(x.label, /delivered default/); assert.ok(x.citation?.length); labelled++; }
+      }
+    }
+  }
+  console.log(`AI-017: Finance approve/view rows labelled from docs ${labelled}, not_known ${notKnown}`);
+  assert.ok(labelled > 0);
+});
