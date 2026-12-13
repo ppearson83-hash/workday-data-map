@@ -235,7 +235,12 @@ does not stop someone with push access from writing one; and the scope id covers
 which workers (the company filter is ordinary config). A blank value from Workday never clears a value already in
 Business Central (for example a leaving date after a rehire). The first load request (0037) was pushed before
 this gate existed and was cancelled before it ran; the load that ran (0038) came after the sign-off.
-Still to do: the disclosure record and staff sheet from the integration engine's INT-014 step.
+The same tool writes the INT-014 disclosure record and staff sheet for Business Central as recipient
+(`disclosure/DISCLOSURE.md`, `disclosure/STAFF_SHEET.md`, `disclosure/disclosure.json`): exactly the allow-listed
+fields with their register class, and what never moves. The plain wording lives in the scope file's `disclosure`
+block (not part of the scope id); a field without a plain label stops the build. The record has the engine's shape and
+`engine/tests/test_migrate_disclosure.py` renders it with the engine's own code, so the pages cannot drift from INT-014.
+Retention at the recipient shows as not recorded until it is agreed with the customer.
 
 ## Through staging (INT-029)
 

@@ -1394,7 +1394,7 @@
           },
           "family_name": {
             "type": "string",
-            "description": "The worker's legal family name.",
+            "description": "Family name (surname) on the person's legal name record.",
             "maxLength": 100
           },
           "preferred_name": {

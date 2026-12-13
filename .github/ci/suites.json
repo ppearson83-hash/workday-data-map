@@ -64,6 +64,7 @@
     ],
     "engine": [
       "engine/**",
+      "migrate/disclosure/**",
       "data/**",
       "mcp/data/**",
       "blueprint/core/**",
@@ -145,6 +146,9 @@
     ],
     "leave": [
       "apps/leave/**",
+      "ask/**",
+      "ai/**",
+      "nl2sql/guard.mjs",
       "blueprint/core/**",
       "package.json",
       "package-lock.json",

@@ -271,7 +271,7 @@ byte for byte with the committed examples), and every result carries the `map_ve
   never to the repository, `data/` or `knowledge/`.
 - **Audit.** Every call, refused or not, appends a line to `audit.jsonl` in the workspace: time, caller, tool, a
   SHA-256 of the spec (never the spec itself), outcome and `map_version`.
-- **Not on `/mcp`.** The anonymous map endpoint keeps its six read-only tools (SEC-017). There is no network
+- **Not on `/mcp`.** The anonymous map endpoint keeps only its read-only map tools (SEC-017). There is no network
   transport here on purpose: a hosted engine server belongs behind the AI platform's sign-in, which passes its
   verified subject to `tools.Session`.
 

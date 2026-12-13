@@ -47,6 +47,17 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 - A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository and any folder with a `.git`
   above it; `snapshots/` and `native_audit_salt` are in `.gitignore`.
 
+## Trend view and board one-pager (`onepager.py`, TH-013)
+
+`python3 health/onepager.py <store> [--run R]` writes `<store>/onepager/<run id>.html`: one A4 page with the score,
+band, cap, movement since the previous run, coverage, a trend chart (overall and pillar scores with the bands shaded,
+a diamond on restated runs and a red ring on runs under 60% coverage), the four checks costing the most points, open
+severity-5 findings and severity-5 checks not tested (by title, with the reason), the per-framework coverage table and
+the statement that the score is a diagnostic and not an audit opinion. The chart and the page read scores only through
+`scores_table()`, which today reads `<store>/snapshots/*.json`; when the TH-011 ledger lands only that function changes.
+`render()` takes a layout-neutral model, so the ASM-010 board pack can print its own content in the same layout. The
+page holds catalogue titles, scores and counts, never a result row, hash or worker id, and is refused inside a repository.
+
 ## Verify saved snapshots (TH-011)
 
 Run `python3 health/snapshot_proof.py <first.json> <second.json>` on existing files in append order.
@@ -55,6 +66,33 @@ from the snapshots. To verify the files later, add one `--expect <sha256>` per s
 Verification stops at the first mismatch and reports the run id. The checkpoint covers the preceding
 checkpoint and the whole document, including results, evidence and score. JSON formatting can change without
 affecting it. The command reads the files in place and returns checkpoints on standard output.
+
+### The evidence ledger (`ledger.py`)
+
+`python3 health/ledger.py append <store>/ledger.sqlite <snapshot.json> ...` appends each scored run to an
+insert-only SQLite store in the private store (the command refuses a path inside this repository). It has the
+SCORE.md tables `runs`, `results` and `scores`; each run row holds the hash of its result rows (status, counts and
+the SHA-256 of its evidence and sources, never the evidence itself), the hash of its score and the hash of the run
+before it. The database refuses UPDATE and DELETE on all three tables. `ledger.py verify <db>` prints `ok N runs`
+or the first run whose rows or link changed. `ledger.py export <db> <out.json> --from D --to D` writes runs,
+results, scores and the chain proof for a date range. `append` prints each run's hash: keep the last one outside
+the store and pass it as `--head` to `verify` or `ledger_verify.py`, which catches a chain rebuilt from scratch by
+someone holding the file. An auditor checks it on any machine with
+`python3 ledger_verify.py <out.json>` (that one file, standard library only).
+
+### Evidence and person-level lists (`evidence.py`, TH-017)
+
+Evidence is kept to ids, counts, bands, hashes and timestamps: `EvidenceWriter.record` refuses any other field
+(dates and plain numbers only under exact names such as `as_of` or `failing`), and a name, an IBAN or an all-digit
+"hash" in an allowed field. `snapshot.write` runs every result's status and counts through the same allow-list. Bank, tax and worker values are keyed with a per-tenant salt kept in
+`<store parent>/.keys/<store name>.evidence_salt`, never in the store, the ledger or an export. `snapshot.write`
+moves every result's id list (the runner's hashed Workday ids) to `<store>/restricted/<run>/<check>.json` (0600, 90-day retention) and the snapshot
+keeps `evidence_count` and `evidence_sha256`; a people or payroll finding there is a case for the HR owner.
+Only the restricted level reads those files (`read_person_list(..., role="restricted")`, `cases`). The score page
+shows evidence counts only, and `explain` never carries the lists (tests/test_health_evidence.py); new views use
+`public_view`. Retention counts from the day the snapshot is written. Back up the `.keys` folder with the store:
+a store moved without it gets a new salt. `python3 health/evidence.py purge <store>` deletes lists
+past retention; the counts and hashes in the ledger chain stay verifiable.
 
 ## Live, through the one tenant access layer (`live.py`, TH-020)
 
@@ -87,6 +125,53 @@ replay as the demo capture, so there is no second rule engine. `import` does the
 - `health/synthetic_pull.py` writes a made-up pull of three sources with ten planted findings (`PLANTED`);
   `tests/test_health_extract.py` scores it and checks that every catalogue id has a status, exactly the planted
   findings fail, an unreadable value is an error, a missing read is skipped, and `query_hash` is the same over two runs.
+
+## Thin HR compliance slice (`people_compliance.py`, TH-019)
+
+`python3 health/people_compliance.py run <store> [--as-of D] [--run-id R]` runs five people checks that need no pay
+data (HC-D-014 right to work, HC-D-015 expired work authorisation, HC-D-016 overdue data subject requests, HC-D-017
+leavers past retention, HC-D-022 contract or employment end passed) through the same offline replay as the packs, and
+reports leavers with live access (HC-C-001) beside them. Results are counts by country; a person-level finding opens
+one case for the role its catalogue remediation names, through the TH-017 evidence writer (salted ids under
+`<store>/restricted/`), and the result keeps only `evidence_count` and `evidence_sha256`. The tenant's own names (the
+expiry field, the request source and its fields) come from `tenant_settings.json` (`rtw_expiry_field`, `dsr_source`,
+`dsr_country_field`, `dsr_due_field`, `dsr_open_field`); without them those checks are skipped. The snapshot summary
+says "people compliance: not assessed" unless all five ran, and HC-D-014 (severity 5) not tested caps the band.
+
+### The full HR compliance pack (`--full`, TH-008)
+
+`people_compliance.py run <store> --full [--pay-transparency <dir>]` adds the rest of the HR compliance checks: HC-D-019
+(implausible dates), HC-D-020 (core fields empty), HC-D-023 (expired certifications) and HC-I-005 (new hires without a
+background check) reuse their pack's failing query with the country added and keep the pack's thresholds; HC-D-018
+reads the ASM-018 frozen pay transparency dataset (hash checked against its manifest, emptiness counted by location and
+attribute, no pay value read); HC-D-021 counts events over 30 days in an inbox from the tenant's event source
+(`bp_event_source` and its field settings); HC-C-020 is listed as not runnable (SOAP reads). In the full pack HC-D-016
+and HC-D-017 name the policy they tested against (`dsr_policy_version`, `retention_policy_version`) or are skipped.
+`health/hr_compliance.json` switches the pack on and names its gates: ASM-003 privacy controls and the ASM-019 output
+level tests. `tests/test_health_hr_compliance.py` runs those gate tests and fails while the pack is enabled and a gate
+fails, and `run --full` refuses (`PackDisabled`) when the pack is switched off.
+
+## Due in 30 days (`due_soon.py`, TH-023)
+
+`python3 health/due_soon.py run <store> [--as-of D] [--run-id R]` lists what will become a finding in the next 30 days
+for four date-driven checks: contract or employment end dates (HC-D-022), expiring certifications (HC-D-023), business
+process steps about to age past their limit (HC-D-021) and delegations about to run longer than 30 days (HC-C-009).
+Anything already past is the check's finding, never a warning. Each check names the business process or task that
+closes it (`closes`, checked against `data/processes.parquet` and `data/apis.parquet` by the tests). The summary in
+`<store>/due_soon/<run>.json` holds counts only; each responsible manager's own list is written at the restricted level
+(one file per manager, salted keys). Warnings never touch a result or the score. Delivery to a manager's inbox is left
+to the target system. The tenant's field and source names come from `tenant_settings.json`.
+
+## Payroll pack (`payroll_pack.py`, TH-009)
+
+Off by default: `health/payroll_pack.json` has `enabled: false` until its gates (SEC-010 wall, ASM-003, ASM-019) pass,
+and `run` raises `PackDisabled` until then. `payroll_pack.py reduce <raw dir> <store> --run-id R` reads one JSON file per
+payroll source (`INPUTS`), keeps only the listed columns, keys workers, payees and bank accounts with the tenant's
+evidence salt, and turns pay into signs (net pay), ratios (hourly rate to minimum wage) and percent changes (pay group
+totals) before anything is written; `stored_ok()` refuses any amount, account number, IBAN or raw worker field.
+`payroll_pack.py run <store> --run-id R [--audits <export dir>]` scores HC-D-025 to HC-D-029, HC-D-032 (shared
+accounts, `shared_accounts.evaluate_keyed`), HC-D-034 to HC-D-036 from that reduced file, and HC-D-037 through the
+NativeAudit rule type. Person-level findings are restricted cases; results hold counts.
 
 ## Area agents (`areas.py`, TH-033)
 

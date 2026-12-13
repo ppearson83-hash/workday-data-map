@@ -105,6 +105,26 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed: $url"
 
+  # AI-022: the live /mcp serves this commit's map and the documented tools. A stale bundle or a changed tool list
+  # turns this run red with an error naming what differs (mcp/check_deploy.mjs; also run daily by e2e.yml).
+  mcp-version:
+    needs: deploy
+    if: needs.deploy.outputs.url != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Live /mcp map_version and tool list match this commit
+        env:
+          BASE_URL: ${{ needs.deploy.outputs.url }}
+        run: |
+          # a new Worker version can take a few seconds to reach every location
+          for i in 1 2 3 4; do GITHUB_STEP_SUMMARY=/dev/null node mcp/check_deploy.mjs "$BASE_URL" > /dev/null 2>&1 && break; sleep 15; done
+          node mcp/check_deploy.mjs "$BASE_URL"
+
   smoke:
     needs: deploy
     if: needs.deploy.outputs.url != ''

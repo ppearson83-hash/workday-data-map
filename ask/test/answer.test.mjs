@@ -83,9 +83,10 @@ test('the model writes the SQL only when text_to_sql has a tier, and its answer 
   const off = await answer(db, { person_id: MANAGER, question: 'How many?', model: noModel, env: { AI_MODELS: 'off' } });
   assert.equal(off.status, 'out_of_scope'); assert.match(off.reason, /saved question or write the SQL/);
   // the model says the views cannot answer it
-  const oos = await answer(db, { person_id: MANAGER, question: 'What is the leave policy for jury duty?',
-    model: async () => 'OUT_OF_SCOPE: the views hold figures, not policy text.' });
-  assert.equal(oos.status, 'out_of_scope'); assert.match(oos.reason, /not policy text/);
+  // (a policy question never reaches the model: ask/test/library.test.mjs)
+  const oos = await answer(db, { person_id: MANAGER, question: 'Which desk does the jury duty clerk sit at?',
+    model: async () => 'OUT_OF_SCOPE: the views hold people figures, not desk plans.' });
+  assert.equal(oos.status, 'out_of_scope'); assert.match(oos.reason, /not desk plans/);
 });
 
 test('model SQL that leaves the people analytics views is refused before it runs', async () => {

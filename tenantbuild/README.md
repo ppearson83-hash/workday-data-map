@@ -77,6 +77,25 @@ names, and the name never appears in the public repo. The output (plan, requests
 records, so the workflow seals it before upload. `tenantbuild/fetch_run.sh <run_id> <store>` unseals it into the
 private project store (`/mnt/project-files/tenant-build/runs/`).
 
+## Dry run of an industry solution (IND-016)
+
+```json
+{"command": "dryrun", "tenant": "<fingerprint>", "solution": "saas"}
+```
+
+`tb/dryrun.py` takes every load file of `industry/solutions/<solution>/` in the solution's build order and reports
+each as **would load** (Tenant Build has a ready api step for it: the rows are read through the step's template and
+planned against what the tenant holds now, with the same plan code an apply uses), **would fail** (rows the template
+rejects or the plan blocks, each with its reason) or **not supported yet** (a guided or eib step a person does, a step
+that is only planned, or no step). `"components": [...]` narrows it. A draft write (a business process that waits on
+people) is planned as created and carries a warning that an apply needs `confirm_drafts`.
+
+It only reads: the client is made with `apply` false, which refuses any write before a byte is sent, `dryrun` refuses
+`"apply": true` (here and in the handoff check), and each object is read once however many files load it. Solution
+files are read only from their own folder by the names `solution.json` lists; they are fictional, in our own words.
+A real load is a separate `plan`/`apply` request per package and needs the owner's go-ahead on a decision card. The
+sealed output holds `report.json` and `summary.md`.
+
 ## Organisations (TB-007)
 
 One template, `organization`, loads the location hierarchy, cost centres and supervisory organisations through

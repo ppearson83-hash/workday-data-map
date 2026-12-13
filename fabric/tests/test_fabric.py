@@ -2,6 +2,7 @@
 
 Needs STAGING_RUN (CI builds it with staging/fixture/build.sh); the file-only checks run without it.
 """
+import csv
 import importlib.util
 import json
 import os
@@ -112,7 +113,8 @@ def test_column_security_follows_class_grants():
     assert 'leave_reason' in r['manager']['hidden_columns']['fact_leave_request']
     assert 'leave_reason' in r['hr_partner']['hidden_columns']['fact_leave_request']
     assert r['hr_admin']['hidden_columns'] == {} and r['hr_admin']['hidden_tables'] == []
-    assert 'dim_worker' in r['security_admin']['hidden_tables']
+    # dim_worker sits in the middle of a relationship chain, so it is never hidden whole: every column is instead
+    assert set(r['security_admin']['hidden_columns']['dim_worker']) == set(MODEL['tables']['dim_worker']['columns'])
     assert {'fact_assignment', 'fact_leave_request'} <= set(r['all_staff']['hidden_tables'])
     for code, role in r.items():
         for t, cols in role['hidden_columns'].items():
@@ -122,7 +124,7 @@ def test_column_security_follows_class_grants():
             if t in role['hidden_tables'] or t == 'sec_scope':
                 continue
             for c, cls in tb['columns'].items():
-                if cls not in role['classes'] and not c.endswith('_id'):
+                if cls not in role['classes']:   # keys included (FAB-010)
                     assert c in role['hidden_columns'].get(t, []), f'{code} can see {t}.{c} ({cls})'
 
 
@@ -155,8 +157,9 @@ def test_notebook_carries_the_gold_sql_for_spark():
     assert nb.startswith('# Fabric notebook source')
     assert '{{date_add' not in nb and 'date_add(date' in nb
     assert '{{as_of}}' in nb and 'sql.replace("{{as_of}}"' in nb
-    for name, _ in build.gold_specs():
-        assert f"('{name}'," in nb
+    for m in build.MODELS:
+        for name, _ in build.gold_specs(ROOT / 'fabric' / m['gold']):
+            assert f"('{name}'," in nb
     compile(nb, 'notebook-content.py', 'exec')
 
 
@@ -174,13 +177,14 @@ def test_no_tenant_data_in_outputs():
     assert 'myworkday.com' not in text and '@' not in text.replace('@demo.invalid', '')
 
 
-def test_no_role_hides_a_relationship_column_or_filters_a_hidden_table():
+def test_no_role_hides_a_chain_table_or_filters_a_hidden_table():
+    """Power BI refuses table security that breaks a relationship chain; a secured column in a relationship is fine."""
     import csv
     rels = list(csv.DictReader((ROOT / 'fabric/model/relationships.csv').open()))
-    rel_cols = {(r[t + '_table'], r[t + '_column']) for r in rels for t in ('from', 'to')}
+    chain = {r['from_table'] for r in rels} & {r['to_table'] for r in rels}
+    assert 'dim_worker' in chain
     for code, role in roles().items():
-        for t, cols in role['hidden_columns'].items():
-            assert not rel_cols & {(t, c) for c in cols}, code
+        assert not chain & set(role['hidden_tables']), code
         text = (SM / f'roles/{code}.tmdl').read_text()
         for t in role['hidden_tables']:
             assert f'tablePermission {t} =' not in text, (code, t)
@@ -329,17 +333,19 @@ def test_deploy_order_locks_before_loading(tmp_path, monkeypatch):
                  'check_model_shares', 'check_item_access', 'redact_logging'):
         monkeypatch.setattr(deploy, name, rec(name))
     monkeypatch.setattr(deploy, 'check_workspace_roles', rec('roles', {F_SP}))
-    monkeypatch.setattr(deploy, 'publish', lambda cred, ws, kinds: calls.append('publish:' + '+'.join(kinds)))
+    monkeypatch.setattr(deploy, 'publish', lambda cred, ws, kinds, repo=None: calls.append('publish:' + '+'.join(kinds)))
     monkeypatch.setattr(deploy, 'item_id', lambda *a: F_LH)
     monkeypatch.setattr(deploy, 'token_oid', lambda cred: F_SP)
     monkeypatch.setattr(deploy, 'Api', lambda cred: None)
     monkeypatch.setattr(deploy, 'get_all', lambda api, url: [{'id': F_LH}, {'id': F_OTHER}])
     deploy.main(['--staging', str(tmp_path)])
     calls = [c for c in calls if c != 'redact_logging']
-    assert calls == [
+    assert calls == ([
         'preflight', 'mask_all_items', 'roles', 'publish:Lakehouse+Notebook', 'mask_all_items',
-        'lock_lakehouse', 'roles', 'upload', 'run_notebook', 'publish:SemanticModel+Report', 'refresh_model',
-        'lock_lakehouse(verify)', 'roles', 'check_item_access', 'check_model_shares', 'check_model_shares']
+        'lock_lakehouse', 'roles', 'upload', 'run_notebook', 'publish:SemanticModel+Report']
+        + ['refresh_model'] * len(deploy.MODELS) + [
+        'lock_lakehouse(verify)', 'roles', 'check_item_access', 'check_model_shares', 'check_model_shares'])
+    assert set(deploy.MODELS) == {m['name'] for m in build.MODELS}
 
 
 def test_app_must_be_exactly_member(capsys):
@@ -519,3 +525,114 @@ def test_item_access_names_the_item_type():
                    ('GET', f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users'): (200, {'accessDetails': []})})
     deploy.check_item_access(api, F_WS, {F_ADMIN, F_SP}, F_READER)
     assert ('GET', f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users?type=SemanticModel') in api.calls
+
+
+# ---------- FAB-007: role members set by the deploy ----------
+F_GROUP = '77777777-7777-7777-7777-777777777777'
+
+
+def test_role_groups_unset_means_no_members(tmp_path):
+    assert deploy.parse_role_groups(None) == {} and deploy.parse_role_groups('  ') == {}
+    assert deploy.stage_workspace({}, tmp_path / 'ws') == ROOT / 'fabric/workspace'
+
+
+@pytest.mark.parametrize('mapping, needle', [
+    ({'Workforce': {'manager': {'id': F_GROUP, 'email': 'g1@example.test'},
+                    'hr_partner': {'id': F_GROUP, 'email': 'g2@example.test'}}}, 'two roles of Workforce'),
+    ({'Workforce': {'manager': {'id': F_OTHER, 'email': 'g1@example.test'},
+                    'hr_partner': {'id': F_GROUP, 'email': 'G1@example.test'}}}, 'two roles of Workforce'),
+    ({'Nope': {'manager': {'id': F_GROUP, 'email': 'g@example.test'}}}, 'does not write'),
+    ({'Workforce': {'nope': {'id': F_GROUP, 'email': 'g@example.test'}}}, 'not one of its roles'),
+    ({'Workforce': {F_GROUP: {'id': F_GROUP, 'email': 'g@example.test'}}}, 'not one of its roles'),
+    ({F_GROUP: {'manager': {'id': F_GROUP, 'email': 'g@example.test'}}}, 'does not write'),
+    ({'Workforce': {'manager': {'id': 'x', 'email': 'g@example.test'}}}, 'object id'),
+    ({'Workforce': {'manager': {'id': F_GROUP, 'email': "o'brien"}}}, 'object id'),
+    ({'Workforce': {'manager': F_GROUP}}, 'object id'),
+])
+def test_role_groups_refuse_bad_mappings(mapping, needle):
+    with pytest.raises(SystemExit) as e:
+        deploy.parse_role_groups(json.dumps(mapping))
+    assert needle in str(e.value) and F_GROUP not in str(e.value) and '@example' not in str(e.value)
+
+
+def test_same_group_may_serve_different_models(tmp_path):
+    g = {'id': F_GROUP, 'email': 'fin@example.test'}
+    groups = deploy.parse_role_groups(json.dumps({'Workforce': {'manager': g}, 'Finance': {'invoice_approver': g}}))
+    ws = deploy.stage_workspace(groups, tmp_path / 'ws')
+    role = (ws / 'Workforce.SemanticModel/definition/roles/manager.tmdl').read_text()
+    assert "\tmember 'fin@example.test' = group\n" in role
+    assert role.index('member ') > role.rindex('tablePermission')   # members come after permissions in TMDL
+    # the committed workspace is untouched
+    assert 'member ' not in (ROOT / 'fabric/workspace/Workforce.SemanticModel/definition/roles/manager.tmdl').read_text()
+
+
+def test_model_shares_accept_only_the_models_own_group_with_read():
+    def check(users, groups):
+        api = FakeApi({('GET', MODEL_USERS): (200, {'value': users})})
+        deploy.check_model_shares(api, F_WS, F_LH, {F_SP}, groups)
+    check([{'identifier': F_GROUP, 'principalType': 'Group', 'datasetUserAccessRight': 'Read'}], {F_GROUP})
+    for right in ('ReadReshare', 'ReadExplore', 'ReadWriteReshareExplore'):
+        with pytest.raises(SystemExit, match='group'):
+            check([{'identifier': F_GROUP, 'principalType': 'Group', 'datasetUserAccessRight': right}], {F_GROUP})
+    with pytest.raises(SystemExit, match='group'):
+        check([{'identifier': F_OTHER, 'principalType': 'Group', 'datasetUserAccessRight': 'Read'}], {F_GROUP})
+
+
+def test_item_access_accepts_a_role_group_only_on_its_model():
+    def run(item_type, perms, extra=()):
+        api = FakeApi({('GET', ITEMS): (200, {'value': [{'id': F_LH, 'type': item_type}]}),
+                       ('GET', f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users'):
+                           (200, {'accessDetails': [grant(F_GROUP, perms, 'Group', extra)]})})
+        deploy.check_item_access(api, F_WS, {F_ADMIN, F_SP}, F_READER, {F_LH: {F_GROUP}})
+    run('SemanticModel', ['Read'])
+    for args in (('SemanticModel', ['Read', 'Reshare']), ('SemanticModel', ['Read'], ['Build']),
+                 ('Lakehouse', ['Read']), ('Report', ['Read'])):
+        with pytest.raises(SystemExit, match='a group'):
+            run(*args)
+
+
+def test_grant_model_read_is_idempotent():
+    """FAB-007: a rerun does not post a second grant for a group that already holds Read."""
+    calls = []
+
+    class Api:
+        def call(self, method, url, scope=None, **kw):
+            calls.append((method, kw.get('json')))
+
+            class R:
+                def json(self_inner):
+                    return {'value': [{'identifier': F_GROUP.upper(), 'principalType': 'Group',
+                                       'datasetUserAccessRight': 'Read'}]}
+            return R()
+    deploy.grant_model_read(Api(), F_WS, F_LH, F_GROUP)
+    assert [m for m, _ in calls] == ['GET']
+    calls.clear()
+    deploy.grant_model_read(Api(), F_WS, F_LH, F_OTHER)
+    assert [m for m, _ in calls] == ['GET', 'POST'] and calls[1][1]['datasetUserAccessRight'] == 'Read'
+
+
+def test_mask_masks_each_line(monkeypatch, capsys):
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    deploy.mask('Ab@x.test\nsecond')
+    assert capsys.readouterr().out.splitlines() == ['::add-mask::Ab@x.test', '::add-mask::second']
+
+
+def test_no_role_links_rows_through_a_secured_key():
+    """Third review of FAB-007/010: a relationship filters through a secured column, so where a role cannot read
+    either key of a relationship, one of its two tables must be hidden whole."""
+    for spec, out_dir in (('model', 'out'), ('model/finance', 'out/finance'), ('model/psa', 'out/psa')):
+        rels = list(csv.DictReader(open(ROOT / f'fabric/{spec}/relationships.csv')))
+        out = json.loads((ROOT / f'fabric/{out_dir}/model.json').read_text())
+        for r in out['roles']:
+            for rel in rels:
+                ft, tt = rel['from_table'], rel['to_table']
+                if ft in r['hidden_tables'] or tt in r['hidden_tables']:
+                    continue
+                assert rel['from_column'] not in r['hidden_columns'].get(ft, []), (spec, r['code'], ft, tt)
+                assert rel['to_column'] not in r['hidden_columns'].get(tt, []), (spec, r['code'], ft, tt)
+
+
+def test_scope_table_shows_only_the_roles_own_rows():
+    for d in (ROOT / 'fabric/workspace').glob('*.SemanticModel/definition/roles/*.tmdl'):
+        line = next(l for l in d.read_text().splitlines() if 'sec_scope = ' in l)
+        assert f'[role_code] = "{d.stem}"' in line, d
