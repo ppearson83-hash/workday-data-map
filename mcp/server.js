@@ -548,8 +548,14 @@ function searchMapUncached(m, sem, a) {
       let s = 0; const o = i * sem.dim; for (let k = 0; k < sem.dim; k++) s += sem.DV[o + k] * qv[k];
       if (s > 0) sc[i] = (s / n) * sem.docs[i].prior;   // only positive similarity counts; the prior then down-weights
     }
-    const sorted = sc.slice().sort(), cut = Math.max(sorted[sem.N - Math.min(200, sem.N)], Number.MIN_VALUE);
-    for (let i = 0; i < sem.N; i++) if (sc[i] >= cut) vecRank.push([i, sc[i]]);
+    // The cut is found with a 1,024-bin histogram of the scores (one pass), so no full sort runs in a request.
+    let max = 0; for (let i = 0; i < sem.N; i++) if (sc[i] > max) max = sc[i];
+    if (max > 0) {
+      const BINS = 1024, hist = new Uint32Array(BINS), bin = x => Math.min(BINS - 1, Math.floor((x / max) * BINS));
+      for (let i = 0; i < sem.N; i++) if (sc[i] > 0) hist[bin(sc[i])]++;
+      let acc = 0, lo = BINS - 1; for (; lo > 0; lo--) { acc += hist[lo]; if (acc >= 200) break; }
+      for (let i = 0; i < sem.N; i++) if (sc[i] > 0 && bin(sc[i]) >= lo) vecRank.push([i, sc[i]]);
+    }
     vecRank = vecRank.sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, 200);
   }
   const fused = new Map(), K = 20;
