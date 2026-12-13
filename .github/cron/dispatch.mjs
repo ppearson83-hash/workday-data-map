@@ -23,6 +23,7 @@ export const JOBS = [
   { workflow: 'integration-run.yml', hour: 6, minute: 41, dow: 1 },
   { workflow: 'actions-usage.yml', hour: 7, minute: 23, dow: 1 },
   { workflow: 'kb-drift.yml', hour: 3, minute: 47, dow: 3 },           // AI-015: weekly PSA KB check against Workday's operation directory
+  { workflow: 'exit-drill.yml', hour: 4, minute: 53, dow: 2 },         // SEC-015: weekly export and restore on plain Postgres
 ];
 
 // Jobs whose time is in (tick - TICK_MINUTES, tick], so each fires once a day when every tick arrives.

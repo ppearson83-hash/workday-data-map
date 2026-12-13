@@ -13,7 +13,7 @@
 #     pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
 #   export PGHOST=localhost PGPORT=5432 PGUSER=postgres PGPASSWORD=postgres
 # Without one, the database steps are listed as not run (never as passed).
-# Suites that need their own toolchain (engine, act, psa-act, evals, fabric, leave, e2e, migrate) are listed with
+# Suites that need their own toolchain (engine, act, psa-act, evals, fabric, leave, e2e, migrate, exit-drill) are listed with
 # the workflow that runs them; CI still runs everything, and ci-gate stays the required check.
 set -o pipefail
 cd "$(dirname "$0")/.."
@@ -147,7 +147,7 @@ if [ "$QUICK" = 0 ]; then
   fi
 fi
 
-for s in engine act psa-act evals fabric leave e2e migrate; do
+for s in engine act psa-act evals fabric leave e2e migrate exit-drill; do
   planned "$s" && notrun+=("$s: runs in CI (.github/workflows/$s.yml)")
 done
 

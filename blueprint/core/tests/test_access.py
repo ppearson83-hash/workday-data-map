@@ -107,13 +107,18 @@ def new_event(db, subject_employment, kind='test.setup'):
 
 @pytest.fixture(scope='module')
 def world():
-    name = f'core_access_{uuid.uuid4().hex[:10]}'
+    # SEC-015: with CORE_LEAK_DB set, the suite runs on that database as it stands (a copy restored from an export,
+    # holding the seeded organisation) instead of building its own, and leaves it in place. Nothing else changes.
+    given = os.environ.get('CORE_LEAK_DB')
+    name = given or f'core_access_{uuid.uuid4().hex[:10]}'
     login = f'core_login_{uuid.uuid4().hex[:8]}'
-    run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {name}')
+    if not given:
+        run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {name}')
     db = DB(name)
     try:
-        run(os.path.join(CORE, 'migrate.sh'), '-d', name)
-        run(os.path.join(CORE, 'seed.sh'), '-d', name)
+        if not given:
+            run(os.path.join(CORE, 'migrate.sh'), '-d', name)
+            run(os.path.join(CORE, 'seed.sh'), '-d', name)
         db.sql(f"""update person set auth_user_id = gen_random_uuid();
           insert into person_contact (person_id, personal_email) select id, public_id || '@example.test' from person;
           insert into person_identity (person_id, id_type, id_value) select id, 'national_id', 'X' || public_id from person;
@@ -180,7 +185,11 @@ def world():
         w.spare = outside[14:]          # people holding no role, for tests that add one
         yield w
     finally:
-        run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
+        if given:
+            # The login holds nothing but its membership of core_app, so it can go while the database stays.
+            run('psql', '-X', '-q', '-d', name, '-c', f'drop owned by {login}', check=False)
+        else:
+            run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop role if exists {login}', check=False)
 
 

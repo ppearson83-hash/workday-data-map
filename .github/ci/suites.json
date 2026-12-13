@@ -154,6 +154,21 @@
       "package-lock.json",
       ".github/workflows/leave.yml"
     ],
+    "exit-drill": [
+      "security/exit/**",
+      "security/tests/test_exit_export.py",
+      "security/audit/verify_chain.py",
+      "security/gate/conn.py",
+      "blueprint/core/migrations/**",
+      "blueprint/core/migrate.sh",
+      "blueprint/core/seed.sh",
+      "blueprint/core/seed/**",
+      "blueprint/core/tests/test_access.py",
+      "blueprint/core/tests/test_server_set_audit.py",
+      "blueprint/core/tests/test_hire_and_change_job.py",
+      "requirements.lock",
+      ".github/workflows/exit-drill.yml"
+    ],
     "migrate": [
       "migrate/**",
       ".github/workflows/migrate.yml",
