@@ -122,7 +122,7 @@ jobs:
           BASE_URL: ${{ needs.deploy.outputs.url }}
         run: |
           # a new Worker version can take a few seconds to reach every location
-          for i in 1 2 3 4; do node mcp/check_deploy.mjs "$BASE_URL" > /dev/null 2>&1 && break; sleep 15; done
+          for i in 1 2 3 4; do GITHUB_STEP_SUMMARY=/dev/null node mcp/check_deploy.mjs "$BASE_URL" > /dev/null 2>&1 && break; sleep 15; done
           node mcp/check_deploy.mjs "$BASE_URL"
 
   smoke:
