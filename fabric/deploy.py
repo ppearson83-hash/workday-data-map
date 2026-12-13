@@ -7,7 +7,7 @@ Steps, each a documented Fabric or Power BI REST call (no portal clicks):
   2. upload the staging run to the lakehouse at Files/staging/<run_id>/ (OneLake, ADLS Gen2 DFS API)
   3. run the LoadStaging notebook with run_id (Job Scheduler API) and wait for it: this creates the gold tables
   4. publish the SemanticModel, now that the Delta tables its Direct Lake partitions name exist
-  5. refresh the Workforce semantic model, which for Direct Lake reframes it onto the new Delta versions
+  5. refresh the Workforce and Finance semantic models, which for Direct Lake reframes it onto the new Delta versions
 Security (FAB-008, SEC-041), checked before anything is loaded and again at the end:
   - workspace roles: no Viewers, no groups, and above Viewer only this service principal and FABRIC_ADMIN_OBJECT_IDS
   - the lakehouse's OneLake data access roles equal fabric/out/onelake_roles.json (none), applied after the lakehouse is
@@ -39,7 +39,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FABRIC = 'https://api.fabric.microsoft.com/v1'
 POWERBI = 'https://api.powerbi.com/v1.0/myorg'
 ONELAKE = 'https://onelake.dfs.fabric.microsoft.com'
-LAKEHOUSE, NOTEBOOK, MODEL = 'WorkdayLakehouse', 'LoadStaging', 'Workforce'
+LAKEHOUSE, NOTEBOOK = 'WorkdayLakehouse', 'LoadStaging'
+MODELS = tuple(p.name.removesuffix('.SemanticModel')   # every semantic model fabric/build.py wrote (FAB-004)
+               for p in sorted((ROOT / 'fabric/workspace').glob('*.SemanticModel')))
 
 
 class Api:
@@ -420,7 +422,8 @@ def main(argv=None):
     if not args.skip_publish:
         publish(cred, ws, ['SemanticModel', 'Report'])  # one call, so the report's byPath resolves to the model
     if not args.skip_load:
-        refresh_model(api, ws, item_id(api, ws, 'SemanticModel', MODEL))
+        for model in MODELS:
+            refresh_model(api, ws, item_id(api, ws, 'SemanticModel', model))
     lock_lakehouse(api, ws, lh, apply=False)         # re-publishing must not have reset it
     names = check_workspace_roles(api, ws, allowed, sp)
     models = [it['id'] for it in get_all(api, f'{FABRIC}/workspaces/{ws}/items?type=SemanticModel')]

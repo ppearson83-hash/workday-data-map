@@ -1,0 +1,40 @@
+/// psa_sec_scope (gold). 39 rows in the run this was built from.
+table psa_sec_scope
+	lineageTag: f9d82616-f6fa-559a-9a61-031661d1edd3
+	isHidden
+
+	/// Sign-in name of the viewer. Class: internal. Source: core.person.work_email.
+	column viewer_email
+		dataType: string
+		isHidden
+		lineageTag: 5845c1b9-df00-5b09-8c31-04e45bc6dd22
+		summarizeBy: none
+		sourceColumn: viewer_email
+
+		annotation SensitivityClass = internal
+
+	/// PSA role the row is granted under. Class: internal. Source: core.role_definition.code.
+	column role_code
+		dataType: string
+		isHidden
+		lineageTag: eb8faf94-90d1-5b6b-adb1-3f4034924de5
+		summarizeBy: none
+		sourceColumn: role_code
+
+		annotation SensitivityClass = internal
+
+	/// Project the viewer runs. Class: internal. Source: psa.project.id.
+	column project_id
+		dataType: string
+		isHidden
+		lineageTag: ec3dcfd5-a751-5b53-bd28-c7f83bf77bfa
+		summarizeBy: none
+		sourceColumn: project_id
+
+		annotation SensitivityClass = internal
+
+	partition psa_sec_scope = entity
+		mode: directLake
+		source
+			entityName: psa_sec_scope
+			expressionSource: 'DirectLake - WorkdayLakehouse'

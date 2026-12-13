@@ -145,6 +145,9 @@
     ],
     "leave": [
       "apps/leave/**",
+      "ask/**",
+      "ai/**",
+      "nl2sql/guard.mjs",
       "blueprint/core/**",
       "package.json",
       "package-lock.json",
