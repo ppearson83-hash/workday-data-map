@@ -336,6 +336,7 @@ REVIEWED = {
     'person_cancel_bank_change': 'returns ids and a status only, never an account',
     'core_erase': 'SEC-011: privacy_officer only, refuses an agent through core_via_agent() (core_erase_gate); empties values and returns counts',
     'core_bank_erase': 'privacy_officer only, refuses an agent through core_via_agent() (a core_agent login included, 0048); clears values and returns counts',
+    'application_receive': "HR-013: refuses an agent session first (recruit_gate, through core_via_agent()); writes a new candidate's ID number and returns ids, never an ID value",
 }
 # The wall: a class check named with a walled class (core_can, core_can_read, core_can_employment_read,
 # core_detail_writer), or a refusal of agent sessions, or a bank command that makes one.

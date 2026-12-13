@@ -102,6 +102,74 @@
   "replay": "GET /events?after=<cursor>&limit=<n>",
   "events": [
     {
+      "type": "application.hire_started",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "application",
+      "description": "The hire of an application that was ready for hire was submitted for approval, from the offer as it stood (HR-013).",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002"
+      },
+      "system": "core 0072 application_hire",
+      "dataschema": "urn:tenant-atlas:events:application.hire_started:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "application.offer_recorded",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "application",
+      "description": "The offer on an application was recorded (HR-013). The payload carries the start date and no pay figure.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "start_date": "2031-03-03"
+      },
+      "system": "core 0072 application_set_offer",
+      "dataschema": "urn:tenant-atlas:events:application.offer_recorded:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "application.received",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "application",
+      "description": "An application to a posted requisition was entered; the candidate is a person row from this point (HR-013). Ids only, no name or contact detail.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "new_person": true
+      },
+      "system": "core 0072 application_receive (a recruiter in scope)",
+      "dataschema": "urn:tenant-atlas:events:application.received:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "application.status_changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "application",
+      "description": "An application moved to another status (HR-013); a rejection or withdrawal carries a reason code.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "from": "offer_accepted",
+        "to": "ready_for_hire"
+      },
+      "system": "core 0072 application_move, requisition_move (cancel), recruit_hire_follow (the hire completed)",
+      "dataschema": "urn:tenant-atlas:events:application.status_changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "assignment.changed",
       "version": 1,
       "emitted_by": "system",
@@ -1725,6 +1793,59 @@
       "example": {},
       "system": "close_project (blueprint/psa/migrations/0003_skills_profile.sql)",
       "dataschema": "urn:tenant-atlas:events:project.closed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "requisition.changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "requisition",
+      "description": "A requisition's pay range was set (HR-013). The payload names the fields, never the figures.",
+      "example": {
+        "fields": [
+          "pay_min",
+          "pay_max",
+          "pay_currency",
+          "pay_frequency"
+        ]
+      },
+      "system": "core 0072 requisition_set_pay_range",
+      "dataschema": "urn:tenant-atlas:events:requisition.changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "requisition.opened",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "requisition",
+      "description": "A draft requisition was opened for a position (HR-013).",
+      "example": {
+        "position_id": "00000000-0000-4000-8000-000000000001",
+        "worker_type": "employee"
+      },
+      "system": "core 0072 requisition_open (a recruiter in scope)",
+      "dataschema": "urn:tenant-atlas:events:requisition.opened:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "requisition.status_changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "requisition",
+      "description": "A requisition was posted, closed, reopened or cancelled (HR-013). Posting needs the whole pay range.",
+      "example": {
+        "from": "draft",
+        "to": "posted",
+        "applications_closed": 0
+      },
+      "system": "core 0072 requisition_move",
+      "dataschema": "urn:tenant-atlas:events:requisition.status_changed:v1",
       "data_schema": {
         "type": "object"
       }
