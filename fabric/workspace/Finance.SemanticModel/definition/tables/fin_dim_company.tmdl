@@ -1,0 +1,46 @@
+/// fin_dim_company (gold). 6 rows in the run this was built from.
+table fin_dim_company
+	lineageTag: bf08ef07-53a8-5e7f-9094-e609fc41a515
+
+	/// Company key. Class: internal. Source: core.company.id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 4ff9ce72-c575-522f-9406-5bd8322ed0c3
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = internal
+
+	/// Company reference code. Class: internal. Source: core.company.code.
+	column company_code
+		dataType: string
+		lineageTag: c545bde0-b25d-538c-b5ba-5ef36e36db1e
+		summarizeBy: none
+		sourceColumn: company_code
+
+		annotation SensitivityClass = internal
+
+	/// Company name. Class: internal. Source: core.company.name.
+	column company_name
+		dataType: string
+		lineageTag: efba43b2-5249-5ef5-88ac-b26e4053810a
+		summarizeBy: none
+		sourceColumn: company_name
+
+		annotation SensitivityClass = internal
+
+	/// Currency the company keeps its books in. Class: internal. Source: core.company.base_currency.
+	column base_currency
+		dataType: string
+		lineageTag: 9ea24fd9-b98c-5995-8bde-764accb4ff00
+		summarizeBy: none
+		sourceColumn: base_currency
+
+		annotation SensitivityClass = internal
+
+	partition fin_dim_company = entity
+		mode: directLake
+		source
+			entityName: fin_dim_company
+			expressionSource: 'DirectLake - WorkdayLakehouse'

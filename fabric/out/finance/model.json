@@ -1,0 +1,127 @@
+{
+ "as_of": "2026-12-01",
+ "roles": [
+  {
+   "classes": [
+    "internal",
+    "public"
+   ],
+   "code": "invoice_approver",
+   "description": "Approves customer invoices (SEC-009)",
+   "hidden_columns": {},
+   "hidden_tables": [],
+   "row_filter": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"invoice_approver\" )",
+   "row_tables": [
+    "fin_dim_company",
+    "fin_dim_fiscal_period",
+    "fin_fact_journal_line",
+    "fin_fact_trial_balance"
+   ],
+   "table_filters": {
+    "fin_dim_company": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"invoice_approver\" )",
+    "fin_dim_fiscal_period": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"invoice_approver\" )",
+    "fin_fact_journal_line": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"invoice_approver\", ISBLANK ( fin_sec_scope[cost_center_id] ) ) || CONTAINS ( CALCULATETABLE ( fin_sec_scope, fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"invoice_approver\" ), fin_sec_scope[company_id], [company_id], fin_sec_scope[cost_center_id], [cost_center_id] )",
+    "fin_fact_trial_balance": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"invoice_approver\", ISBLANK ( fin_sec_scope[cost_center_id] ) )"
+   },
+   "viewers_in_run": 2
+  },
+  {
+   "classes": [
+    "internal",
+    "public"
+   ],
+   "code": "revenue_accountant",
+   "description": "Approves revenue recognition for customer contracts (PSA-008)",
+   "hidden_columns": {},
+   "hidden_tables": [],
+   "row_filter": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"revenue_accountant\" )",
+   "row_tables": [
+    "fin_dim_company",
+    "fin_dim_fiscal_period",
+    "fin_fact_journal_line",
+    "fin_fact_trial_balance"
+   ],
+   "table_filters": {
+    "fin_dim_company": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"revenue_accountant\" )",
+    "fin_dim_fiscal_period": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"revenue_accountant\" )",
+    "fin_fact_journal_line": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"revenue_accountant\", ISBLANK ( fin_sec_scope[cost_center_id] ) ) || CONTAINS ( CALCULATETABLE ( fin_sec_scope, fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"revenue_accountant\" ), fin_sec_scope[company_id], [company_id], fin_sec_scope[cost_center_id], [cost_center_id] )",
+    "fin_fact_trial_balance": "[company_id] IN CALCULATETABLE ( VALUES ( fin_sec_scope[company_id] ), fin_sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), fin_sec_scope[role_code] = \"revenue_accountant\", ISBLANK ( fin_sec_scope[cost_center_id] ) )"
+   },
+   "viewers_in_run": 1
+  }
+ ],
+ "run_id": "demo-seed",
+ "tables": {
+  "fin_dim_company": {
+   "columns": {
+    "base_currency": "internal",
+    "company_code": "internal",
+    "company_id": "internal",
+    "company_name": "internal"
+   },
+   "rows": 6
+  },
+  "fin_dim_fiscal_period": {
+   "columns": {
+    "company_id": "internal",
+    "ends_on": "internal",
+    "fiscal_period": "internal",
+    "fiscal_period_id": "internal",
+    "fiscal_year": "internal",
+    "period_status": "internal",
+    "starts_on": "internal",
+    "year_period": "internal"
+   },
+   "rows": 12
+  },
+  "fin_dim_ledger_account": {
+   "columns": {
+    "account_code": "internal",
+    "account_name": "internal",
+    "account_type": "internal",
+    "is_posting": "internal",
+    "ledger_account_id": "internal",
+    "parent_account_id": "internal"
+   },
+   "rows": 24
+  },
+  "fin_fact_journal_line": {
+   "columns": {
+    "accounting_date": "internal",
+    "base_amount": "internal",
+    "company_id": "internal",
+    "cost_center": "internal",
+    "cost_center_id": "internal",
+    "credit": "internal",
+    "currency": "internal",
+    "debit": "internal",
+    "fiscal_period_id": "internal",
+    "journal_id": "internal",
+    "journal_line_id": "internal",
+    "journal_source": "internal",
+    "ledger_account_id": "internal"
+   },
+   "rows": 6
+  },
+  "fin_fact_trial_balance": {
+   "columns": {
+    "balance": "internal",
+    "company_id": "internal",
+    "credit": "internal",
+    "debit": "internal",
+    "fiscal_period_id": "internal",
+    "ledger_account_id": "internal"
+   },
+   "rows": 5
+  },
+  "fin_sec_scope": {
+   "columns": {
+    "company_id": "internal",
+    "cost_center_id": "internal",
+    "role_code": "internal",
+    "viewer_email": "internal"
+   },
+   "rows": 3
+  }
+ }
+}

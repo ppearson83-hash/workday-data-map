@@ -1,6 +1,7 @@
 // AI-005: read the event stream from a cursor, as CloudEvents 1.0 (GET /events?after=<cursor>&limit=<n>).
 //
-//   const page = await readEvents(db, { person_id, via_agent }, { after: '0', limit: 100 })
+//   const page = await readEvents(db, { person_id, via_agent, token }, { after: '0', limit: 100 })
+//   // token: the claims of the token the HTTP layer verified (claims.mjs); the database's sign-in policy reads them
 //   // page.events: CloudEvents; page.next_cursor: pass it as `after` to read on
 //
 // The reader runs as the signed-in person (core_app with their claims), so row-level security decides which events
@@ -13,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SOURCE } from './registry/api.mjs';
+import { claimsOfSession } from './claims.mjs';
 
 // The catalogue's schema version per event type, for dataschema. A type not in the catalogue gets no dataschema.
 const CATALOGUE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'registry', 'generated', 'events.json');
@@ -35,7 +37,7 @@ async function asReader(db, session, fn) {
   if (!auth) { const e = new Error('The person has no sign-in.'); e.code = 'NOT_SIGNED_IN'; throw e; }
   return db.transaction(async (tx) => {
     await tx.query(`select set_config('request.jwt.claims', $1, true)`,
-      [JSON.stringify({ sub: auth, ...(session.via_agent ? { via_agent: session.via_agent } : {}) })]);
+      [JSON.stringify(claimsOfSession(auth, session))]);   // SEC-016: the verified token's issuer, methods and sign-in time go with it
     await tx.exec('set local role core_app');
     return fn(tx);
   });

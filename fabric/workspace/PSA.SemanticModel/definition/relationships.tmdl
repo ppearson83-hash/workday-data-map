@@ -1,0 +1,7 @@
+relationship c42994bc-20ec-5445-a4cc-89748671fabc
+	fromColumn: psa_fact_hours.project_id
+	toColumn: psa_dim_project.project_id
+
+relationship b1626d9d-b536-5d4c-84cb-0b1ed8b8ab9b
+	fromColumn: psa_fact_hours.employment_id
+	toColumn: psa_dim_worker.employment_id

@@ -3,7 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
-import { handleLive, _setFetch, redirectAllowed, seal, unseal, config, xmlToJson, LIVE_TOOLS, LIVE_SIZE_LIMIT, writeGate, shapeBpParams, ASSISTANT_MARKER, _resetWrites, SESSION_TTL, parseScope } from '../live.js';
+import { handleLive, _setFetch, redirectAllowed, seal, unseal, config, sealKeyId, SEAL_VERSION, xmlToJson, LIVE_TOOLS, LIVE_SIZE_LIMIT, writeGate, shapeBpParams, ASSISTANT_MARKER, _resetWrites, SESSION_TTL, parseScope } from '../live.js';
 import { readFileSync } from 'node:fs';
 import { SessionCore, memoryStore, memorySessionNamespace } from '../sessions.js';
 import ALLOW, { HUMAN_ONLY, TIERS } from '../write_allowlist.js';
@@ -177,6 +177,11 @@ test('token endpoint refuses wrong verifier, wrong client, wrong redirect and co
   const t = await connect();
   const post = (p) => H('token', { method: 'POST', body: new URLSearchParams(p).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
   assert.equal((await post({ grant_type: 'authorization_code', code: t.code, client_id: t.client_id, redirect_uri: CB, code_verifier: t.verifier })).status, 400, 'reuse');
+  // AI-026 review: the same code without its "v2<kid>-" prefix is not a second usable code
+  const stripped = t.code.replace(/^v2[0-9a-f]{8}-/, '');
+  assert.notEqual(stripped, t.code);
+  assert.equal(unseal(CFG, 'code', stripped), null, 'short-lived types need the key-id prefix');
+  assert.equal((await post({ grant_type: 'authorization_code', code: stripped, client_id: t.client_id, redirect_uri: CB, code_verifier: t.verifier })).status, 400, 'stripped reuse');
   // fresh flow for the negative cases
   const reg = JSON.parse((await H('register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CB] }) })).body);
   const v = randomBytes(32).toString('base64url');
@@ -1277,4 +1282,94 @@ test('tb ledger: only tenant-build on main appends, records hold no values, repo
   assert.equal((await ask(token(), { tenant: FP, lines: [] }, { ledger: ns, tenant: 'acme' }, 'GET')).status, 405);
   assert.equal((await ask(token(), { tenant: FP, lines: [] }, { ledger: null, tenant: 'acme' })).status, 501);
   assert.equal((await ask(token(), { tenant: FP })).status, 400);
+});
+
+// ---------------------------------------------------------------- AI-026: versioned sealing key, incident drill
+const KEY_B = 'rotated-'.repeat(6);   // built, not a literal, so the secret scan has nothing to flag
+const rotated = (keepOld = true) => ({ ...ENV, LIVE_SEALING_KEY: KEY_B, ...(keepOld ? { LIVE_SEALING_KEY_OLD: ENV.LIVE_SEALING_KEY } : {}) });
+const listStatus = async (tok, E) => (await handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' }, E)).status;
+
+test('AI-026: every token names its key version; after a rotation that keeps the old key, sign-ins and client registrations still open and new tokens use the new key', async () => {
+  SESSIONS = memorySessionNamespace();
+  const t = await connect();
+  for (const tok of [t.access_token, t.refresh_token, t.client_id]) {
+    assert.ok(tok.startsWith(SEAL_VERSION + sealKeyId(ENV.LIVE_SEALING_KEY, CFG) + '-'), 'sealed under the current key, with its id');
+    assert.match(tok, /^[A-Za-z0-9_-]+$/, 'still one base64url word');
+  }
+  assert.notEqual(sealKeyId(KEY_B, CFG), sealKeyId(ENV.LIVE_SEALING_KEY, CFG));
+  const R = rotated(true), rc = config(R);
+  assert.equal(rc.sealKeyOld, ENV.LIVE_SEALING_KEY);
+  assert.equal(unseal(rc, 'access', t.access_token).sid, unseal(CFG, 'access', t.access_token).sid);
+  assert.equal(await listStatus(t.access_token, R), 200);
+  assert.equal(await live(t.access_token, R), 200);
+  const r2 = await refresh(t, {}, R);
+  assert.equal(r2.status, 200, r2.body);
+  const t2 = JSON.parse(r2.body);
+  assert.ok(t2.access_token.startsWith(SEAL_VERSION + sealKeyId(KEY_B, CFG) + '-') && t2.refresh_token.startsWith(SEAL_VERSION + sealKeyId(KEY_B, CFG) + '-'), 'reissued under the new key');
+  assert.equal(await live(t2.access_token, R), 200);
+  // the old server (key A only) cannot open what the new key sealed
+  assert.equal(unseal(CFG, 'access', t2.access_token), null);
+  // and a new sign-in after the rotation works end to end
+  assert.equal(await live((await connect({ env: R })).access_token, R), 200);
+});
+
+test('AI-026: rotating without the old key signs everyone out; an unusable old key is ignored; a token from before key versions still opens', async () => {
+  SESSIONS = memorySessionNamespace();
+  const t = await connect();
+  const N = rotated(false);
+  assert.equal(await listStatus(t.access_token, N), 401);
+  assert.equal((await refresh(t, {}, N)).status, 400);
+  for (const old of ['short', ENV.WORKDAY_CLIENT_SECRET.padEnd(40, 'x'), KEY_B]) {
+    const E = { ...N, LIVE_SEALING_KEY_OLD: old, ...(old.startsWith('wd-') ? { WORKDAY_CLIENT_SECRET: old } : {}) };
+    assert.equal(config(E).sealKeyOld, null, `old key ${old.slice(0, 5)}... is ignored`);
+    assert.equal(config(E).ok, true, 'the endpoint still serves under the new key');
+  }
+  // the Workday client secret rotated as well as the sealing key: sign-ins still open under the kept old key
+  assert.equal(await live(t.access_token, { ...rotated(true), WORKDAY_CLIENT_SECRET: 'rotated-wd-secret' }), 200);
+  // a token sealed before AI-026 is the same bytes without the "v2<kid>-" prefix: it opens under the current or old key
+  const legacy = t.access_token.slice(SEAL_VERSION.length + 9);
+  assert.equal(unseal(CFG, 'access', legacy).sid, unseal(CFG, 'access', t.access_token).sid);
+  assert.equal(unseal(config(rotated(true)), 'access', legacy).sid, unseal(CFG, 'access', t.access_token).sid);
+  assert.equal(unseal(config(rotated(false)), 'access', legacy), null);
+  // a prefix naming a key we hold cannot carry a token sealed under another key
+  assert.equal(unseal(config(rotated(true)), 'access', SEAL_VERSION + sealKeyId(KEY_B, CFG) + '-' + legacy), null);
+});
+
+// The incident drill recorded in mcp/LIVE.md ("Incident procedure"), run against the mocked Workday.
+test('AI-026 drill: writes off, end one sign-in, rotate the key (keeping sign-ins), then rotate again to sign everyone out', async () => {
+  SESSIONS = memorySessionNamespace();
+  const suspect = await connect({ write: true }), other = await connect({ write: true });
+  // 1. writes off: LIVE_WRITES=off; write calls are refused before Workday, reads keep working
+  const OFF = { ...ENV, LIVE_WRITES: 'off' };
+  calls.length = 0;
+  const w = JSON.parse((await handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${suspect.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'tenant_soap_call', arguments: TIME_OFF } }) }, OFF)).body).result;
+  assert.equal(w.isError, true); assert.match(w.content[0].text, /^writes_switched_off/);
+  assert.equal(calls.filter(c => c.url.pathname.includes('Absence')).length, 0, 'nothing reached Workday');
+  assert.equal(await live(other.access_token, OFF), 200, 'reads keep working');
+  // 2. end the suspect sign-in by its session id (the owner role, or RFC 7009 with the token); the other keeps working
+  assert.equal((await post('revoke', { token: suspect.refresh_token }, OFF)).status, 200);
+  assert.equal(await live(suspect.access_token, OFF), 401);
+  assert.equal((await refresh(suspect, {}, OFF)).status, 400);
+  assert.equal(await live(other.access_token, OFF), 200);
+  // 3. rotate the sealing key, keeping the old one: the remaining sign-in keeps working, the ended one stays ended
+  const ROT = { ...rotated(true), LIVE_WRITES: 'off' };
+  assert.equal(await live(other.access_token, ROT), 200);
+  assert.equal(await live(suspect.access_token, ROT), 401);
+  // 4. if the key itself leaked: rotate without the old key; every sign-in ends
+  assert.equal(await live(other.access_token, { ...rotated(false), LIVE_WRITES: 'off' }), 401);
+  assert.match(LIVE_MD, /## Incident procedure \(AI-026\)/);
+  assert.match(LIVE_MD, /LIVE_SEALING_KEY_OLD/);
+  assert.match(LIVE_MD, /Drill run 20\d\d-\d\d-\d\d/);
+});
+
+test('AI-026: the live tests block release: npm test runs them, the pipeline suite covers every path, and the deploy waits for it', () => {
+  const root = new URL('../../', import.meta.url);
+  const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
+  assert.match(pkg.scripts.test, /mcp\/test\/live\.test\.js/);
+  const suites = JSON.parse(readFileSync(new URL('.github/ci/suites.json', root), 'utf8'));
+  const pipeline = (suites.suites || suites).pipeline;
+  assert.ok(pipeline.includes('**') && !pipeline.some(p => /^!(mcp|worker|health|connections)\b/.test(p)), 'pipeline runs on mcp/, worker/ and the oauth routes');
+  assert.match(readFileSync(new URL('.github/workflows/pipeline.yml', root), 'utf8'), /run: npm test/);
+  const deploy = readFileSync(new URL('.github/workflows/deploy-cloudflare.yml', root), 'utf8');
+  assert.match(deploy, /needs: \[pipeline\b[^\]]*\]/);
 });

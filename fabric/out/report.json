@@ -8,39 +8,39 @@
  "name": "Workforce",
  "not_for": {
   "all_staff": [
-   "dim_worker[Hires]",
-   "dim_worker[Leavers]",
    "fact_assignment[Headcount]",
    "fact_assignment[Total FTE]",
    "fact_leave_request[Leave days approved]",
    "fact_leave_request[Leave days]",
-   "fact_leave_request[plan_code]"
+   "fact_leave_request[plan_code]",
+   "fact_worker_event[Hires]",
+   "fact_worker_event[Leavers]"
   ],
   "billing_admin": [
    "dim_job_profile[job_family]",
    "dim_job_profile[management_level]",
    "dim_location[location_name]",
    "dim_org_unit[org_name]",
-   "dim_worker[Hires]",
-   "dim_worker[Leavers]",
    "fact_assignment[Headcount]",
    "fact_assignment[Total FTE]",
    "fact_leave_request[Leave days approved]",
    "fact_leave_request[Leave days]",
-   "fact_leave_request[plan_code]"
+   "fact_leave_request[plan_code]",
+   "fact_worker_event[Hires]",
+   "fact_worker_event[Leavers]"
   ],
   "invoice_approver": [
    "dim_job_profile[job_family]",
    "dim_job_profile[management_level]",
    "dim_location[location_name]",
    "dim_org_unit[org_name]",
-   "dim_worker[Hires]",
-   "dim_worker[Leavers]",
    "fact_assignment[Headcount]",
    "fact_assignment[Total FTE]",
    "fact_leave_request[Leave days approved]",
    "fact_leave_request[Leave days]",
-   "fact_leave_request[plan_code]"
+   "fact_leave_request[plan_code]",
+   "fact_worker_event[Hires]",
+   "fact_worker_event[Leavers]"
   ],
   "payroll_admin": [
    "dim_job_profile[job_family]",
@@ -53,61 +53,61 @@
    "dim_job_profile[management_level]",
    "dim_location[location_name]",
    "dim_org_unit[org_name]",
-   "dim_worker[Hires]",
-   "dim_worker[Leavers]",
    "fact_assignment[Headcount]",
    "fact_assignment[Total FTE]",
    "fact_leave_request[Leave days approved]",
    "fact_leave_request[Leave days]",
-   "fact_leave_request[plan_code]"
+   "fact_leave_request[plan_code]",
+   "fact_worker_event[Hires]",
+   "fact_worker_event[Leavers]"
   ],
   "project_manager": [
-   "dim_worker[Hires]",
-   "dim_worker[Leavers]",
    "fact_assignment[Headcount]",
    "fact_assignment[Total FTE]",
    "fact_leave_request[Leave days approved]",
    "fact_leave_request[Leave days]",
-   "fact_leave_request[plan_code]"
+   "fact_leave_request[plan_code]",
+   "fact_worker_event[Hires]",
+   "fact_worker_event[Leavers]"
   ],
   "revenue_accountant": [
    "dim_job_profile[job_family]",
    "dim_job_profile[management_level]",
    "dim_location[location_name]",
    "dim_org_unit[org_name]",
-   "dim_worker[Hires]",
-   "dim_worker[Leavers]",
    "fact_assignment[Headcount]",
    "fact_assignment[Total FTE]",
    "fact_leave_request[Leave days approved]",
    "fact_leave_request[Leave days]",
-   "fact_leave_request[plan_code]"
+   "fact_leave_request[plan_code]",
+   "fact_worker_event[Hires]",
+   "fact_worker_event[Leavers]"
   ],
   "security_admin": [
    "dim_job_profile[job_family]",
    "dim_job_profile[management_level]",
    "dim_location[location_name]",
    "dim_org_unit[org_name]",
-   "dim_worker[Hires]",
-   "dim_worker[Leavers]",
    "fact_assignment[Headcount]",
    "fact_assignment[Total FTE]",
    "fact_leave_request[Leave days approved]",
    "fact_leave_request[Leave days]",
-   "fact_leave_request[plan_code]"
+   "fact_leave_request[plan_code]",
+   "fact_worker_event[Hires]",
+   "fact_worker_event[Leavers]"
   ],
   "workforce_analyst": [
    "dim_job_profile[job_family]",
    "dim_job_profile[management_level]",
    "dim_location[location_name]",
    "dim_org_unit[org_name]",
-   "dim_worker[Hires]",
-   "dim_worker[Leavers]",
    "fact_assignment[Headcount]",
    "fact_assignment[Total FTE]",
    "fact_leave_request[Leave days approved]",
    "fact_leave_request[Leave days]",
-   "fact_leave_request[plan_code]"
+   "fact_leave_request[plan_code]",
+   "fact_worker_event[Hires]",
+   "fact_worker_event[Leavers]"
   ]
  },
  "pages": [
@@ -126,8 +126,8 @@
    "fields": [
     "dim_date[month_start]",
     "dim_job_profile[job_family]",
-    "dim_worker[Hires]",
-    "dim_worker[Leavers]"
+    "fact_worker_event[Hires]",
+    "fact_worker_event[Leavers]"
    ],
    "id": "movement",
    "title": "Hires and leavers",
