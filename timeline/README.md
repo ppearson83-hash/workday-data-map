@@ -44,7 +44,7 @@ run and domain; other modules read that file or the ledger, never the tenant.
 | Reader | Reads |
 |---|---|
 | Tenant health score (TH-026) | each snapshot as a replay input, so the score has a trend and every move has ledger rows behind it |
-| Who-can-see drift (TH-027) | security rows: groups, domain policies, accounts, by domain and day |
+| Who-can-see drift (TH-027) | the domain security policies of each snapshot: `timeline/access_drift.py` (below) |
 | Process maps (TH-028) | business_process rows: which maps went stale |
 | Integration engine value maps, Dynamics reconciliation (TH-029) | finance_setup rows and per-day counts |
 | Agent usage and per-user audit timeline (TH-030) | sign-ons, OAuth tokens, agent definitions and registrations |
@@ -78,6 +78,16 @@ with the previous score kept, never as a lower score. `releases` in `health_tren
 whose status changed between the last run before it and the release run. The daily task that runs
 `health_trend.py` (TH-026) is the schedule: per extract every day, and on the release trigger when the version moves.
 
+## Who-can-see drift (TH-027)
+
+`python3 timeline/access_drift.py drift <store>` writes `daily/access_drift.json`: for each pair of snapshots, per
+security domain, the groups that gained or lost view (view-only, get-only, modify, put) or modify (modify, put), and
+`reach`, the groups' membership counts that day. A pair where the policy source failed is `not_compared`, and the
+next good day is compared with the last good one. `python3 timeline/access_drift.py who-can-see <store> <domain>
+--as-of YYYY-MM-DD` answers from the newest good snapshot captured on or before that day and names it. `render.mjs`
+adds the drift table to the page. The snapshots hold no group membership list, so drift is per group, not per
+account; the public `who_can_see` MCP tool stays catalogue-only (SEC-003).
+
 ## Running it
 
 ```
@@ -87,6 +97,7 @@ openssl req -x509 -newkey rsa:4096 -nodes -keyout <store>/../.keys/timeline_key.
 python3 timeline/tl.py ingest <store> --key <key>   # pulls every new tenant-daily artifact, then deletes it from GitHub
 python3 timeline/tl.py diff <store>                 # ledger + timeline.json
 python3 timeline/health_trend.py <store>            # daily/health_trend.json (TH-026)
+python3 timeline/access_drift.py drift <store>      # daily/access_drift.json (TH-027)
 node timeline/render.mjs <store>                    # daily/timeline.html
 python3 timeline/tl_synthetic.py /tmp/tl               # a synthetic week, for tests and the mockup
 ```
