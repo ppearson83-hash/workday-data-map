@@ -5,6 +5,7 @@ import { BcClient, bcConfig } from './bc.js';
 import { WorkdayClient, workdayConfig, extract } from './workday.js';
 import { loadPeriod, periodsBetween, periodStart, periodEnd } from './journals.js';
 import { reconcilePeriod } from './reconcile.js';
+import { loadSignoffs, judge } from './tbsignoff.js';
 import { transformAll, getPath, code } from './transforms.js';
 import { setup } from './setup.js';
 import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
@@ -29,6 +30,8 @@ export function loadConfig(path = new URL('../config/pipeline.json', import.meta
   cfg.ledger_map = loadLedgerMap(new URL(ledgerMapFile || cfg.ledger_map_file || './ledger_map.json', path));
   // INT-025: worker data moves only inside the published people scope.
   cfg.people_scope = loadScope(new URL(cfg.people_scope_file || './people_scope.json', path));
+  // INT-024: signed-off trial balance differences (none is the normal case).
+  cfg.tb_signoffs = loadSignoffs(new URL(cfg.tb_signoffs_file || './tb_signoffs.json', path));
   const outside = scopeProblems(cfg, cfg.people_scope, loadRegister(), STAGER_READS);
   if (outside.length) throw new Error(`people scope: ${outside.join('; ')}`);
   return cfg;
@@ -281,11 +284,50 @@ export async function periodLines(wd, cfg, period, extra = {}, staging = null) {
   return { lines, rejects, staged };
 }
 
+// INT-024: the period before a YYYY-MM period.
+const previousPeriod = p => { const [y, m] = p.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
+export const RECONCILIATION_SHAPE = 'ledger-reconciliation/1';
+// The sealed record says how the runner is known, never the login itself: Actions' own log already shows who ran it.
+const runByRecord = runBy => { const r = runBy && typeof runBy === 'object' ? runBy : { account: runBy || null, verified: false }; return { source: r.verified ? 'actions' : r.account ? 'unverified_label' : 'unknown', verified: !!r.verified }; };
+// INT-024: open payables and receivables counts and totals, read without writing. A failure is reported as such,
+// never as "nothing open".
+export async function openItemsSummary(c, cfg, { fn } = {}) {
+  if (!cfg.open_items?.kinds?.length) return { status: 'not_configured', kinds: [] };
+  try {
+    const r = await (fn || (await import('./openitems.js')).openItems)(c, cfg, { apply: false });
+    return { status: r.status, kinds: (r.kinds || []).map(k => ({ kind: k.kind, items: k.lines ?? 0, open_total: k.open_total ?? 0, net_total: k.net_total ?? 0, ...(k.status ? { status: k.status } : {}) })) };
+  } catch (e) { return { status: 'failed', http_status: e.status || null, code: e.bcCode || e.code || null, kinds: [] }; } // never the message
+}
+
 // History, oldest period first. Stops at the first period that does not load and reconcile.
-export async function history({ bc, wd }, cfg, { from, to, apply = false, detail = false, via, runId, stage = journalsThroughStaging } = {}) {
+// INT-024: a real load needs the verified independent control. Every period it posts (or finds posted) is compared
+// with Workday's trial balance by account; a difference that is not zero and not signed off (tbsignoff.js) stops
+// the run there, and stops the next run before it loads the following period. runBy is the account running the
+// load: it is recorded, and its own sign-offs do not count.
+export async function history({ bc, wd }, cfg, { from, to, apply = false, detail = false, via, runId, stage = journalsThroughStaging, runBy, openItemsFn } = {}) {
   if (via != null && via !== 'staging' && via !== 'direct') { const err = new Error('unknown route'); err.code = 'unknown_route'; throw err; }
   await bc.useCompany();
   const h = cfg.history, report = { mode: apply ? 'apply' : 'dry_run', independent_control: !!h.control?.verified, periods: [] };
+  const company = cfg.company || 'default';
+  const recon = report.reconciliation = { shape: RECONCILIATION_SHAPE, company, run_by: runByRecord(runBy), rows: [], signed_off: [] };
+  const gate = async period => {
+    const rec = await control(bc, wd, cfg, period);
+    recon.rows.push(...rec.rows.map(r => ({ company, ...r })));
+    const j = judge(rec.differences, { company, period, signoffs: cfg.tb_signoffs || [], runBy });
+    recon.signed_off.push(...j.accepted);
+    return { rec, open: j.open };
+  };
+  const unreconciled = (period, open, reason) => { report.status = 'stopped'; report.stopped_at = period; report.reason = reason; report.unreconciled = open; return report; };
+  // MIGRATION RULE MIG-22 (migrate/PLAYBOOK.md)
+  if (apply && !h.control?.verified) { report.status = 'stopped'; report.reason = 'no_verified_control'; return report; }
+  const first = from || h.from;
+  // Every period before this run's first one must already reconcile (or be signed off) before anything new posts.
+  if (apply && first > h.from) {
+    for (const prev of periodsBetween(h.from, previousPeriod(first))) {
+      const g = await gate(prev);
+      if (g.open.length) return unreconciled(prev, g.open, 'previous_period_unreconciled');
+    }
+  }
   // via staging: the chart of accounts is read once; every period is staged against it.
   let staging = null;
   if (via === 'staging') {
@@ -304,11 +346,12 @@ export async function history({ bc, wd }, cfg, { from, to, apply = false, detail
     const row = { period, status: r.status, source_lines: r.source_lines, journal_lines: r.journal_lines, debit: r.debit, problems: summarise(r.problems || []), differences: (r.differences || []).length };
     if (staged) row.staging = staged;
     if (detail) { row.problem_detail = (r.problems || []).slice(0, 20); row.difference_detail = (r.differences || []).slice(0, 20); }
-    if (apply && h.control?.verified && ['posted', 'already_posted'].includes(r.status)) {
-      const rec = await control(bc, wd, cfg, period);
-      row.trial_balance = { status: rec.status, accounts: rec.accounts, workday_debits: rec.workday_debits, bc_debits: rec.bc_debits, differences: rec.differences.length };
+    // An empty period is checked too: Workday's trial balance must show no movement there either.
+    if (apply && ['posted', 'already_posted', 'empty'].includes(r.status)) {
+      const { rec, open } = await gate(period);
+      row.trial_balance = { status: open.length ? 'fail' : rec.status === 'pass' ? 'pass' : 'signed_off', accounts: rec.accounts, workday_debits: rec.workday_debits, bc_debits: rec.bc_debits, differences: rec.differences.length, unsigned: open.length };
       if (detail) row.trial_balance.difference_detail = rec.differences.slice(0, 20);
-      if (rec.status !== 'pass') { report.periods.push(row); report.status = 'stopped'; report.stopped_at = period; return report; }
+      if (open.length) { report.periods.push(row); return unreconciled(period, open, 'trial_balance_differs'); }
     }
     report.periods.push(row);
     // Progress on stderr, one line per period, so a long run can be followed while the report is still being built.
@@ -317,6 +360,7 @@ export async function history({ bc, wd }, cfg, { from, to, apply = false, detail
     if (!['posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) { report.status = 'stopped'; report.stopped_at = period; return report; }
   }
   report.status = 'ok';
+  if (apply) { const o = await openItemsSummary({ bc, wd }, cfg, { fn: openItemsFn }); recon.open_items_status = o.status; recon.open_items = o.kinds; }
   return report;
 }
 
@@ -328,14 +372,20 @@ async function control(bc, wd, cfg, period) {
   return reconcilePeriod(bc, period, records.map(r => ({ ...r.payload, account: mapAccount(cfg.ledger_map, r.payload.account) })), { docPrefix: cfg.history.doc_prefix });
 }
 
-export async function reconcile({ bc, wd }, cfg, { from, to, detail = false } = {}) {
+export async function reconcile({ bc, wd }, cfg, { from, to, detail = false, runBy, openItemsFn } = {}) {
   await bc.useCompany();
-  const out = { periods: [] };
+  const company = cfg.company || 'default';
+  const out = { periods: [], reconciliation: { shape: RECONCILIATION_SHAPE, company, run_by: runByRecord(runBy), rows: [], signed_off: [], unreconciled: [] } };
   for (const period of periodsBetween(from || cfg.history.from, to || cfg.history.to)) {
     const rec = await control(bc, wd, cfg, period);
-    out.periods.push({ period, status: rec.status, accounts: rec.accounts, workday_debits: rec.workday_debits, bc_debits: rec.bc_debits, differences: rec.differences.length, ...(detail ? { difference_detail: rec.differences.slice(0, 20) } : {}) });
+    const j = judge(rec.differences, { company, period, signoffs: cfg.tb_signoffs || [], runBy });
+    out.reconciliation.rows.push(...rec.rows.map(r => ({ company, ...r })));
+    out.reconciliation.signed_off.push(...j.accepted); out.reconciliation.unreconciled.push(...j.open);
+    out.periods.push({ period, status: j.open.length ? 'fail' : rec.status === 'pass' ? 'pass' : 'signed_off', accounts: rec.accounts, workday_debits: rec.workday_debits, bc_debits: rec.bc_debits, differences: rec.differences.length, unsigned: j.open.length, ...(detail ? { difference_detail: rec.differences.slice(0, 20) } : {}) });
   }
-  out.status = out.periods.every(p => p.status === 'pass') ? 'pass' : 'fail';
+  out.status = out.periods.every(p => p.status !== 'fail') ? 'pass' : 'fail';
+  const o = await openItemsSummary({ bc, wd }, cfg, { fn: openItemsFn });
+  out.reconciliation.open_items_status = o.status; out.reconciliation.open_items = o.kinds;
   return out;
 }
 
@@ -350,17 +400,32 @@ export function syncWindow(cfg, now = new Date()) {
   return { from: ym(start) < cfg.history.from ? cfg.history.from : ym(start), to: ym(end) };
 }
 // MIGRATION RULE MIG-01 (migrate/PLAYBOOK.md)
-export async function sync(c, cfg, { apply = false, now = new Date(), steps: custom } = {}) {
+// fns: the step commands, replaceable in tests (default: the real setup, masters, history and open items).
+export async function sync(c, cfg, { apply = false, now = new Date(), steps: custom, runBy, fns = {} } = {}) {
+  const run = { setup, masters, history, openItems: async (...a) => (await import('./openitems.js')).openItems(...a), ...fns };
   const s = cfg.sync || {};
   const { from, to } = syncWindow(cfg, now);
   const clean = ['ok', 'pass', 'posted', 'already_posted', 'would_post', 'empty'];
+  // INT-024: the run's reconciliation: trial balance rows by company, account and period, and the open payables and
+  // receivables item counts and totals.
+  const report = { mode: apply ? 'apply' : 'dry_run', steps: [], reconciliation: { shape: RECONCILIATION_SHAPE, company: cfg.company || 'default', run_by: runByRecord(runBy), rows: [], signed_off: [], open_items_status: 'not_run', open_items: [] } };
   const steps = custom || [
-    ['setup', async () => { const r = await setup(c, cfg, { apply }); return { status: r.status, still_missing: r.still_missing }; }],
-    ['masters', async () => { const r = await masters(c, cfg, { entities: s.entities, apply }); return { status: r.status, entities: r.steps.map(x => ({ entity: x.entity, counts: x.counts, rejects: x.rejects })) }; }],
-    ['history', async () => { if (to < from) return { status: 'empty' }; const r = await history(c, cfg, { from, to, apply }); return { status: r.status, from, to, periods: r.periods.map(x => ({ period: x.period, status: x.status, trial_balance: x.trial_balance?.status })) }; }],
-    ['open_items', async () => { const { openItems } = await import('./openitems.js'); const r = await openItems(c, cfg, { apply }); return { status: r.status, lines: r.lines, already_posted: r.already_posted, posted: r.posted || 0 }; }],
+    ['setup', async () => { const r = await run.setup(c, cfg, { apply }); return { status: r.status, still_missing: r.still_missing }; }],
+    ['masters', async () => { const r = await run.masters(c, cfg, { entities: s.entities, apply }); return { status: r.status, entities: r.steps.map(x => ({ entity: x.entity, counts: x.counts, rejects: x.rejects })) }; }],
+    ['history', async () => {
+      if (to < from) return { status: 'empty' };
+      const r = await run.history(c, cfg, { from, to, apply, runBy });
+      report.reconciliation.rows.push(...r.reconciliation.rows); report.reconciliation.signed_off.push(...r.reconciliation.signed_off);
+      return { status: r.status, from, to, periods: r.periods.map(x => ({ period: x.period, status: x.status, trial_balance: x.trial_balance?.status })), ...(r.unreconciled ? { reason: r.reason, unreconciled: r.unreconciled } : {}) };
+    }],
+    ['open_items', async () => {
+      report.reconciliation.open_items_status = 'failed';
+      const r = await run.openItems(c, cfg, { apply });
+      report.reconciliation.open_items_status = r.status;
+      report.reconciliation.open_items = (r.kinds || []).map(k => ({ kind: k.kind, items: k.lines ?? 0, open_total: k.open_total ?? 0, net_total: k.net_total ?? 0, ...(k.status ? { status: k.status } : {}) }));
+      return { status: r.status, lines: r.lines, already_posted: r.already_posted, posted: r.posted || 0 };
+    }],
   ];
-  const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const [name, fn] of steps) {
     let r; try { r = await fn(); } catch (e) { r = { status: 'failed', http_status: e.status || null, code: e.bcCode || e.code || null }; } // never the message: it can quote records
     report.steps.push({ step: name, ...r });
