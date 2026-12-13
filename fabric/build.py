@@ -79,13 +79,18 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
 #              the model, so sees nothing (default deny). Finance tables are business data (class internal), which a
 #              finance role reads; any higher class still follows its core class grants. Rows: every table with a
 #              company_id is filtered to the companies fin_sec_scope gives the viewer under that role, from the role
-#              assignment's scope (all, or the org unit's company and the companies of the org units below it).
+#              assignment's scope (all, or a company-type org unit and the company-type units below it). A table
+#              without company_id must be named in 'shared' (the one chart of accounts), or the build fails. A model
+#              that ends up with no role fails the build: Power BI shows every row of a model without roles.
+#              'reads' is the one rule here not taken from role_class_grant: core grants classes of person data, and
+#              finance tables are business data (internal); a finance-area role reads them, nothing else does.
 MODELS = [
     {'name': 'Workforce', 'gold': 'gold', 'spec': 'model', 'out': 'out', 'roles': 'all', 'reads': set(),
      'key': 'employment_id', 'scope': 'sec_scope', 'row_tables': ['dim_worker'],
      'description': 'Workforce analytics on the gold tables (Direct Lake), with roles from the core access model.'},
     {'name': 'Finance', 'gold': 'gold/finance', 'spec': 'model/finance', 'out': 'out/finance', 'roles': 'finance',
      'reads': {'internal'}, 'key': 'company_id', 'scope': 'fin_sec_scope', 'row_tables': None,
+     'shared': {'fin_dim_ledger_account'}, 'needs_schema': 'finance',
      'description': 'Finance: trial balance, journal lines and period close status on the gold tables (Direct Lake), '
                     'with roles from the core access model and rows by company (FAB-004).'},
 ]
@@ -195,8 +200,8 @@ def build(run: Path, dest: Path):
     return workforce['json']
 
 
-OUT_FILES = ['out/model.json', 'out/lineage.csv', 'out/onelake_roles.json', 'out/report.json',
-             'out/finance/model.json', 'out/finance/lineage.csv']
+OUT_FILES = ['out/onelake_roles.json', 'out/report.json'] + [f'{m["out"]}/{f}' for m in MODELS
+                                                              for f in ('model.json', 'lineage.csv')]
 
 
 def plan_model(con, m, reg):
@@ -256,6 +261,9 @@ def plan_model(con, m, reg):
     roles_def = con.execute('select code, implicit_scope, description, area from core_role_definition order by code').fetchall()
     if m['roles'] != 'all':
         roles_def = [r for r in roles_def if r[3] == m['roles']]
+        if not roles_def:
+            raise SystemExit(f'fabric/build.py: model {m["name"]} has no {m["roles"]} role in the run: a model without '
+                             'roles shows every row to anyone with Read, so refusing to build it')
     visible = {code: {'public'} | m['reads'] for code, _, _, _ in roles_def}
     for role, cls in grants:
         if role in visible:
@@ -264,6 +272,10 @@ def plan_model(con, m, reg):
     scope, key = m['scope'], m['key']
     row_tables = m['row_tables'] or [t for t, tb in tables.items()
                                      if t != scope and key in [c['name'] for c in tb['columns']]]
+    if m['row_tables'] is None:
+        for t in tables:
+            if t != scope and t not in row_tables and t not in m.get('shared', set()):
+                errors.append(f'model {m["name"]}: {t} has no {key} to filter rows by; add it, or name it as shared')
     roles = []
     for code, implicit, desc, _ in roles_def:
         hidden_cols, hidden_tables = {}, []
@@ -376,7 +388,9 @@ if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", manifest["as_of"]):
     raise ValueError(f"manifest as_of {manifest['as_of']!r} is not a date")
 GOLD = %(gold)s
 gold_rows = {}
-for name, sql in GOLD:
+for name, sql, needs in GOLD:
+    if needs and needs not in manifest["schemas"]:
+        continue   # a run without that area skips that model's gold tables; the other models still load
     df = spark.sql(sql.replace("{{as_of}}", f"date '{manifest['as_of']}'"))
     df.write.mode("overwrite").option("overwriteSchema", "true").format("delta").saveAsTable(name)
     gold_rows[name] = spark.table(name).count()
@@ -392,7 +406,7 @@ def write_notebook(ws: Path):
     d = ws / f'{NOTEBOOK}.Notebook'
     d.mkdir(parents=True)
     (d / '.platform').write_text(platform('Notebook', NOTEBOOK, 'Load a staging run into silver Delta tables and rebuild the gold star schema.'))
-    gold = '[\n' + ''.join(f'    ({name!r}, {render(sql, "spark")!r}),\n'
+    gold = '[\n' + ''.join(f'    ({name!r}, {render(sql, "spark")!r}, {m.get("needs_schema")!r}),\n'
                            for m in MODELS for name, sql in gold_specs(HERE / m['gold'])) + ']'
     text = (NOTEBOOK_HEAD % {'lh': LH_PLACEHOLDER, 'name': LAKEHOUSE, 'ws': WS_PLACEHOLDER}
             + '\n# PARAMETERS CELL ********************\n\n' + NOTEBOOK_PARAMS + CELL_META

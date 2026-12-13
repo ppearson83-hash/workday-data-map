@@ -40,7 +40,8 @@ FABRIC = 'https://api.fabric.microsoft.com/v1'
 POWERBI = 'https://api.powerbi.com/v1.0/myorg'
 ONELAKE = 'https://onelake.dfs.fabric.microsoft.com'
 LAKEHOUSE, NOTEBOOK = 'WorkdayLakehouse', 'LoadStaging'
-MODELS = ('Workforce', 'Finance')   # every semantic model fabric/build.py writes (FAB-004)
+MODELS = tuple(p.name.removesuffix('.SemanticModel')   # every semantic model fabric/build.py wrote (FAB-004)
+               for p in sorted((ROOT / 'fabric/workspace').glob('*.SemanticModel')))
 
 
 class Api:

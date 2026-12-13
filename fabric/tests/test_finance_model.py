@@ -119,3 +119,44 @@ def test_measures_and_relationships_resolve():
     for m in re.finditer(r'(fromColumn|toColumn): (\w+)\.(\w+)', rels):
         assert m.group(3) in MODEL['tables'][m.group(2)]['columns'], m.group(0)
     assert (ROOT / 'fabric/workspace/Finance.SemanticModel/.platform').exists()
+
+
+@needs_run
+@pytest.mark.parametrize('scope, org, want', [
+    ('org', None, 0),                     # null org unit = the position's supervisory org: no company
+    ('org', 'supervisory', 0),            # a supervisory org inside a company is not enough
+    ('org', 'cost_center', 0),            # nor a cost centre
+    ('org_subtree', 'supervisory', 0),    # nor a subtree of supervisory orgs, whatever their company_id
+    ('org', 'company', 1),
+    ('org_subtree', 'company', 1),        # DEMO-SVC has no company below it
+    ('all', None, 6),                     # every company in core
+])
+def test_only_company_units_give_a_company(gold, scope, org, want):
+    """As core's fin_controls_company: a finance role reaches a company only through a company-type org unit."""
+    pos = gold.execute("""select a.position_id from core_assignment a join core_employment e on e.id = a.employment_id
+        join core_person p on p.id = e.person_id where p.work_email is not null and e.status = 'active'
+        and a.recorded_during_to is null and a.valid_during_to is null
+        and a.position_id not in (select position_id from core_role_assignment) limit 1""").fetchone()[0]
+    unit = None if org is None else gold.execute(
+        "select id from core_org_unit where org_type = ? order by code <> 'DEMO-SVC', code limit 1", [org]).fetchone()[0]
+    con = duckdb.connect()
+    build.load_run(con, RUN)
+    lit = lambda v: 'null' if v is None else "'" + v.replace("'", "''") + "'"
+    ra = (RUN / 'core/role_assignment.parquet').as_posix()
+    con.execute(f"""create or replace view core_role_assignment as select * from read_parquet('{ra}') union all
+        select 'x', {lit(pos)}, 'invoice_approver', {lit(scope)}, {lit(unit)}, null, date '2020-01-01', null""")
+    sql = dict(build.gold_specs(ROOT / 'fabric/gold/finance'))['fin_sec_scope']
+    rows = con.execute(f"""select count(distinct company_id) from ({build.render(sql, 'duckdb', '2026-12-01')}) s
+        where role_code = 'invoice_approver' and viewer_email = (select lower(p.work_email) from core_assignment a
+        join core_employment e on e.id = a.employment_id join core_person p on p.id = e.person_id
+        where a.position_id = ? and a.recorded_during_to is null and a.valid_during_to is null limit 1)""", [pos]).fetchone()[0]
+    assert rows == want
+
+
+@needs_run
+def test_build_refuses_an_unfiltered_table_or_a_model_without_roles(gold):
+    reg = build.register()
+    with pytest.raises(SystemExit, match='no nobody role'):
+        build.plan_model(gold, dict(FINANCE, roles='nobody'), reg)
+    with pytest.raises(SystemExit, match='fin_dim_ledger_account has no company_id'):
+        build.plan_model(gold, dict(FINANCE, shared=set()), reg)

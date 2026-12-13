@@ -30,7 +30,8 @@ commit;
 -- Finance readers (FAB-004, FAB-011). In one database the finance tables point at core companies; the fixture loads
 -- finance into its own database, so its company (from blueprint/finance/seed) is added to core here with the same id,
 -- as a company org unit. POS-000006 approves invoices for that company only; POS-000007 is a revenue accountant over
--- DEMO-HOLD, a company with no people and no finance rows, so the Finance model must show that person nothing.
+-- DEMO-HOLD, a company with no people and no finance rows, so the Finance model must show that person no company's
+-- rows (only the one shared chart of accounts).
 begin;
 insert into company (id, code, name, base_currency, country, valid_during)
 values ('5eed0000-0000-4000-8000-000000000001', 'DEMO-SVC', 'Demo Services Inc', 'USD', 'US', daterange('2020-01-01', null)),

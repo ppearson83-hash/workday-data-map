@@ -15,7 +15,7 @@ fin_dim_fiscal_period,fiscal_year,finance.fiscal_period.year,,false,Fiscal year.
 fin_dim_fiscal_period,fiscal_period,finance.fiscal_period.period,,false,Period number in the fiscal year.
 fin_dim_fiscal_period,starts_on,finance.fiscal_period.starts_on,,false,First day of the period.
 fin_dim_fiscal_period,ends_on,finance.fiscal_period.ends_on,,false,Last day of the period.
-fin_dim_fiscal_period,period_status,finance.fiscal_period.status,,false,"Close status: open, closing or closed."
+fin_dim_fiscal_period,period_status,finance.fiscal_period.status,,false,"Close status: future, open, closing or closed."
 fin_dim_fiscal_period,year_period,derived,internal,false,Fiscal year and period as YYYYPP.
 fin_fact_journal_line,journal_line_id,finance.journal_line.id,,true,Journal line key.
 fin_fact_journal_line,journal_id,finance.journal_line.journal_id,,true,Journal the line belongs to.

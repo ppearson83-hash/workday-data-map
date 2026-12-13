@@ -1,8 +1,10 @@
 -- Row-level security bridge for the Finance model (FAB-004): which companies each signed-in person may see under each
 -- finance role. As in sec_scope: whoever holds a position today (active or on leave) holds its role assignments, judged
--- on the run's as_of date. Scope all = every company; org = the company of the assignment's org unit (a null org unit
--- means the position's supervisory org); org_subtree = that and the companies of every org unit below it; self and
--- segment give no company. Only roles whose core area is finance are used: the Finance model has no other roles.
+-- on the run's as_of date. Scope all = every company. As in core's fin_controls_company, only a company-type org unit
+-- gives a company ("a cost centre inside the company is not enough"): org = the company of the assignment's org unit
+-- when that unit is a company; org_subtree = every company-type unit at or below it. A supervisory org, cost centre or
+-- team (or a null org unit, which means the position's supervisory org) gives none, and self and segment give none.
+-- Only roles whose core area is finance are used: the Finance model has no other roles.
 with cur as (
   select a.employment_id, a.position_id from core_assignment a
   where a.valid_during_from <= {{as_of}} and (a.valid_during_to is null or a.valid_during_to > {{as_of}})
@@ -21,14 +23,14 @@ with cur as (
   select g.viewer_email, g.role_code, c.id as company_id from grant_ g cross join core_company c where g.scope = 'all'
 ), org_scope as (
   select g.viewer_email, g.role_code, u.company_id
-  from grant_ g join core_org_unit u on u.id = g.org_unit_id where g.scope = 'org'
+  from grant_ g join core_org_unit u on u.id = g.org_unit_id where g.scope = 'org' and u.org_type = 'company'
 ), subtree_scope as (
   select g.viewer_email, g.role_code, u.company_id
   from grant_ g join core_org_closure k on k.ancestor_id = g.org_unit_id join core_org_unit u on u.id = k.descendant_id
-  where g.scope = 'org_subtree'
+  where g.scope = 'org_subtree' and u.org_type = 'company'
   union
   select g.viewer_email, g.role_code, u.company_id
-  from grant_ g join core_org_unit u on u.id = g.org_unit_id where g.scope = 'org_subtree'
+  from grant_ g join core_org_unit u on u.id = g.org_unit_id where g.scope = 'org_subtree' and u.org_type = 'company'
 )
 select distinct viewer_email, role_code, company_id from (
   select * from all_scope union all select * from org_scope union all select * from subtree_scope) s

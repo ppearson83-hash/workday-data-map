@@ -107,11 +107,18 @@ Security, generated from the core access model like Workforce:
 - **Columns**: finance tables are business data (class `internal`), which a finance role reads; a column of any higher
   class still follows the role's core class grants.
 - **Rows**: every table with a `company_id` is filtered to the companies in `fin_sec_scope` for the signed-in person
-  and that role. `fin_sec_scope` follows the role assignment's scope: `all` gives every company, `org` the company of
-  the assignment's org unit, `org_subtree` also the companies of every org unit below it; `self` gives none. Cost
-  centre and project scopes come with FAB-011.
+  and that role. `fin_sec_scope` follows the role assignment's scope: `all` gives every company; as in core's
+  `fin_controls_company`, only a company-type org unit gives a company, so `org` gives the unit's company when the unit
+  is a company and `org_subtree` every company-type unit at or below it. A supervisory org, cost centre or team gives
+  none. The chart of accounts (`fin_dim_ledger_account`, one for all companies) is the only table without a company;
+  the build refuses any other table without `company_id`, and refuses a Finance model with no roles (Power BI would
+  show every row). Cost centre and project scopes come with FAB-011.
+- **The one rule not from `role_class_grant`**: core grants classes of person data; finance tables are business data
+  (`internal`), so a finance-area role reads them (`MODELS[...]['reads']` in `build.py`). For Security review.
+- **Every run needs core**; a run without `finance` skips the Finance gold tables in the notebook and still loads
+  Workforce.
 - The staging fixture adds the finance seed's company to core (same id, as in one database), three journals, an
-  invoice approver over that company and a revenue accountant over an empty company, who must see nothing.
+  invoice approver over that company and a revenue accountant over an empty company, who sees no company's rows.
 
 ## Workforce report (FAB-003)
 

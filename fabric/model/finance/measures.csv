@@ -3,4 +3,4 @@ fin_fact_trial_balance,Total debit,"#,0.00",SUM ( fin_fact_trial_balance[debit] 
 fin_fact_trial_balance,Total credit,"#,0.00",SUM ( fin_fact_trial_balance[credit] )
 fin_fact_trial_balance,Net balance,"#,0.00",SUM ( fin_fact_trial_balance[balance] )
 fin_fact_journal_line,Journal lines,0,COUNTROWS ( fin_fact_journal_line )
-fin_dim_fiscal_period,Open periods,0,"CALCULATE ( COUNTROWS ( fin_dim_fiscal_period ), fin_dim_fiscal_period[period_status] <> ""closed"" )"
+fin_dim_fiscal_period,Open periods,0,"CALCULATE ( COUNTROWS ( fin_dim_fiscal_period ), fin_dim_fiscal_period[period_status] IN { ""open"", ""closing"" } )"
