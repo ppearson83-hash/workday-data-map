@@ -64,67 +64,75 @@ test('only the claims the policy reads are forwarded, and never another person\'
 
 test('with a provider row set, the act and ask layers are a person only when they forward the verified token', async () => {
   const { db, person_id, sub } = await setUp();
-  const session = { person_id, via_agent: 'act-reference-agent', token: verified(sub) };
-  const bare = { person_id, via_agent: 'act-reference-agent' };
-  const before = (await readEvents(db, bare, { limit: 5 })).events.length;
-  assert.ok(before > 0, 'with no policy the harness session reads events, as before');
-  await setProvider(db);
+  try {
+    const session = { person_id, via_agent: 'act-reference-agent', token: verified(sub) };
+    const bare = { person_id, via_agent: 'act-reference-agent' };
+    const before = (await readEvents(db, bare, { limit: 5 })).events.length;
+    assert.ok(before > 0, 'with no policy the harness session reads events, as before');
+    await setProvider(db);
 
-  // mcp/act/trace.mjs
-  assert.deepEqual((await asSession(db, session, (tx) => tx.query(WHO))).rows[0], { who: person_id, refused: null });
-  assert.deepEqual((await asSession(db, bare, (tx) => tx.query(WHO))).rows[0], { who: 'nobody', refused: 'issuer' });
-  assert.equal((await asSession(db, { ...session, token: verified(sub, now() - 60, { amr: ['pwd'] }) }, (tx) => tx.query(WHO))).rows[0].refused, 'mfa');
-  assert.equal((await asSession(db, session, (tx) => tx.query(`select core_via_agent() as a`))).rows[0].a, 'act-reference-agent');
-  // mcp/act/events.mjs: the same person reads the feed with the token, and nothing without it.
-  assert.ok((await readEvents(db, { person_id, token: verified(sub) }, { limit: 5 })).events.length > 0);
-  assert.equal((await readEvents(db, session, { limit: 5 })).events.length, before);
-  assert.equal((await readEvents(db, bare, { limit: 5 })).events.length, 0);
-  assert.equal((await readEvents(db, { person_id }, { limit: 5 })).events.length, 0);
-  // ask/answer.mjs
-  assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0], { token: verified(sub), purpose: 'headcount by team' }),
-    { who: person_id, refused: null });
-  assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0], { token: verified(sub), via_agent: 'claude', task: 't-1' }),
-    { who: person_id, refused: null });
-  assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0]), { who: 'nobody', refused: 'issuer' });
-  // The demo servers hold no provider token: under a policy they are nobody (docs/IDENTITY.md says so).
-  await db.query('update person set auth_user_id = id where id = $1', [person_id]);
-  assert.deepEqual(await appWho(db, person_id, now() - 60), { who: 'nobody', refused: 'issuer' });
-  await db.close();
+    // mcp/act/trace.mjs
+    assert.deepEqual((await asSession(db, session, (tx) => tx.query(WHO))).rows[0], { who: person_id, refused: null });
+    assert.deepEqual((await asSession(db, bare, (tx) => tx.query(WHO))).rows[0], { who: 'nobody', refused: 'issuer' });
+    assert.equal((await asSession(db, { ...session, token: verified(sub, now() - 60, { amr: ['pwd'] }) }, (tx) => tx.query(WHO))).rows[0].refused, 'mfa');
+    assert.equal((await asSession(db, session, (tx) => tx.query(`select core_via_agent() as a`))).rows[0].a, 'act-reference-agent');
+    // mcp/act/events.mjs: the same person reads the feed with the token, and nothing without it.
+    assert.ok((await readEvents(db, { person_id, token: verified(sub) }, { limit: 5 })).events.length > 0);
+    assert.equal((await readEvents(db, session, { limit: 5 })).events.length, before);
+    assert.equal((await readEvents(db, bare, { limit: 5 })).events.length, 0);
+    assert.equal((await readEvents(db, { person_id }, { limit: 5 })).events.length, 0);
+    // ask/answer.mjs
+    assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0], { token: verified(sub), purpose: 'headcount by team' }),
+      { who: person_id, refused: null });
+    assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0], { token: verified(sub), via_agent: 'claude', task: 't-1' }),
+      { who: person_id, refused: null });
+    // ask refuses to run anything when the session is not the person it was asked to run as.
+    await assert.rejects(asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0]), /does not belong to that person/);
+    await assert.rejects(asPerson(db, person_id, async () => 1, { token: verified(sub, now() - 60, { amr: ['otp'] }) }), /does not belong to that person/);
+    // The demo servers hold no provider token: under a policy they are nobody (docs/IDENTITY.md says so).
+    await db.query('update person set auth_user_id = id where id = $1', [person_id]);
+    assert.deepEqual(await appWho(db, person_id, now() - 60), { who: 'nobody', refused: 'issuer' });
+  } finally { await db.close(); }
 });
 
 test('after a revocation every layer refuses the session that signed in before it, and a new sign-in works', async () => {
   const { db, person_id, sub } = await setUp();
-  await setProvider(db);
-  const old = verified(sub, now() - 3600);
-  assert.equal((await asSession(db, { person_id, via_agent: 'helper', token: old }, (tx) => tx.query(WHO))).rows[0].who, person_id);
-  await revoke(db, person_id);
-  assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper', token: old }, (tx) => tx.query(WHO))).rows[0], { who: 'nobody', refused: 'revoked' });
-  assert.equal((await readEvents(db, { person_id, token: old }, { limit: 5 })).events.length, 0);
-  assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0], { token: old }), { who: 'nobody', refused: 'revoked' });
-  // A refreshed token keeps auth_time: the forwarded claim is what the database reads, so a new iat changes nothing.
-  assert.equal((await asSession(db, { person_id, via_agent: 'helper', token: { ...old, iat: now() + 5 } }, (tx) => tx.query(WHO))).rows[0].refused, 'revoked');
-  const fresh = verified(sub, now() + 2);
-  assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper', token: fresh }, (tx) => tx.query(WHO))).rows[0], { who: person_id, refused: null });
-  assert.ok((await readEvents(db, { person_id, token: fresh }, { limit: 5 })).events.length > 0);
-  assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0], { token: fresh }), { who: person_id, refused: null });
-  await db.close();
+  try {
+    await setProvider(db);
+    const old = verified(sub, now() - 3600);
+    assert.equal((await asSession(db, { person_id, via_agent: 'helper', token: old }, (tx) => tx.query(WHO))).rows[0].who, person_id);
+    await revoke(db, person_id);
+    assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper', token: old }, (tx) => tx.query(WHO))).rows[0], { who: 'nobody', refused: 'revoked' });
+    assert.equal((await readEvents(db, { person_id, token: old }, { limit: 5 })).events.length, 0);
+    await assert.rejects(asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0], { token: old }), /does not belong to that person/);
+    // A refreshed token keeps auth_time: the forwarded claim is what the database reads, so a new iat changes nothing.
+    assert.equal((await asSession(db, { person_id, via_agent: 'helper', token: { ...old, iat: now() + 5 } }, (tx) => tx.query(WHO))).rows[0].refused, 'revoked');
+    const fresh = verified(sub, now() + 2);
+    assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper', token: fresh }, (tx) => tx.query(WHO))).rows[0], { who: person_id, refused: null });
+    assert.ok((await readEvents(db, { person_id, token: fresh }, { limit: 5 })).events.length > 0);
+    assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0], { token: fresh }), { who: person_id, refused: null });
+  } finally { await db.close(); }
 });
 
 test('with no provider row, a revocation still ends the demo servers\' and the harnesses\' sessions, and not for ever', async () => {
   const { db, person_id } = await setUp();
-  await db.query('update person set auth_user_id = id where id = $1', [person_id]);   // as apps/leave/run.sh and apps/psa/web/run.sh do
-  const started = now() - 3600;
-  assert.deepEqual(await appWho(db, person_id, started), { who: person_id, refused: null });
-  assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper' }, (tx) => tx.query(WHO))).rows[0], { who: person_id, refused: null });
-  await revoke(db, person_id);
-  // The demo server's session that began before the revocation is refused; signing in again there is a new session.
-  assert.deepEqual(await appWho(db, person_id, started), { who: 'nobody', refused: 'revoked' });
-  assert.deepEqual(await appWho(db, person_id, now() + 2), { who: person_id, refused: null });
-  // A harness that sends no sign-in time is refused for a day, not for ever (the row here is made two days old).
-  assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper' }, (tx) => tx.query(WHO))).rows[0], { who: 'nobody', refused: 'revoked' });
-  assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0]), { who: 'nobody', refused: 'revoked' });
-  await db.exec(`set session_replication_role = replica; update session_revocation set revoked_at = revoked_at - interval '2 days'; set session_replication_role = origin`);
-  assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper' }, (tx) => tx.query(WHO))).rows[0], { who: person_id, refused: null });
-  assert.deepEqual(await appWho(db, person_id, started - 3 * 86400), { who: 'nobody', refused: 'revoked' });   // a stated time before it stays refused
-  await db.close();
+  try {
+    await db.query('update person set auth_user_id = id where id = $1', [person_id]);   // as apps/leave/run.sh and apps/psa/web/run.sh do
+    const started = now() - 3600;
+    assert.deepEqual(await appWho(db, person_id, started), { who: person_id, refused: null });
+    assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper' }, (tx) => tx.query(WHO))).rows[0], { who: person_id, refused: null });
+    await revoke(db, person_id);
+    // The demo server's session that began before the revocation is refused; signing in again there is a new session.
+    assert.deepEqual(await appWho(db, person_id, started), { who: 'nobody', refused: 'revoked' });
+    assert.deepEqual(await appWho(db, person_id, now() + 2), { who: person_id, refused: null });
+    // A harness that sends no sign-in time is refused for a day, not for ever (the row here is made two days old).
+    assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper' }, (tx) => tx.query(WHO))).rows[0], { who: 'nobody', refused: 'revoked' });
+    await assert.rejects(asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0]), /does not belong to that person/);
+    // The leave app's question page passes its session start (signed_in_at): refused when it began before the revocation.
+    await assert.rejects(asPerson(db, person_id, async () => 1, { sub: person_id, signed_in_at: started }), /does not belong to that person/);
+    assert.deepEqual(await asPerson(db, person_id, async (tx) => (await tx.query(WHO)).rows[0], { sub: person_id, signed_in_at: now() + 2 }), { who: person_id, refused: null });
+    await db.exec(`set session_replication_role = replica; update session_revocation set revoked_at = revoked_at - interval '2 days'; set session_replication_role = origin`);
+    assert.deepEqual((await asSession(db, { person_id, via_agent: 'helper' }, (tx) => tx.query(WHO))).rows[0], { who: person_id, refused: null });
+    assert.deepEqual(await appWho(db, person_id, started - 3 * 86400), { who: 'nobody', refused: 'revoked' });   // a stated time before it stays refused
+  } finally { await db.close(); }
 });
