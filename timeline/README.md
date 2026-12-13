@@ -66,6 +66,18 @@ keeps its value; every other one is hashed with empties left empty, enough for `
 personal field, reads a field the run skipped, or reads a filtered source is not answered from the snapshot. The
 manifest records each snapshot's own `keep`, so a later request change never rewrites the trend.
 
+## Health at each Workday release (TH-015)
+
+`health_trend.py` also tags every point with the tenant's service version (`currentOMSVersion` on the configuration
+rows, `health/release.py`). A run on a new version, or on a store's first snapshot, is a release run with the release
+id `<environment>:<version>` (`production` unless the snapshot manifest says `"environment": "preview"`), shown as
+its own row on the page. Checks marked "at each Workday release" in the catalogue (deprecated fields, Tenant Analyzer,
+version drift) take their result from release runs only and carry it until the next release. A run that could not be
+scored (no source readable, more than half the sources failed, or scoring raised) is recorded as `run_status: error`
+with the previous score kept, never as a lower score. `releases` in `health_trend.json` lists, per release, the checks
+whose status changed between the last run before it and the release run. The daily task that runs
+`health_trend.py` (TH-026) is the schedule: per extract every day, and on the release trigger when the version moves.
+
 ## Running it
 
 ```
