@@ -1612,5 +1612,32 @@
       "content_sha256": "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0",
       "file_sha256": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
     }
+  },
+  {
+    "type": "payslip.imported",
+    "version": 1,
+    "emitted_by": "core 0078 payslip_import (a payroll administrator, never an agent)",
+    "subject_type": "org_unit",
+    "description": "Payslips the payroll provider returned for a locked payroll export version were stored for their employees (HR-010). The payload has the version and counts; it names no employee and holds no pay.",
+    "example": {
+      "export_id": 12,
+      "version": 1,
+      "period_start": "2031-03-01",
+      "period_end": "2031-03-31",
+      "imported": 135,
+      "unchanged": 0
+    }
+  },
+  {
+    "type": "payslip.withdrawn",
+    "version": 1,
+    "emitted_by": "core 0078 payslip_withdraw (a payroll administrator, never an agent)",
+    "subject_type": "org_unit",
+    "description": "A payslip that was attached wrongly was removed so the right one can be imported (HR-010). The payload has the export version and a reason code; it names no employee.",
+    "example": {
+      "export_id": 12,
+      "version": 1,
+      "reason": "wrong_document"
+    }
   }
 ]

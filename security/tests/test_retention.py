@@ -52,3 +52,12 @@ def test_the_candidate_hold_uses_the_scheduled_candidate_period():
     assert period.endswith(' months'), period
     sql = (ROOT / 'blueprint' / 'core' / 'migrations' / '0067_person_erasure.sql').read_text()
     assert f"core_retention_candidate_months() returns int language sql immutable as $$ select {period.split()[0]} $$" in sql
+
+
+def test_the_payslip_hold_uses_the_scheduled_payslip_period():
+    """core 0078 holds a person's erasure for core_retention_payslip_years() after the tax year of a payslip; it must
+    match the payslip row, which is the compensation period."""
+    by = {r['class']: r for r in rows() if r['subject'] == 'employee'}
+    assert by['payslip']['period'] == by['compensation']['period']
+    sql = (ROOT / 'blueprint' / 'core' / 'migrations' / '0078_payslips.sql').read_text()
+    assert f"core_retention_payslip_years() returns int language sql immutable as $$ select {by['payslip']['period'].split()[0]} $$" in sql
