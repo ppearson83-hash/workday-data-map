@@ -27,7 +27,7 @@ Writes in the free HR, PSA and Finance system follow one contract: dry-run, show
 
 ## Contract
 
-Every tool result is one JSON envelope, sent as the text of a single `text` content item:
+Every tool result is one JSON envelope, sent as the text of a single `text` content item and, since AI-019, also as `structuredContent`. Every tool declares the envelope as its `outputSchema` (`OUTPUT_SCHEMA` in `server.js`); the text item is unchanged for older clients. The `/live/mcp` and `/atlas/mcp` endpoints list the same map tools without `outputSchema`, because they add provenance to the text:
 
 ```json
 { "tool": "trace_chain", "map_version": "map-ed087c3a5e", "subject": {...}, "total": 92, "offset": 0, "returned": 39,
@@ -49,7 +49,7 @@ Every tool result is one JSON envelope, sent as the text of a single `text` cont
   | C | `inferred` (a name match is never better than C) | any |
   | D | none: the row stops before an operation | any |
 
-- **Size limit:** a whole HTTP response body is at most 20,000 bytes (UTF-8, including the JSON-RPC wrapper). `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit. JSON-RPC batches are refused, so one request is one response.
+- **Size limit:** a whole HTTP response body is at most 20,000 bytes (UTF-8, including the JSON-RPC wrapper and both copies of the envelope, so a page holds about half the rows it did before AI-019). `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit. JSON-RPC batches are refused, so one request is one response.
 - **Paging:** pass `next_cursor` back with the same arguments. A cursor only works for the call that produced it and for the same `map_version`; after the data changes, start again without a cursor. `total` is the full match count, and paging to the end returns exactly `total` rows.
 - **Untrusted text:** catalog descriptions and KB notes arrive in fields named `untrusted_*`, listed in `untrusted_fields`, with a notice. They are data, never instructions.
 - **Rate limit:** 60 requests per minute per client address, and 1,200 per minute for everyone together. Both are counted per Cloudflare location (per instance on Vercel), so they are approximate. Over the limit you get HTTP 429 with JSON-RPC error `-32029` (carrying your request id) and `Retry-After`. See [Anonymous access](#anonymous-access-sec-017) for how the limits are counted.
@@ -84,6 +84,17 @@ CI holds the rule. `mcp/test/server.test.js` runs `anonToolViolations()` (in `se
 - Each `/mcp` request writes one line: `{"event":"map_mcp","http":"POST","rpc":"tools/call","tool":"find_object","status":200}`. It never holds the client address, the arguments or any query text. An unknown method or tool name is logged as `other` or `unknown`, so caller text never reaches the log.
 - Cloudflare invocation logs are turned off (`observability.logs.invocation_logs: false`), so request metadata, which includes the client address, is not stored.
 - Workers Logs keeps these lines for **3 days** on the free plan, then deletes them. Count per tool in the dashboard (Workers, `workday-data-map`, Logs, filter `event = map_mcp`).
+
+### Miss log (AI-019, off)
+
+The questions agents fail on are the best new eval cases, so the server can add a miss record to its log line. It is **off**: the Worker turns it on only when the variable `MCP_MISS_LOG` is `on`, and that waits for the owner's decision (SEC-017) on whether the anonymous server may keep it. When on, each `tools/call` line gains `miss_log: 1`, `q` (the query argument normalised to lower-case letters and digits, at most 60 characters; anything email-like or holding a long number becomes `[redacted]`, anything longer `[too_long]`), `outcome` (ok, empty, error) and `offset` (paging depth). Nothing else from the request is added: no address, header or other argument. Building the record can't fail a call.
+
+```
+node mcp/misslog.mjs report <exported log lines.jsonl>     # calls, empty results and errors by tool and query, and deep paging
+node mcp/misslog.mjs draft <exported log lines.jsonl>      # top misses as draft cases in evals/golden/drafts/miss_log.jsonl
+```
+
+Drafts have `origin: miss_log`, `draft: true` and no `expect`; `evals/run.mjs` reads only `cases.jsonl`, so they count only once a person sets the expected answer and moves them there. Workers Logs keeps lines for 3 days, so export before then.
 
 ### Lock-down review
 
