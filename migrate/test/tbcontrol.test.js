@@ -5,13 +5,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, cpSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { fakeBc, bcCfg } from './fake_bc.js';
 import { BcClient } from '../src/bc.js';
 import { loadConfig, history, reconcile, sync } from '../src/run.js';
-import { validateSignoffs, judge, loadSignoffs, entrySpans, runner, gitAuthors } from '../src/tbsignoff.js';
+import { validateSignoffs, judge, loadSignoffs, entrySpans, runner, gitAuthors, committedVerdict } from '../src/tbsignoff.js';
 import { run as cliRun } from '../cli.mjs';
 import { mapAccount, mapDimension } from '../src/ledgermap.js';
 
@@ -86,8 +87,10 @@ test('only a sign-off for the exact difference, by someone other than the accoun
   assert.deepEqual(ok.reconciliation.run_by, { source: 'actions', verified: true });
   assert.deepEqual(ok.reconciliation.signed_off, [{ company: 'usa', period: '2021-10', account: '6000', difference: -0.01, signed_by: 'Finance controller', date: '2021-12-01', reason: signoff().reason }]);
   assert.doesNotMatch(JSON.stringify(ok.reconciliation), /login/);
-  // A matching author name (no noreply address) also counts.
-  assert.equal((await go([signoff({ committed_by: [{ name: 'Controller-Login', login: null }] })])).status, 'ok');
+  // A matching author name without a noreply login does NOT count: anyone can set their profile name.
+  assert.equal(await why([signoff({ committed_by: [{ name: 'Controller-Login', login: null }] })]), 'signoff_unverified');
+  // Nor does the name when the login says it was someone else.
+  assert.equal(await why([signoff({ committed_by: [{ name: 'controller-login', login: 'loader-login' }] })]), 'signoff_not_committed_by_signer');
 });
 
 test('the reconciliation: one row per company, account and period, balances and counts only', async () => {
@@ -143,6 +146,22 @@ test('sign-off file: every field is required, the difference is exact and non-ze
   assert.deepEqual(loadConfig().tb_signoffs, []);
 });
 
+test('a non-empty sign-off file loads through loadConfig (a file URL), and a repeated or mismatched list is refused', () => {
+  const dir = mkdtempSync(`${tmpdir()}/tbc-`);
+  try {
+    cpSync(fileURLToPath(new URL('../config', import.meta.url)), dir, { recursive: true });
+    const entry = { ...signoff() }; delete entry.committed_by;
+    writeFileSync(`${dir}/tb_signoffs.json`, JSON.stringify({ _about: 'x', signoffs: [entry] }, null, 2));
+    const cfg = loadConfig(pathToFileURL(`${dir}/pipeline.json`));
+    assert.equal(cfg.tb_signoffs.length, 1);
+    assert.equal(cfg.tb_signoffs[0].committed_by, null, 'not in git: nobody vouched for it');
+    // A second "signoffs" list: JSON.parse keeps the last, the line scan reads the first. Refused.
+    writeFileSync(`${dir}/tb_signoffs.json`, `{"signoffs": [${JSON.stringify(entry)}],\n "signoffs": [${JSON.stringify({ ...entry, reason: 'forged' })}]}`);
+    assert.throws(() => loadSignoffs(`${dir}/tb_signoffs.json`), /appears more than once/);
+    assert.throws(() => loadConfig(pathToFileURL(`${dir}/pipeline.json`)), /appears more than once/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('every period is checked: an empty period with Workday movement and an earlier unreconciled period both stop the load', async () => {
   const { cfg, fake, bc } = setupRun();
   cfg.history = { ...cfg.history, from: '2021-09', to: '2021-11' };
@@ -191,9 +210,17 @@ test('a sign-off entry is tied to the commit that wrote it (git blame)', () => {
     assert.equal(judge([{ account: '6000', difference: -0.01 }], { company: 'usa', period: '2021-10', signoffs: [s], runBy: LOADER }).accepted.length, 1);
     // An edit by the runner (here: changing the reason) makes the entry no longer the signer's alone.
     writeFileSync(file, JSON.stringify({ _about: 'x', signoffs: [{ ...entry, reason: 'changed by the loader' }] }, null, 2));
-    git('-c', 'user.name=Loader', '-c', 'user.email=loader-login@example.invalid', 'commit', '-qam', 'edit');
+    git('-c', 'user.name=Loader', '-c', 'user.email=456+loader-login@users.noreply.github.com', 'commit', '-qam', 'edit');
     const [t] = loadSignoffs(file);
     assert.equal(judge([{ account: '6000', difference: -0.01 }], { company: 'usa', period: '2021-10', signoffs: [t], runBy: LOADER }).open[0].why, 'signoff_not_committed_by_signer');
+    // An author NAME set to the signer's login proves nothing: anyone can set their profile name.
+    writeFileSync(file, JSON.stringify({ _about: 'x', signoffs: [{ ...entry, reason: 'name pretends to be the signer' }] }, null, 2));
+    git('-c', 'user.name=controller-login', '-c', 'user.email=loader-login@example.invalid', 'commit', '-qam', 'spoof');
+    const [u] = loadSignoffs(file);
+    assert.equal(committedVerdict(u), 'unknown');
+    assert.equal(judge([{ account: '6000', difference: -0.01 }], { company: 'usa', period: '2021-10', signoffs: [u], runBy: LOADER }).open[0].why, 'signoff_unverified');
+    // The same name with a noreply login of someone else is another account.
+    assert.equal(committedVerdict({ ...u, committed_by: [{ name: 'controller-login', login: 'loader-login' }] }), 'other');
     // A shallow or missing history cannot vouch for anyone.
     assert.equal(gitAuthors(`${tmpdir()}/no-such-dir-${process.pid}/f.json`), null);
   } finally { rmSync(dir, { recursive: true, force: true }); }

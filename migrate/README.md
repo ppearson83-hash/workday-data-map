@@ -182,16 +182,30 @@ the date and the reason. The sign-off is checked, not taken on trust:
   re-run, else `GITHUB_ACTOR`). Outside Actions `MIGRATE_RUN_BY` is only a label: no sign-off counts
   (`run_by_unknown`) and a real `history` or `sync` load is refused;
 - a sign-off by the runner does not count (`signer_ran_the_load`, case and spacing ignored);
-- every line of the entry must have been committed by the account it names, by `git blame` (a GitHub noreply
-  address gives the login, otherwise the author name); otherwise `signoff_not_committed_by_signer`, and
-  `signoff_unverified` when the history cannot tell (uncommitted file, shallow clone: the load jobs check out the
-  full history for this);
+- every line of the entry must have been committed by the account it names, by `git blame`. Only the login in a
+  GitHub noreply address counts: the author name is whatever a profile says, so a name alone never vouches for
+  anyone. A line by another login gives `signoff_not_committed_by_signer`; a line with no login, or a history that
+  cannot tell (uncommitted file, shallow clone: the load jobs check out the full history for this), gives
+  `signoff_unverified`;
+- the file must hold one `signoffs` list, and each entry as written in the text must be the entry that is read;
+  a repeated `signoffs` key or a mismatch stops the config;
 - a different amount needs a new sign-off (`signed_difference_differs`); with several sign-offs for one
   difference, any valid one is enough.
 
-Limit, stated plainly: git authorship is what a commit says. It holds because main takes only reviewed, squash-merged
-pull requests, whose author GitHub sets; anyone able to push to main directly could still write a commit in another
-account's name. Accepted sign-offs are copied into the run's reconciliation (`signed_off`). Playbook rule MIG-22.
+Limits, stated plainly:
+
+- git authorship is what a commit says. It holds only while main takes nothing but reviewed, squash-merged pull
+  requests behind branch protection, whose author GitHub sets. A rebase or merge commit keeps whatever author the
+  branch's commits carried, and anyone able to push to main directly could write a commit in another account's
+  name. Keep main squash-only and protected while sign-offs are in use.
+- a squash merge is authored by the pull request's author. So the signer opens the pull request that adds the
+  sign-off, under their own GitHub account.
+- under `workflow_run` the runner Actions reports is whoever pushed or merged to main (the request file's merge),
+  not whoever wrote the request. If the owner both merges the load request and signs the difference, every sign-off
+  fails with `signer_ran_the_load`: a different account must merge or re-run the load.
+- cost: a run that starts after the first history period re-reads Workday's trial balance for every earlier period
+  each time (correct, but one read per month of history per run). A sealed earlier result is not reused, because a
+  result the run cannot verify must not stand in for the control. Accepted sign-offs are copied into the run's reconciliation (`signed_off`). Playbook rule MIG-22.
 
 ## Data dictionary
 

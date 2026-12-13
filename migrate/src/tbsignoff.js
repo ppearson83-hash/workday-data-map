@@ -4,8 +4,8 @@
 // list for every company the settings hold.
 //
 // Who signed is checked, not taken on trust: a sign-off counts only when every line of its entry was committed
-// by the account it names (git blame of the file; a GitHub noreply address gives the login, otherwise the author
-// name), and that account is not the one running the load. The runner comes from Actions itself
+// by the account it names (git blame of the file; only the login in a GitHub noreply address counts, never the
+// author name, which anyone can set), and that account is not the one running the load. The runner comes from Actions itself
 // (GITHUB_TRIGGERING_ACTOR, so a re-run counts as whoever pressed re-run), never from a setting someone can type.
 // Limit, stated plainly: git authorship is what the commit says. It holds because main only takes squash-merged,
 // reviewed pull requests, where GitHub writes the author; someone who can push to main directly could still write
@@ -13,6 +13,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { cents } from './transforms.js';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -34,7 +36,8 @@ export function validateSignoffs(file) {
 }
 
 // The line span (1-based, inclusive) of each object in the file's "signoffs" list, found by scanning the text.
-export function entrySpans(raw) {
+// With { chars: true } each span also carries the object's character range [from, to) in the text.
+export function entrySpans(raw, { chars = false } = {}) {
   const key = raw.indexOf('"signoffs"');
   if (key < 0) return [];
   let i = raw.indexOf('[', key), depth = 0, inStr = false, start = -1;
@@ -44,7 +47,7 @@ export function entrySpans(raw) {
     if (inStr) { if (ch === '\\') i++; else if (ch === '"') inStr = false; continue; }
     if (ch === '"') inStr = true;
     else if (ch === '{') { if (depth++ === 0) start = i; }
-    else if (ch === '}') { if (--depth === 0) spans.push([line(start), line(i)]); }
+    else if (ch === '}') { if (--depth === 0) spans.push(chars ? [line(start), line(i), start, i + 1] : [line(start), line(i)]); }
     else if (ch === ']' && depth === 0) break;
   }
   return spans;
@@ -53,8 +56,8 @@ export function entrySpans(raw) {
 // The committing account of every line of a file: [{ name, login }] by line number - 1, or null when it cannot be
 // known (no git, a shallow clone, a file with uncommitted changes).
 export function gitAuthors(path) {
-  const cwd = dirname(path), git = args => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
   try {
+    const cwd = dirname(path), git = args => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
     if (git(['rev-parse', '--is-shallow-repository']).trim() !== 'false') return null;
     const out = git(['blame', '--line-porcelain', '--', basename(path)]).split('\n');
     const lines = []; let author = null, mail = null, sha = null;
@@ -70,13 +73,23 @@ export function gitAuthors(path) {
 
 // Each sign-off with committed_by: the accounts that committed its lines (null when unknown).
 export function loadSignoffs(path, { authors = gitAuthors } = {}) {
+  if (path instanceof URL) path = fileURLToPath(path);
   if (!existsSync(path)) return [];
   const raw = readFileSync(path, 'utf8');
+  // JSON.parse keeps the LAST of two equal keys while the line scan reads the first, so a second "signoffs" list
+  // could be checked against the blame of the first. Refuse any repeated key name outright.
+  if ((raw.match(/"signoffs"\s*:/g) || []).length > 1) throw new Error('trial balance sign-offs are not valid: "signoffs" appears more than once');
   const file = JSON.parse(raw);
   const problems = validateSignoffs(file);
   if (problems.length) throw new Error(`trial balance sign-offs are not valid: ${problems.join('; ')}`);
   if (!file.signoffs.length) return [];
-  const by = authors(path), spans = entrySpans(raw);
+  const spans = entrySpans(raw, { chars: true });
+  // Each scanned entry must be exactly the parsed entry, so the lines blamed are the lines that are trusted.
+  const same = spans.length === file.signoffs.length && spans.every(([, , a, b], i) => {
+    try { return isDeepStrictEqual(JSON.parse(raw.slice(a, b)), file.signoffs[i]); } catch { return false; }
+  });
+  if (!same) throw new Error('trial balance sign-offs are not valid: the entries in the text do not match the parsed list');
+  const by = authors(path);
   return file.signoffs.map((s, i) => {
     const span = spans[i];
     const who = by && span ? by.slice(span[0] - 1, span[1]) : null;
@@ -84,8 +97,15 @@ export function loadSignoffs(path, { authors = gitAuthors } = {}) {
   });
 }
 
-// A sign-off's entry was committed by the account it names: every line, by login or by author name.
-const committedBySigner = s => Array.isArray(s.committed_by) && s.committed_by.every(a => sameAccount(a.login, s.signed_by_account) || sameAccount(a.name, s.signed_by_account));
+// Who committed a sign-off's lines, judged by the GitHub login in the noreply address only. The author NAME is
+// whatever the committer's profile says (anyone can set it to another login), so a line with no login can never
+// vouch for the signer: 'ok' every line by the signer's login, 'other' some line by another login, else 'unknown'.
+export function committedVerdict(s) {
+  if (!Array.isArray(s.committed_by) || !s.committed_by.length) return 'unknown';
+  if (s.committed_by.some(a => text(a.login) && !sameAccount(a.login, s.signed_by_account))) return 'other';
+  return s.committed_by.every(a => sameAccount(a.login, s.signed_by_account)) ? 'ok' : 'unknown';
+}
+const committedBySigner = s => committedVerdict(s) === 'ok';
 
 // differences: compareTotals output ({ account, expected, actual, difference }) for one company and period.
 // runBy: { account, verified } - verified only when Actions says who started the run.
@@ -105,7 +125,7 @@ export function judge(differences, { company, period, signoffs = [], runBy } = {
       // Any one valid sign-off is enough; the reason given is that of the closest miss.
       const notRunner = exact.filter(s => !sameAccount(s.signed_by_account, runner.account));
       good = notRunner.find(committedBySigner) || null;
-      if (!good) why = !notRunner.length ? 'signer_ran_the_load' : notRunner.some(s => s.committed_by) ? 'signoff_not_committed_by_signer' : 'signoff_unverified';
+      if (!good) why = !notRunner.length ? 'signer_ran_the_load' : notRunner.some(s => committedVerdict(s) === 'other') ? 'signoff_not_committed_by_signer' : 'signoff_unverified';
     }
     if (why) open.push({ ...row, why });
     else accepted.push({ ...row, signed_by: good.signed_by, date: good.date, reason: good.reason });
