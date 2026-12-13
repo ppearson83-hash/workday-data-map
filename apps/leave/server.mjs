@@ -47,14 +47,14 @@ const sessionOf = (cookie) => {
 const request = new AsyncLocalStorage();   // { signedInAt } of the request being served (set in handle)
 
 // Run fn(client) in one transaction as the signed-in person.
-async function asPerson(personId, fn, extraClaims = {}) {
+async function asPerson(personId, fn, { auth_time: reauthenticatedAt = null } = {}) {
   const c = await pool.connect();
   try {
     await c.query('begin');
     await c.query("select set_config('app.person_id', $1, true)", [personId || '']);
     // The core stamps the actor from token claims (SEC-028), and a core_app login without them cannot write an
     // event (FIN-023). run.sh gives each demo person auth_user_id = id, so the subject is the person id.
-    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify(sessionClaims(personId, { signed_in_at: request.getStore()?.signedInAt, extra: extraClaims })) : '']);
+    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify(sessionClaims(personId, { signed_in_at: request.getStore()?.signedInAt, reauthenticated_at: reauthenticatedAt })) : '']);
     const out = await fn(c);
     await c.query('commit');
     return out;

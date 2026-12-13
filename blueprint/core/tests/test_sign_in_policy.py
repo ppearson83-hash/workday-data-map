@@ -261,6 +261,15 @@ def test_a_token_needs_a_sign_in_time_under_a_policy_and_an_absurd_one_is_none(w
         w.nobody({**timeless, 'auth_time': absurd}, 'sign_in_time')
         w.nobody({**timeless, 'iat': absurd}, 'sign_in_time')
         w.nobody({**timeless, 'amr': [{'method': 'mfa', 'timestamp': absurd}]}, 'sign_in_time')
+    # A time that has not come yet is no sign-in time either: it would sit after every revocation still to be written.
+    # Five minutes of clock difference between the provider and the database are allowed, and no more.
+    soon, later, far = int(time.time()) + 240, int(time.time()) + 360, 4102444800
+    assert w.who({**timeless, 'auth_time': soon}) == pid(44) and w.who({**timeless, 'iat': soon}) == pid(44)
+    for ahead in (later, far):
+        w.nobody({**timeless, 'auth_time': ahead}, 'sign_in_time')
+        w.nobody({**timeless, 'iat': ahead}, 'sign_in_time')
+        w.nobody({**timeless, 'amr': [{'method': 'mfa', 'timestamp': ahead}]}, 'sign_in_time')
+        w.nobody({**good, 'auth_time': ahead}, 'sign_in_time')          # auth_time is read first, whatever iat says
     for odd in ('"yesterday"', 'null', '[1]', '{"a": 1}', 'true'):
         assert w.val(f"""select coalesce(core_token_signed_in_at('{{"auth_time": {odd}}}')::text, 'none')""") == 'none'
     assert w.val("""select core_token_signed_in_at('{"iat": 0}') = 'epoch'""") == 't'
@@ -324,8 +333,10 @@ def test_a_future_last_day_revokes_on_the_day_after_it_and_a_second_job_keeps_th
     approve(w, inst)
     assert w.val(f"select (revoked_at = date '{day(31)}')::text from session_revocation where person_id = '{pid(46)}'") == 'true'
     assert w.who(token) == pid(46)                      # still at work until the last day
-    # The same check with the clock past the date: what core_person_id() will say on the day.
-    assert w.val(f"""select core_sign_in_refusal('{pid(46)}', '{json.dumps({**token, 'iat': int(time.time()) + 32 * 86400})}'::jsonb)""") == ''
+    # A token cannot get past the coming revocation by stating a sign-in time after it: a time that has not come is
+    # refused today. On the day, the token held now is the one signed in before the revocation (the count below).
+    w.nobody({**token, 'iat': int(time.time()) + 32 * 86400}, 'sign_in_time')
+    w.nobody({**token, 'auth_time': int(time.time()) + 32 * 86400}, 'sign_in_time')
     assert w.val(f"""select count(*) from session_revocation r where r.person_id = '{pid(46)}'
                      and core_token_signed_in_at('{json.dumps(token)}'::jsonb) < r.revoked_at""") == '1'
     # P-000222 holds two jobs (HR-023): ending one leaves the person signed in.
@@ -362,6 +373,10 @@ def test_a_security_admin_ends_sessions_in_person_and_a_new_sign_in_works(w, pol
     assert e['actor_person_id'] == pid(10) and e['subject_id'] == pid(43) and e['rationale'] == 'laptop reported stolen'
     # Signing in again, with the second factor, after the revocation is a new session.
     assert w.who(w.claims(43, at=time.time() + 2)) == pid(43)
+    # A token stating a sign-in time that has not come does not get past the revocation, now or later.
+    for ahead in (int(time.time()) + 360, 4102444800):
+        w.nobody({**old, 'auth_time': ahead}, 'sign_in_time')
+        w.nobody({**old, 'iat': ahead}, 'sign_in_time')
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -489,6 +504,16 @@ def test_without_a_provider_a_token_with_no_sign_in_time_is_not_revoked_for_ever
     assert w.val(f"select status from employment where id = '{emp(42)}'") == 'active'
     # An absurd time is no time, and never an error.
     w.nobody({'sub': sub, 'iat': 1e300}, 'revoked')
+    # A time that has not come yet (beyond five minutes) is no time either: it cannot place the token after the
+    # revocation, so the session stays refused like one that says nothing.
+    for ahead in (int(time.time()) + 360, 4102444800):
+        w.nobody({'sub': sub, 'iat': ahead}, 'revoked')
+        w.nobody({'sub': sub, 'auth_time': ahead}, 'revoked')
+        w.nobody({'sub': sub, 'iat': int(time.time()) - 3600, 'auth_time': ahead}, 'revoked')
+    # With no revocation in the way and no policy, a future time refuses nothing (it is simply not a time).
+    other = w.val(f"select auth_user_id from person where id = '{pid(41)}'")
+    assert w.val(f"select count(*) from session_revocation where person_id = '{pid(41)}'") == '0'
+    assert w.who({'sub': other, 'auth_time': 4102444800}) == pid(41)
 
 
 def test_the_day_after_the_last_day_is_utc_whatever_the_session_says(w):

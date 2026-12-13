@@ -61,7 +61,9 @@ directory, and nothing more. What says how this session signed in is the session
 broker (item 1 below).
 
 The token must also say when the person signed in (`auth_time`, the newest `amr` timestamp, or `iat`). Under a
-policy a token with none, or with a number that is not a date, is refused (`sign_in_time`).
+policy a token with none, with a number that is not a date, or with a time more than five minutes ahead of the
+database's clock is refused (`sign_in_time`): a future sign-in would sit after every revocation still to come. With no
+provider row a future time counts as no time at all (see below).
 
 ### Revocation and coming back
 
@@ -84,7 +86,7 @@ revocation.
 |---|---|---|
 | `mcp/act/events.mjs` (event feed), `mcp/act/trace.mjs` (model gateway) | `session.token`: the claims of the token the HTTP layer in front verified | the forwarded claims, plus `via_agent` |
 | `ask/answer.mjs` (people questions) | the `token` option, the same claims | the forwarded claims, plus channel, purpose and `via_agent` |
-| `apps/leave/server.mjs`, `apps/psa/web/server.mjs` (demo servers) | their own signed cookie, which holds when the session started | `sub` and that start as `iat`; a re-authentication adds `auth_time` |
+| `apps/leave/server.mjs`, `apps/psa/web/server.mjs` (demo servers) | their own signed cookie, which holds when the session started | `sub` and that start as `iat`; a re-authentication the server itself checked adds `auth_time` (`reauthenticated_at`, refused beside a token) |
 
 Known gaps, stated plainly:
 
