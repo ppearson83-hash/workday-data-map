@@ -49,3 +49,16 @@ test('the person writes SQL, saves it and reruns it; pay of people they cannot s
   const g = await page.request.post('/ask.json', { data: { question: 'x', sql: 'select * from person' } });
   expect((await g.json()).reason).toMatch(/not run/);
 });
+
+test('/ask.json ignores person_id and sub in the body, wants a JSON object, and runs as the signed-in person', async ({ page }) => {
+  await signIn(page, 'person18@demo.invalid');
+  const me = await (await page.request.post('/ask.json', { data: { saved: 'headcount-by-status' } })).json();
+  const own = me.visible.rpt_headcount;
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, 'person42@demo.invalid');
+  const other = await (await page.request.post('/ask.json', { data: { saved: 'headcount-by-status', person_id: 'x', sub: 'y' } })).json();
+  expect(other.visible.rpt_headcount).toBe(1);
+  expect(other.visible.rpt_headcount).toBeLessThan(own);
+  expect((await page.request.post('/ask.json', { data: 'null', headers: { 'content-type': 'application/json' } })).status()).toBe(400);
+  expect((await page.request.post('/ask.json', { data: 'question=x', headers: { 'content-type': 'application/x-www-form-urlencoded' } })).status()).toBe(415);
+});

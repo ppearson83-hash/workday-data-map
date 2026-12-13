@@ -35,6 +35,23 @@ test('a policy question is out of scope, said plainly, and no model is called', 
     const r = await answer(db, { person_id: EMPLOYEE, question: q, model: noModel });
     assert.equal(r.status, 'out_of_scope'); assert.equal(r.kind, 'policy'); assert.equal(r.reason, POLICY_REASON);
   }
-  for (const q of ['How many people are on leave?', 'What is the average base pay by team?', 'Who joined in the last 12 months?'])
+  for (const q of ['How many people are on leave?', 'What is the average base pay by team?', 'Who joined in the last 12 months?',
+    'How many people are eligible for retirement?', 'What are the rules for counting FTE?'])
     assert.ok(!isPolicyQuestion(q), q);
+});
+
+test('the manager sees strictly more rows than the employee on the headcount question', async () => {
+  const q = LIB.questions.find((x) => x.id === 'headcount-by-status');
+  const m = await rerun(db, MANAGER, q), e = await rerun(db, EMPLOYEE, q);
+  assert.ok(e.visible.rpt_headcount < m.visible.rpt_headcount, `employee ${e.visible.rpt_headcount}, manager ${m.visible.rpt_headcount}`);
+});
+
+test('one identity: a sub that is not the sign-in of person_id runs nothing', async () => {
+  const sub = (await db.query('select auth_user_id from person where id = $1', [MANAGER])).rows[0].auth_user_id;
+  const q = LIB.questions[0];
+  const ok = await answer(db, { person_id: MANAGER, sub, question: q.question, sql: q.sql });
+  assert.equal(ok.status, 'answered');
+  const bad = await answer(db, { person_id: EMPLOYEE, sub, question: q.question, sql: q.sql });
+  assert.notEqual(bad.status, 'answered');
+  assert.match(JSON.stringify(bad), /does not belong to that person/);
 });

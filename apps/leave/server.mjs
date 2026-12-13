@@ -20,6 +20,8 @@ pg.types.setTypeParser(1082, (v) => v);         // date stays YYYY-MM-DD
 pg.types.setTypeParser(1700, (v) => Number(v)); // numeric
 const askDb = pgDb(pool);                      // AI-009: the question tool on the same pool, as the signed-in person
 const LIBRARY = JSON.parse(readFileSync(new URL('../../ask/library.json', import.meta.url), 'utf8')).questions;
+const ASKING = new Set();                       // person ids with a question running (one at a time)
+const NOT_ASK = Symbol('not an ask route');
 const MY_SAVED = new Map();                     // person id -> saved questions; kept until the server restarts, like sessions
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -378,9 +380,9 @@ async function inboxData(personId) {
     (await c.query(INBOX_SQL)).rows, (await c.query(DELEG_SQL)).rows]);
 }
 
-async function readBody(req) {
+async function readBody(req, limit = 10_000) {
   let s = '';
-  for await (const chunk of req) { s += chunk; if (s.length > 10_000) throw new Error('body too large'); }
+  for await (const chunk of req) { s += chunk; if (s.length > limit) throw Object.assign(new Error('body too large'), { tooLarge: true }); }
   return Object.fromEntries(new URLSearchParams(s));
 }
 async function readJson(req) {
@@ -389,7 +391,9 @@ async function readJson(req) {
   return JSON.parse(s || '{}');
 }
 const sendJson = (res, status, obj) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
-const send = (res, status, html, headers = {}) => { res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(html); };
+// No page here runs script or loads anything from elsewhere, so the policy allows inline styles and same-site forms only.
+const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+const send = (res, status, html, headers = {}) => { res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CSP, ...headers }); res.end(html); };
 const redirect = (res, to, headers = {}) => { res.writeHead(303, { location: to, ...headers }); res.end(); };
 const sessionCookie = (v, maxAge) => `leave_session=${encodeURIComponent(v)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
 
@@ -534,6 +538,15 @@ async function handle(req, res) {
   // AI-009: GET /ask (saved=<id> or mine=<n> reruns a saved question), POST /ask (form), POST /ask/save, and
   // POST /ask.json {question, sql?, saved?} for tools. The SQL runs as the signed-in person (sub = their id, run.sh).
   if (p === '/ask' || p === '/ask/save' || p === '/ask.json') {
+    // One question in flight per person, so one person's slow questions cannot hold the pool everyone else uses.
+    if (ASKING.has(personId)) return p === '/ask.json' ? sendJson(res, 429, { error: 'one question at a time' })
+      : send(res, 429, 'One question at a time: wait for your last question to finish.');
+    ASKING.add(personId);
+    let done;
+    try { done = await askRoute(); } finally { ASKING.delete(personId); }
+    if (done !== NOT_ASK) return done;
+  }
+  async function askRoute() {
     const mine = MY_SAVED.get(personId) ?? [];
     const meOf = () => asPerson(personId, async (c) => (await c.query('select leave_me() as me')).rows[0].me);
     const ask = async ({ question = '', sql = '', saved = '' }) => {
@@ -544,7 +557,9 @@ async function handle(req, res) {
       return answer(askDb, { person_id: personId, sub: personId, question: String(question).slice(0, 500), sql: String(sql || '').trim() || null });
     };
     if (p === '/ask.json' && req.method === 'POST') {
+      if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'send application/json' });
       let body; try { body = await readJson(req); } catch { return sendJson(res, 400, { error: 'the body is not JSON' }); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return sendJson(res, 400, { error: 'send a JSON object' });
       if (!body.saved && !String(body.question || '').trim()) return sendJson(res, 400, { error: 'ask a question' });
       return sendJson(res, 200, await ask({ question: body.question, sql: body.sql, saved: body.saved }));
     }
@@ -561,12 +576,14 @@ async function handle(req, res) {
       return send(res, 200, askPage(await meOf(), { a, question: f.question, sql: f.sql || '', mine }));
     }
     if (p === '/ask/save' && req.method === 'POST') {
-      const f = await readBody(req);
+      let f;
+      try { f = await readBody(req, 40_000); } catch (e) { if (e.tooLarge) return send(res, 413, 'That question and its SQL are too long to save.'); throw e; }
       const a = await ask({ question: f.question, sql: f.sql });
       if (a.status !== 'answered') return send(res, 422, askPage(await meOf(), { a, question: f.question, sql: f.sql || '', mine }));
       MY_SAVED.set(personId, [...mine, saveQuestion(a, { person_id: personId })].slice(-20));
       return redirect(res, `/ask?mine=${Math.min(mine.length, 19)}`);
     }
+    return NOT_ASK;   // another method on these paths: fall through to the rest of the app, as before
   }
 
   // HR-014: reorganisation scenarios and their before and after.

@@ -172,7 +172,12 @@ export async function asPerson(db, person_id, fn, { login = null, via_agent = nu
     // Production connects as a non-superuser login, so session_user checks (core_writer_kind, pg_has_role) never see
     // an owner; the PGlite test database has only its default user.
     if (login) await tx.exec(`set local session authorization ${login}`);
-    await tx.exec("set local role core_app; set local statement_timeout = '5s'");
+    await tx.exec("set local role core_app; set local statement_timeout = '5s'; set local idle_in_transaction_session_timeout = '10s'");
+    // One identity: a given sub must be the sign-in of person_id, or nothing runs (review of #561).
+    if (person_id != null) {
+      const me = (await tx.query('select core_person_id() as id')).rows[0]?.id;
+      if (me !== person_id) throw new Error('the sign-in does not belong to that person');
+    }
     return fn(tx);
   });
 }
@@ -232,7 +237,9 @@ ${defs}`,
 const out = (status, rest) => ({ status, ...rest });
 
 /** A question about what the rules say rather than about people figures. */
-export const isPolicyQuestion = (q) => /\b(polic(y|ies)|handbook|entitle(d|ment|ments)?|(am i|are we|is (he|she|it)|are they) allowed|eligib(le|ility)|rules? (on|for|about))\b/i.test(String(q ?? ''));
+// Narrow on purpose: "eligible" or "rules for" also start real figure questions ("How many people are eligible for
+// retirement?"), so only policy, handbook, entitlement and "am I allowed" wording counts.
+export const isPolicyQuestion = (q) => /\b(polic(y|ies)|handbook|entitle(d|ment|ments)?|(am i|are we|is (he|she|it)|are they) allowed)\b/i.test(String(q ?? ''));
 export const POLICY_REASON = 'This tool answers questions about people figures. Policy questions need the policy text with its paragraphs, and none is loaded yet, so I cannot answer that here.';
 
 /** Whether SEC-050's rpt_aggregate exists in this database (core 0057). */
