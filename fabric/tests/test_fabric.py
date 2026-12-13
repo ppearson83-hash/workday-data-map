@@ -68,7 +68,7 @@ def test_every_worker_counted_and_headcount_as_of(gold):
     people = gold.execute("""select count(distinct w.person_id) from fact_assignment a join dim_worker w using (employment_id)
         where a.valid_from <= date '2026-12-01' and (a.valid_to is null or a.valid_to > date '2026-12-01')""").fetchone()[0]
     assert people == CORE_WORKERS + CASE_PEOPLE_PLACED + PSA_PLACED
-    assert gold.execute('select count(*) from dim_worker where date_of_birth is null').fetchone()[0] == 0
+    assert gold.execute('select count(*) from dim_worker_current where date_of_birth is null').fetchone()[0] == 0
 
 
 @needs_run
@@ -110,7 +110,7 @@ def roles():
 
 def test_column_security_follows_class_grants():
     r = roles()
-    assert 'date_of_birth' in r['manager']['hidden_columns']['dim_worker']
+    assert 'date_of_birth' in r['manager']['hidden_columns']['dim_worker_current']
     assert 'leave_reason' in r['manager']['hidden_columns']['fact_leave_request']
     assert 'leave_reason' in r['hr_partner']['hidden_columns']['fact_leave_request']
     assert r['hr_admin']['hidden_columns'] == {} and r['hr_admin']['hidden_tables'] == []

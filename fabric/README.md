@@ -113,8 +113,8 @@ staging run (Parquet + manifest)
     member deploy. Also check there that Power BI accepts a role's row filter on `dim_worker[employment_id]` while
     the same role hides that column (public-only roles such as `billing_admin`); the publish fails loudly if not.
 - **Relationships carry filters through hidden keys**: where a role cannot read either key of a relationship, the
-  table at the far end (a leaf, never a filtered or chain table) is hidden whole, so `all_staff` sees names but no
-  org, job, location or company. Each role's scope table shows only that role's own rows (Power BI unions a
+  table at the far end (a leaf, never a filtered or chain table) is hidden whole. In the Workforce model
+  `all_staff` sees names and the org, job, location and company lists, with nothing that places a person in one. Each role's scope table shows only that role's own rows (Power BI unions a
   viewer's roles, which is one more reason a viewer holds one role per model). PSA `project_manager` therefore sees
   hours per project but not who booked them: the worker key is employment class, which core does not give that role.
 - **Every column is secured by its class, keys included** (third review of FAB-007/010): a key such as
@@ -126,51 +126,65 @@ staging run (Parquet + manifest)
 
 ## History and leavers: the dated row scope (FAB-012)
 
-A manager or HR partner sees a person **for the months that person sat in the org the viewer's role covers**, and
-for no other month. So leavers and past team members stay in their history, and nobody learns what happened to a
-person after they left the team.
+A manager or HR partner sees a person **for the time that person sat in the org the viewer's role covers**, and for
+no other time. So leavers and past team members stay in their history, and nobody learns what happened to a person
+after they left the team.
 
-- **Whose months**: for each month up to the run date, a person belongs to the supervisory org of the last
-  assignment that touches the month (and to their cost centre, company and other org memberships the same way). A
-  mover is the old manager's up to the month before the move and the new manager's from the move month on; neither
-  sees the other side's months. Nothing dated after the run date is in the model, so a future-dated transfer shows
-  to nobody new.
+- **Whose rows**: history is cut into one row per assignment slice per month, up to the run date. Each row belongs
+  to the slice's own supervisory org (and to the cost centre, company and other org memberships held on the last
+  day the row covers). A mover's rows up to the day of the move are the old manager's and the rows from it the new
+  manager's, also inside the month of the move; neither sees a row of the other side. Nothing dated after the run
+  date is in the model: a future-dated transfer shows to nobody new, a slice still running on the run date has a
+  blank end, and an end date that has not passed is not carried.
 - **Whose view**: the viewer's side is *today's*: who holds which position and role assignment on the run date, and
   today's org tree (core keeps no history of the tree). A manager who takes over an org sees its past months, its
   earlier leavers included; a manager who gives an org up sees none of it any more.
-- **Tables**: `sec_scope_month` holds the viewer, role, employment and month pairs. `fact_assignment` (one row per
-  assignment slice per month), `fact_worker_event` (one row per hire and per leaver, in the month the person started
-  in or left from the org) and `fact_leave_request` are filtered to those pairs. A grant that is not tied to an org
-  (self, all: `sec_scope.full_history`) keeps every month, so HR admin and each person's own record are unchanged.
-- **Nothing current leaks**: `dim_worker` now holds identity only (name, numbers, hire dates) and is shown for anyone
-  in either scope. Status, end date and the current job, org, location, manager, FTE and company moved to
-  `dim_worker_current`, which a role sees only for people in its scope today. A leaver's end date reaches their
-  manager as the leave event of the month they left, with the job, org and location they left from. The model holds
-  no termination reason, rehire eligibility, final pay or settlement, for any role.
+- **Tables**: `sec_scope_month` holds the viewer, role, assignment slice and month pairs. `fact_assignment`,
+  `fact_worker_event` (one row per hire and per leaver, tied to the slice the person started in or left from) and
+  `fact_leave_request` (tied to the slice held on the first day of leave) are filtered to those pairs. A grant that
+  is not tied to an org (self, all: `sec_scope.full_history`) keeps every month, so HR admin and each person's own
+  record are unchanged.
+- **Leave**: leave shows to the manager of the team it was taken in. Leave still to come on the run date is tied to
+  today's slice, so today's manager sees it. Leave dated when the person held no assignment (after they left)
+  shows to nobody with an org grant.
+- **Nothing current leaks**: `dim_worker` holds identity only (name, numbers, hire dates) and is shown for anyone in
+  either scope. Status, end date, date of birth and legal sex, and the current job, org, location, manager, FTE and
+  company are in `dim_worker_current`, which a role sees only for people in its scope today (so an HR partner reads
+  statutory details of current people only). A leaver's end date reaches their manager as the leave event, with the
+  job, org and location they left from. The model holds no termination reason, rehire eligibility, final pay or
+  settlement, for any role.
 - **24 months**: a leaver whose end date is 24 months or more before the run date is no longer shown person by
   person under an org grant (manager and HR partner alike, the stricter reading, until SEC-011 sets the retention
   schedule); HR admin keeps them. They are still counted: `sec_hidden_month` holds, per viewer and month, how many
-  such people were in scope, and the Headcount, Total FTE, Hires and Leavers measures add them to a month's total
-  when no org, job, location or person slices it.
+  such people were in scope, and the Headcount, Hires and Leavers measures add them to a month's total when no org,
+  job, location or person slices it. Total FTE counts only the people a viewer can see.
 - **Small numbers**: a viewer can count the people they do see, so a total gives the hidden part away. As in core
-  (SEC-010, SEC-050), counts of people the viewer can list are not suppressed; the hidden part is. It is rounded
-  **down to a multiple of five**: fewer than five hidden people are never counted, and any two months differ by 0 or
-  a multiple of five hidden people, so taking one month from another never gives a change of 1 to 4. One to four
-  hidden hires or leavers in a month count as none. Only the rounded numbers are stored. Three measures (`Headcount
-  is a lower bound`, `Hires are a lower bound`, `Leavers are a lower bound`) are 1 where people were left out. What
-  a step still shows: that the hidden count crossed a multiple of five in that month, never who or by how many.
+  (SEC-010, SEC-050), counts of people the viewer can list are not suppressed; the hidden part is coarsened. Every
+  hidden count (headcount, hires, leavers) is rounded **down to a multiple of five**, and a month has a row only
+  where a rounded count is five or more. So one to four hidden people leave no trace at all, any two numbers differ
+  by 0 or a multiple of five, and no sum or difference gives a change of 1 to 4. No FTE is stored for hidden
+  people: its average would give the true count away. **Totals for months more than 24 months back are therefore
+  lower bounds**, short by up to four people. What a step of five still shows: that the hidden count crossed a
+  multiple of five in that month, never who or by how many.
 - **The helper table** `scope_month_base` (every pair, with the 24-month flag) is a lakehouse table only. It is never
   in a semantic model, because it lists people a viewer may no longer see; the lakehouse stays admin-only and the
   reader probe (FAB-009) covers it like any other table.
+- **Dimension tables**: every fact now points straight at org, job, location and company, so these four tables are
+  no longer hidden from `all_staff` and `project_manager`. They hold reference data of class public or internal
+  and nothing links them to a person for those roles (every table that could is hidden from them).
 - **Tests** (`tests/test_dated_scope.py`): the whole scope is worked out a second time in Postgres on the core
   fixture and must match pair for pair; the seed's leaver, its mid-month mover (from both managers' side), a manager
   who took an org over and one who gave it up (`staging/fixture/extra.sql`), the leaver past 24 months and the
-  future-dated transfer are checked row by row under the role's own filters; the rounding is checked on made-up
-  counts; the month rows must add up to the unsplit history. Core has no dated scope and denies these people
-  today, so the persona leak test (FAB-010) keeps comparing today's scope with core and leaves the dated part to
-  this file.
+  future-dated transfer are checked row by row under the role's own filters; a made-up company covers a hire and a
+  move in one month, a mover who later leaves, leave before and after a move, leave after the end date and leave
+  still to come; the rounding is checked on made-up counts with mixed FTE; the month rows must add up to the
+  unsplit history. Core has no dated scope and denies these people today, so the persona leak test (FAB-010)
+  keeps comparing today's scope with core and leaves the dated part to this file.
+- **Known limits**: a change of cost centre or company inside a month, with no change of assignment, moves the
+  whole row to the membership held on its last day. Hires and Leavers add a month's hidden count to any day or
+  week of that month.
 - **To check on the first deploy** (it cannot be run outside Fabric): that Power BI accepts the `CONTAINS` row
-  filter on a Direct Lake fact table at this size (about 200 scope rows per person in a viewer's tree for ten
+  filter on a Direct Lake fact table at this size (about 120 scope rows per person in a viewer's tree for ten
   years of history), and that `ISCROSSFILTERED` in the measures is not set by row security alone (if it were, the
   hidden part would simply never be added: an undercount, not a leak).
 

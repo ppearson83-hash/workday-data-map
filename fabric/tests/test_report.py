@@ -111,13 +111,13 @@ def test_no_visual_uses_a_field_its_audience_cannot_see():
 @pytest.mark.parametrize('expr', [
     "DISTINCTCOUNT ( 'fact_leave_request'[leave_reason] )",            # quoted table name
     "SUMX ( fact_leave_request, [leave_reason] )",                     # bare column of the home table
-    "dim_worker[Secret] + 0",                                          # a measure that calls a measure
+    "dim_worker_current[Secret] + 0",                                  # a measure that calls a measure
 ])
 def test_the_audience_follows_every_kind_of_dax_reference(expr):
     """A manager may not see leave_reason or date_of_birth, so any measure reading them takes manager out."""
     tables, measures = tables_cols_measures()
     measures = measures + [{'table': 'fact_leave_request', 'name': 'Probe', 'format': '0', 'expression': expr},
-                           {'table': 'dim_worker', 'name': 'Secret', 'format': '0', 'expression': 'MAX ( dim_worker[date_of_birth] )'}]
+                           {'table': 'dim_worker_current', 'name': 'Secret', 'format': '0', 'expression': 'MAX ( dim_worker_current[date_of_birth] )'}]
     spec = {'name': 'x', 'description': 'x', 'pages': [{'id': 'p', 'title': 'p', 'visuals': [
         {'id': 'v', 'type': 'card', 'title': 't', 'pos': [0, 0, 10, 10], 'roles': {'Values': ['fact_leave_request[Probe]']}}]}]}
     errors = []

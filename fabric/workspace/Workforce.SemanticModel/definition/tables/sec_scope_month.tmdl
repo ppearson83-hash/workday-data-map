@@ -1,4 +1,4 @@
-/// sec_scope_month (gold). 63441 rows in the run this was built from.
+/// sec_scope_month (gold). 63445 rows in the run this was built from.
 table sec_scope_month
 	lineageTag: 35d96a81-fdab-55e9-8bd7-6673a84f506c
 	isHidden
@@ -33,7 +33,17 @@ table sec_scope_month
 
 		annotation SensitivityClass = employment
 
-	/// Month the person sat in the org the viewer's role covers. Class: employment. Source: derived.
+	/// Assignment slice the viewer may see in the month. Class: employment. Source: core.assignment.id.
+	column assignment_id
+		dataType: int64
+		isHidden
+		lineageTag: 662dfac4-f83a-5a84-b2f9-b24385af4b5c
+		summarizeBy: none
+		sourceColumn: assignment_id
+
+		annotation SensitivityClass = employment
+
+	/// Month the slice sat in the org the viewer's role covers. Class: employment. Source: derived.
 	column month_start
 		dataType: dateTime
 		isHidden

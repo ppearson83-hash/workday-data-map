@@ -10,14 +10,6 @@ table fact_worker_event
 		formatString: 0
 		lineageTag: e9cade83-d464-5008-9fde-0da7f535217d
 
-	measure 'Hires are a lower bound' = IF ( CALCULATE ( COUNTROWS ( sec_hidden_month ), TREATAS ( VALUES ( dim_date[month_start] ), sec_hidden_month[month_start] ), sec_hidden_month[hires_rounded] = TRUE () ) > 0, 1 )
-		formatString: 0
-		lineageTag: 062f64ff-068c-5fc6-9f27-9c20b0a7152a
-
-	measure 'Leavers are a lower bound' = IF ( CALCULATE ( COUNTROWS ( sec_hidden_month ), TREATAS ( VALUES ( dim_date[month_start] ), sec_hidden_month[month_start] ), sec_hidden_month[leavers_rounded] = TRUE () ) > 0, 1 )
-		formatString: 0
-		lineageTag: 024bb78c-1f40-5d0f-8cec-ec4c4066b946
-
 	/// Employment. Class: employment. Source: core.employment.id.
 	column employment_id
 		dataType: string
@@ -47,7 +39,17 @@ table fact_worker_event
 
 		annotation SensitivityClass = employment
 
-	/// Month the person started in or left from the assignment: row security matches it to the months a viewer may see the person. Class: employment. Source: derived.
+	/// Assignment slice started in or left from. Class: employment. Source: core.assignment.id.
+	column assignment_id
+		dataType: int64
+		isHidden
+		lineageTag: 06c72cc8-4592-5b8c-a651-f1293407714a
+		summarizeBy: none
+		sourceColumn: assignment_id
+
+		annotation SensitivityClass = employment
+
+	/// Month the person started in or left from the assignment: row security matches it, with the slice. Class: employment. Source: derived.
 	column month_start
 		dataType: dateTime
 		isHidden

@@ -10,8 +10,6 @@ role all_staff
 		columnPermission hire_date = none
 		columnPermission original_hire_date = none
 		columnPermission is_primary = none
-		columnPermission date_of_birth = none
-		columnPermission legal_sex = none
 
 	tablePermission dim_worker_current
 		metadataPermission: none

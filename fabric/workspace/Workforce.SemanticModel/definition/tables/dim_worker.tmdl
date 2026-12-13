@@ -96,25 +96,6 @@ table dim_worker
 
 		annotation SensitivityClass = employment
 
-	/// Date of birth (statutory class). Class: statutory. Source: core.person_statutory.date_of_birth.
-	column date_of_birth
-		dataType: dateTime
-		formatString: yyyy-mm-dd
-		lineageTag: 3db08a2b-06f3-574b-b021-2c32df6de66b
-		summarizeBy: none
-		sourceColumn: date_of_birth
-
-		annotation SensitivityClass = statutory
-
-	/// Legal sex (statutory class). Class: statutory. Source: core.person_statutory.legal_sex.
-	column legal_sex
-		dataType: string
-		lineageTag: 0c0b1307-e808-5096-a37e-9065f3491220
-		summarizeBy: none
-		sourceColumn: legal_sex
-
-		annotation SensitivityClass = statutory
-
 	partition dim_worker = entity
 		mode: directLake
 		source

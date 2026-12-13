@@ -1,8 +1,9 @@
 -- Assignment history as known now (open in recorded time), split by month: one row per valid-time slice per
--- calendar month it touches, up to the month of the run's as_of date (FAB-012). month_start is what the dated row
--- scope (sec_scope_month) is matched on, so a role sees a person's row only for the months that person was in its
--- scope. valid_from and valid_to are the slice cut to the month, so Headcount keeps its date logic; in the as_of
--- month the slice's own end is kept (blank = still applies), so the latest month counts until the next load.
+-- calendar month it touches, up to the month of the run's as_of date (FAB-012). The dated row scope
+-- (sec_scope_month) is matched on assignment_id and month_start, so a role sees a row only where that slice sat in
+-- its scope in that month. valid_from and valid_to are the slice cut to the month, so Headcount keeps its date
+-- logic. In the as_of month a slice that has not ended by as_of has a blank valid_to (still applies): nothing dated
+-- after the run is carried, and the person stays counted where they were on the run date until the next load.
 -- company_id and cost_center_id are the org memberships on the last day the row covers.
 with m as (
   select distinct month_start, last_day(month_start) as month_end, {{date_add(last_day(month_start), 1)}} as next_month
@@ -11,9 +12,10 @@ with m as (
   select a.id as assignment_id, a.employment_id, a.position_id, a.job_profile_id, a.supervisory_org_id, a.location_id,
          a.time_type, a.fte, m.month_start,
          case when a.valid_during_from > m.month_start then a.valid_during_from else m.month_start end as valid_from,
-         case when m.month_end >= {{as_of}} then a.valid_during_to
-              when a.valid_during_to is null or a.valid_during_to > m.next_month then m.next_month
-              else a.valid_during_to end as valid_to,
+         case when a.valid_during_to is not null and a.valid_during_to <= m.next_month and a.valid_during_to <= {{as_of}}
+                then a.valid_during_to
+              when m.month_end >= {{as_of}} then null
+              else m.next_month end as valid_to,
          case when a.valid_during_to is not null and a.valid_during_to <= m.next_month and a.valid_during_to <= {{as_of}}
                 then {{date_add(a.valid_during_to, -1)}}
               when m.month_end >= {{as_of}} then {{as_of}}

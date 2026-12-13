@@ -34,8 +34,6 @@ dim_worker,worker_type,core.employment.worker_type,employment
 dim_worker,hire_date,core.employment.hire_date,employment
 dim_worker,original_hire_date,core.employment.original_hire_date,employment
 dim_worker,is_primary,core.employment.is_primary,employment
-dim_worker,date_of_birth,core.person_statutory.date_of_birth,statutory
-dim_worker,legal_sex,core.person_statutory.legal_sex,statutory
 dim_date,date_key,derived,public
 dim_date,year_number,derived,public
 dim_date,month_number,derived,public
@@ -62,11 +60,13 @@ fact_leave_request,end_date,core.leave_request.end_date,employment
 fact_leave_request,leave_days,core.leave_request.days,employment
 fact_leave_request,leave_status,core.leave_request.status,employment
 fact_leave_request,leave_reason,core.leave_request.reason,special_category
+fact_leave_request,assignment_id,core.assignment.id,employment
 fact_leave_request,month_start,derived,employment
 fact_leave_request,supervisory_org_id,core.assignment.supervisory_org_id,employment
 fact_worker_event,employment_id,core.employment.id,employment
 fact_worker_event,event_type,derived,employment
 fact_worker_event,event_date,derived,employment
+fact_worker_event,assignment_id,core.assignment.id,employment
 fact_worker_event,month_start,derived,employment
 fact_worker_event,job_profile_id,core.assignment.job_profile_id,employment
 fact_worker_event,supervisory_org_id,core.assignment.supervisory_org_id,employment
@@ -74,6 +74,8 @@ fact_worker_event,location_id,core.assignment.location_id,employment
 dim_worker_current,employment_id,core.employment.id,employment
 dim_worker_current,employment_status,core.employment.status,employment
 dim_worker_current,termination_date,core.employment.termination_date,employment
+dim_worker_current,date_of_birth,core.person_statutory.date_of_birth,statutory
+dim_worker_current,legal_sex,core.person_statutory.legal_sex,statutory
 dim_worker_current,job_profile_id,core.assignment.job_profile_id,employment
 dim_worker_current,supervisory_org_id,core.assignment.supervisory_org_id,employment
 dim_worker_current,location_id,core.assignment.location_id,employment
@@ -89,14 +91,11 @@ sec_scope,full_history,derived,employment
 sec_scope_month,viewer_email,core.person.work_email,internal
 sec_scope_month,role_code,core.role_definition.code,internal
 sec_scope_month,employment_id,core.employment.id,employment
+sec_scope_month,assignment_id,core.assignment.id,employment
 sec_scope_month,month_start,derived,employment
 sec_hidden_month,viewer_email,core.person.work_email,internal
 sec_hidden_month,role_code,core.role_definition.code,internal
 sec_hidden_month,month_start,derived,employment
 sec_hidden_month,hidden_headcount,derived,employment
-sec_hidden_month,hidden_fte,derived,employment
-sec_hidden_month,headcount_rounded,derived,employment
 sec_hidden_month,hidden_hires,derived,employment
-sec_hidden_month,hires_rounded,derived,employment
 sec_hidden_month,hidden_leavers,derived,employment
-sec_hidden_month,leavers_rounded,derived,employment

@@ -86,7 +86,17 @@ table fact_leave_request
 
 		annotation SensitivityClass = special_category
 
-	/// Month the leave starts in: row security matches it to the months a viewer may see the person. Class: employment. Source: derived.
+	/// Assignment slice held on the first day of leave. Class: employment. Source: core.assignment.id.
+	column assignment_id
+		dataType: int64
+		isHidden
+		lineageTag: 37324892-ce63-5ade-a89f-7ea64ef973de
+		summarizeBy: none
+		sourceColumn: assignment_id
+
+		annotation SensitivityClass = employment
+
+	/// Month of the first day of leave (the run month for leave still to come): row security matches it, with the slice. Class: employment. Source: derived.
 	column month_start
 		dataType: dateTime
 		isHidden
@@ -97,7 +107,7 @@ table fact_leave_request
 
 		annotation SensitivityClass = employment
 
-	/// Supervisory org on the first day of leave. Class: employment. Source: core.assignment.supervisory_org_id.
+	/// Supervisory org of the assignment held on the first day of leave. Class: employment. Source: core.assignment.supervisory_org_id.
 	column supervisory_org_id
 		dataType: string
 		isHidden

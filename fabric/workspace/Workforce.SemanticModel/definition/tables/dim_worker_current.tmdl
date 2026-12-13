@@ -21,7 +21,7 @@ table dim_worker_current
 
 		annotation SensitivityClass = employment
 
-	/// End date of the employment, where one is set. Class: employment. Source: core.employment.termination_date.
+	/// End date of the employment, where one has passed. Class: employment. Source: core.employment.termination_date.
 	column termination_date
 		dataType: dateTime
 		formatString: yyyy-mm-dd
@@ -30,6 +30,25 @@ table dim_worker_current
 		sourceColumn: termination_date
 
 		annotation SensitivityClass = employment
+
+	/// Date of birth (statutory class). Class: statutory. Source: core.person_statutory.date_of_birth.
+	column date_of_birth
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 510de407-9684-53c2-a312-6cf2b8243833
+		summarizeBy: none
+		sourceColumn: date_of_birth
+
+		annotation SensitivityClass = statutory
+
+	/// Legal sex (statutory class). Class: statutory. Source: core.person_statutory.legal_sex.
+	column legal_sex
+		dataType: string
+		lineageTag: 3fd741e6-b9e3-5814-8591-cc3589dbcb65
+		summarizeBy: none
+		sourceColumn: legal_sex
+
+		annotation SensitivityClass = statutory
 
 	/// Current job profile. Class: employment. Source: core.assignment.job_profile_id.
 	column job_profile_id

@@ -93,8 +93,8 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
 #              employment_id that is not named as shared.
 #                current  dim_worker_current: the people in the viewer's scope today (sec_scope).
 #                dated    the facts: every month of a person for a grant not tied to an org (sec_scope.full_history:
-#                         self, all); for an org grant only the employment and month pairs in sec_scope_month, so a
-#                         past team member or leaver shows for the months they sat in the viewer's org and no others.
+#                         self, all); for an org grant only the assignment slice and month pairs in sec_scope_month,
+#                         so a past team member or leaver shows for their time in the viewer's org and no other.
 #                people   dim_worker (identity only): anyone in either scope table.
 #              'scopes' are the per-viewer tables: hidden, shown to a viewer for their own rows of the role only.
 #              'helpers' are gold tables the lakehouse keeps but the model never holds.
@@ -114,7 +114,7 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
 CURRENT = '[employment_id] IN CALCULATETABLE ( VALUES ( {scope}[employment_id] ), {who} )'
 DATED = ('[employment_id] IN CALCULATETABLE ( VALUES ( {scope}[employment_id] ), {who}, {scope}[full_history] = TRUE () ) '
          '|| CONTAINS ( CALCULATETABLE ( sec_scope_month, {who_sec_scope_month} ), '
-         'sec_scope_month[employment_id], [employment_id], sec_scope_month[month_start], [month_start] )')
+         'sec_scope_month[assignment_id], [assignment_id], sec_scope_month[month_start], [month_start] )')
 MODELS = [
     {'name': 'Workforce', 'gold': 'gold', 'spec': 'model', 'out': 'out', 'roles': 'all', 'reads': set(),
      'key': 'employment_id', 'scope': 'sec_scope', 'row_tables': None,

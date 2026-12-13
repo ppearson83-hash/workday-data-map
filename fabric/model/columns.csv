@@ -34,8 +34,6 @@ dim_worker,worker_type,core.employment.worker_type,,false,employee or contingent
 dim_worker,hire_date,core.employment.hire_date,,false,Hire date.
 dim_worker,original_hire_date,core.employment.original_hire_date,,false,First hire date.
 dim_worker,is_primary,core.employment.is_primary,,false,Primary employment of the person.
-dim_worker,date_of_birth,core.person_statutory.date_of_birth,,false,Date of birth (statutory class).
-dim_worker,legal_sex,core.person_statutory.legal_sex,,false,Legal sex (statutory class).
 fact_assignment,assignment_id,core.assignment.id,,true,Assignment slice key (one row per slice and month).
 fact_assignment,employment_id,core.assignment.employment_id,,true,Employment.
 fact_assignment,position_id,core.assignment.position_id,,true,Position.
@@ -46,9 +44,9 @@ fact_assignment,company_id,core.org_unit.company_id,employment,true,Company in t
 fact_assignment,cost_center_id,core.org_assignment.org_unit_id,,true,Cost center in the month.
 fact_assignment,time_type,core.assignment.time_type,,false,Full or part time.
 fact_assignment,fte,core.assignment.fte,,false,FTE in the slice.
-fact_assignment,month_start,derived,employment,true,Calendar month the row covers: row security matches it to the months a viewer may see the person.
+fact_assignment,month_start,derived,employment,true,"Calendar month the row covers: row security matches it, with the slice, to what a viewer may see."
 fact_assignment,valid_from,core.assignment.valid_during,,false,"First day the row applies: the slice start, or the first of the month."
-fact_assignment,valid_to,core.assignment.valid_during,,false,"First day it no longer applies: the slice end, or the first of the next month (blank = still applies)."
+fact_assignment,valid_to,core.assignment.valid_during,,false,"First day it no longer applies: the slice end, or the first of the next month (blank = still applies on the run date)."
 fact_leave_request,leave_request_id,core.leave_request.id,,true,Leave request key.
 fact_leave_request,employment_id,core.leave_request.employment_id,,true,Employment.
 fact_leave_request,plan_code,core.leave_request.plan_code,,false,Leave plan.
@@ -57,18 +55,22 @@ fact_leave_request,end_date,core.leave_request.end_date,,false,Last day of leave
 fact_leave_request,leave_days,core.leave_request.days,,false,Working days requested.
 fact_leave_request,leave_status,core.leave_request.status,,false,submitted / approved / denied.
 fact_leave_request,leave_reason,core.leave_request.reason,,false,Reason given (special category: may reveal health).
-fact_leave_request,month_start,derived,employment,true,Month the leave starts in: row security matches it to the months a viewer may see the person.
-fact_leave_request,supervisory_org_id,core.assignment.supervisory_org_id,,true,Supervisory org on the first day of leave.
+fact_leave_request,assignment_id,core.assignment.id,,true,Assignment slice held on the first day of leave.
+fact_leave_request,month_start,derived,employment,true,"Month of the first day of leave (the run month for leave still to come): row security matches it, with the slice."
+fact_leave_request,supervisory_org_id,core.assignment.supervisory_org_id,,true,Supervisory org of the assignment held on the first day of leave.
 fact_worker_event,employment_id,core.employment.id,,true,Employment.
 fact_worker_event,event_type,derived,employment,false,hire or leave.
 fact_worker_event,event_date,derived,employment,false,Hire date or end date of the employment.
-fact_worker_event,month_start,derived,employment,true,Month the person started in or left from the assignment: row security matches it to the months a viewer may see the person.
+fact_worker_event,assignment_id,core.assignment.id,,true,Assignment slice started in or left from.
+fact_worker_event,month_start,derived,employment,true,"Month the person started in or left from the assignment: row security matches it, with the slice."
 fact_worker_event,job_profile_id,core.assignment.job_profile_id,,true,Job profile started in or left from.
 fact_worker_event,supervisory_org_id,core.assignment.supervisory_org_id,,true,Supervisory org started in or left from.
 fact_worker_event,location_id,core.assignment.location_id,,true,Location started in or left from.
 dim_worker_current,employment_id,core.employment.id,,true,Employment key.
 dim_worker_current,employment_status,core.employment.status,,false,Employment status on the run date.
-dim_worker_current,termination_date,core.employment.termination_date,,false,"End date of the employment, where one is set."
+dim_worker_current,termination_date,core.employment.termination_date,,false,"End date of the employment, where one has passed."
+dim_worker_current,date_of_birth,core.person_statutory.date_of_birth,,false,Date of birth (statutory class).
+dim_worker_current,legal_sex,core.person_statutory.legal_sex,,false,Legal sex (statutory class).
 dim_worker_current,job_profile_id,core.assignment.job_profile_id,,true,Current job profile.
 dim_worker_current,supervisory_org_id,core.assignment.supervisory_org_id,,true,Current supervisory org.
 dim_worker_current,location_id,core.assignment.location_id,,true,Current location.
@@ -89,14 +91,11 @@ sec_scope,full_history,derived,employment,true,"True where the grant is not tied
 sec_scope_month,viewer_email,core.person.work_email,,true,Sign-in name of the viewer.
 sec_scope_month,role_code,core.role_definition.code,,true,Role the row is granted under.
 sec_scope_month,employment_id,core.employment.id,,true,Employment the viewer may see in the month.
-sec_scope_month,month_start,derived,employment,true,Month the person sat in the org the viewer's role covers.
+sec_scope_month,assignment_id,core.assignment.id,,true,Assignment slice the viewer may see in the month.
+sec_scope_month,month_start,derived,employment,true,Month the slice sat in the org the viewer's role covers.
 sec_hidden_month,viewer_email,core.person.work_email,,true,Sign-in name of the viewer.
 sec_hidden_month,role_code,core.role_definition.code,,true,Role the row is granted under.
 sec_hidden_month,month_start,derived,employment,true,Calendar month.
 sec_hidden_month,hidden_headcount,derived,employment,true,"People in scope at month end who are no longer shown person by person, rounded down to a multiple of five."
-sec_hidden_month,hidden_fte,derived,employment,true,"Their FTE, scaled to the rounded headcount."
-sec_hidden_month,headcount_rounded,derived,employment,true,True where 1 to 4 such people were left out of the rounded headcount.
-sec_hidden_month,hidden_hires,derived,employment,true,Hires in the month among people no longer shown; 1 to 4 count as none.
-sec_hidden_month,hires_rounded,derived,employment,true,True where 1 to 4 such hires were left out.
-sec_hidden_month,hidden_leavers,derived,employment,true,Leavers in the month among people no longer shown; 1 to 4 count as none.
-sec_hidden_month,leavers_rounded,derived,employment,true,True where 1 to 4 such leavers were left out.
+sec_hidden_month,hidden_hires,derived,employment,true,"Hires in the month among people no longer shown, rounded down to a multiple of five."
+sec_hidden_month,hidden_leavers,derived,employment,true,"Leavers in the month among people no longer shown, rounded down to a multiple of five."
