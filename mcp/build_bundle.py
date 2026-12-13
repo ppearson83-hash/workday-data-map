@@ -457,13 +457,21 @@ libraries.with_setup(list(_support.values()), {r['check_id']: _v(r['setup_needed
 with open(os.path.join(ROOT, 'assessment', 'benchmarks', 'catalogue_basis.csv'), newline='', encoding='utf-8') as f:
     _basis = {r['check_id']: r['basis_type'] for r in _csv.DictReader(f)}
 _bm = json.load(open(os.path.join(ROOT, 'assessment', 'benchmarks', 'library.json')))
-_entry = {c.removeprefix('ASM-'): e for e in _bm['entries'] for c in e['checks']}
+_by_id = {e['id']: e for e in _bm['entries']}
+# A built check (assessment/packs/*.json) points at its catalogue check with catalogue_ref and at its library entry with
+# basis_ref; one catalogue check can have several built checks, so several entries.
+_entries = {}
+for _f in sorted(os.listdir(os.path.join(ROOT, 'assessment', 'packs'))):
+    if _f.endswith('.json'):
+        for _c in json.load(open(os.path.join(ROOT, 'assessment', 'packs', _f))).get('checks', []):
+            _e = _by_id.get(_c.get('basis_ref'))
+            if _c.get('catalogue_ref') and _e:
+                _entries.setdefault(_c['catalogue_ref'], []).append(dict(ref=_e['id'], built_check=_c['id'], type=_e['type'], citation=_e['citation']))
 B['checks'] = [dict(
     id=r['check_id'], check_id=r['check_id'], pack=r['pack'], name=r['check'], insight=r['insight'],
     threshold=r['threshold'], threshold_basis=r['threshold_basis'], threshold_basis_type=_basis.get(r['check_id']),
-    benchmark_ref=_entry[r['check_id']]['id'] if r['check_id'] in _entry else None,
-    benchmark_citation=_entry[r['check_id']]['citation'] if r['check_id'] in _entry else None,
-    benchmark_library_version=_bm['version'] if r['check_id'] in _entry else None,
+    benchmarks=sorted(_entries.get(r['check_id'], []), key=lambda e: e['built_check']),
+    benchmark_library_version=_bm['version'] if r['check_id'] in _entries else None,
     tables=_v(r['tables']), column_refs=_v(r['column_refs']), op_ids=_v(r['op_ids']), data_sources=_v(r['data_sources']),
     candidate_ops=_v(r['candidate_ops']), derived_from=_v(r['derived_from']), not_in_catalog=r['not_in_catalog'] or None,
     map_support=_support[r['check_id']]['computed'], map_support_with_setup=_support[r['check_id']]['with_setup'],

@@ -522,14 +522,23 @@ test('AI-020: list_checks returns every catalogue check, packs and map_support c
   assert.deepEqual(env.subject.by_map_support, count('map_support'));
   for (const s of ['supported', 'partial', 'not_in_map']) assert.equal(pageAll('list_checks', { map_support: s }).length, count('map_support')[s] || 0);
   assert.equal(pageAll('list_checks', { pack: 'Org design' }).length, cat.filter(r => r.pack === 'Org design').length);
+  assert.deepEqual([...TOOLS.find(t => t.name === 'list_checks').inputSchema.properties.pack.enum].sort(), [...new Set(cat.map(r => r.pack))].sort(), 'pack enum matches the catalogue');
+  assert.deepEqual(callTool('list_checks', { map_support: 'partial' }).subject.by_map_support, count('map_support'), 'counts cover the whole catalogue');
   console.log(`AI-020: ${rows.length} checks in ${new Set(rows.map(r => r.pack)).size} packs; by map_support ${JSON.stringify(count('map_support'))}`);
 });
 test('AI-020: explain_check ORG-01 gives threshold and basis, resolvable columns and operations, and domains from who_can_see', () => {
   const env = callTool('explain_check', { check_id: 'ORG-01', limit: 200 });
-  assert.ok(env.subject.untrusted_threshold && env.subject.threshold_basis);
+  assert.ok(env.subject.untrusted_threshold && env.subject.untrusted_threshold_basis);
   assert.ok(env.untrusted_fields.includes('untrusted_threshold') && env.notice);
   assert.equal(env.subject.threshold_basis_type, 'benchmark');
-  assert.match(env.subject.benchmark_ref, /^BM-/);
+  // Library entries come through the built checks' catalogue_ref and basis_ref (assessment/packs/*.json).
+  const packs = ['people', 'controls', 'events', 'staff_side', 'data_config'].flatMap(f => JSON.parse(readFileSync(path.join(ROOT, 'assessment/packs', f + '.json'), 'utf8')).checks);
+  for (const id of ['ORG-01', 'ORG-02', 'SEC-01', 'BP-02']) {
+    const want = packs.filter(p => p.catalogue_ref === id && p.basis_ref).map(p => p.basis_ref).sort();
+    assert.deepEqual(callTool('explain_check', { check_id: id }).subject.benchmarks.map(b => b.ref).sort(), want, id);
+  }
+  assert.ok(env.subject.benchmarks.length && env.subject.benchmarks.every(b => /^BM-/.test(b.ref) && b.untrusted_citation));
+  assert.ok(env.untrusted_fields.includes('untrusted_citation'));
   const cols = env.rows.filter(r => r.kind === 'column');
   assert.ok(cols.length > 0);
   for (const c of cols.filter(c => c.resolved)) {
