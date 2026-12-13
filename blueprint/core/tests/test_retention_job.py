@@ -190,6 +190,53 @@ def test_a_dry_run_counts_and_writes_no_batch(w):
     assert d['bp_instance_id'] is None and batches(w) == 0 and runs(w) == before + 1
 
 
+def test_held_subjects_do_not_starve_newer_ones_and_are_counted(w):
+    """One run checks a bounded number of subjects, oldest first. A subject held for good (history from before chain
+    text version 2) is left out before that bound, so it cannot keep newer subjects from being reached; any other
+    held subject is counted, and the run's result and event say how many were checked and how many were held."""
+    oldest, second = sorted(OLD, reverse=True)[:2]
+    due = lambda limit, scan: json.loads(w.val(f"select coalesce(jsonb_agg(to_jsonb(d)), '[]') from retention_due({limit}, {scan}) d"))
+    rows = due(50, 1000)
+    assert [x['subject_id'] for x in rows[:-1]] == [pid(n) for n in sorted(OLD, reverse=True)]
+    assert rows[-1] == {'kind': None, 'subject_id': None, 'public_id': None, 'period_ended': None, 'more': False, 'scanned': 4, 'held': 0}
+    # The lasting hold: an event about the oldest leaver was linked into the chain as text version 1.
+    ev = json.loads(w.ok(HRP, f"select core_append_event('note.hr', 'person', '{pid(oldest)}', current_date, '{{}}', null, null, 'a note');"))
+    assert w.val(f"select text_version from audit_chain where log = 'event_log' and row_id = {ev}") == '2'
+    digest = w.val(f"select encode(personal_digest, 'hex') from audit_chain where log = 'event_log' and row_id = {ev}")
+    w.sql(f"""set session_replication_role = replica;
+              update audit_chain set text_version = 1, personal_digest = null where log = 'event_log' and row_id = {ev}""")
+    try:
+        assert 'v1_history' in w.val(f"select (core_erase_scope('person', '{pid(oldest)}')).holds::text")
+        # With room to check one subject only, the next oldest is still reached: the held one used none of it.
+        rows = due(50, 1)
+        assert [x['subject_id'] for x in rows[:-1]] == [pid(second)]
+        assert rows[-1]['more'] and rows[-1]['scanned'] == 1 and rows[-1]['held'] == 0
+        r, d = job(w, 'select retention_propose_job(true);')
+        assert d['due'] == len(OLD) - 1 and d['scanned'] == len(OLD) - 1 and d['held'] == 0 and not d['more']
+    finally:
+        w.sql(f"""set session_replication_role = replica;
+                  update audit_chain set text_version = 2, personal_digest = decode('{digest}', 'hex')
+                   where log = 'event_log' and row_id = {ev}""")
+    assert verify(w.name).returncode == 0
+    # A hold that will lift (an open process about the oldest leaver): they are checked, held, counted and not proposed.
+    w.sql(f"""insert into bp_instance (bp_type, bp_version, subject_type, subject_id, input, status, effective_date)
+              values ('retention_batch', 1, 'person', '{pid(oldest)}', '{{"items": []}}', 'in_progress', current_date)""")
+    try:
+        assert 'open_process' in w.val(f"select (core_erase_scope('person', '{pid(oldest)}')).holds::text")
+        rows = due(50, 1)                                    # the one check went on the held subject: cut, and said so
+        assert rows == [{'kind': None, 'subject_id': None, 'public_id': None, 'period_ended': None, 'more': True, 'scanned': 1, 'held': 1}]
+        r, d = job(w, 'select retention_propose_job(true);')
+        assert r.returncode == 0, r.stderr
+        assert d['due'] == len(OLD) - 1 and d['scanned'] == len(OLD) and d['held'] == 1 and not d['more']
+        payload = json.loads(w.val(f"select payload from event_log where id = {d['event_id']}"))
+        assert payload['scanned'] == len(OLD) and payload['held'] == 1 and payload['due'] == len(OLD) - 1
+    finally:
+        w.sql(f"""set session_replication_role = replica;
+                  delete from bp_instance where bp_type = 'retention_batch' and subject_id = '{pid(oldest)}'""")
+    assert batches(w) == 0 and due(50, 1000)[-1] == {'kind': None, 'subject_id': None, 'public_id': None, 'period_ended': None,
+                                                      'more': False, 'scanned': 4, 'held': 0}
+
+
 def test_a_run_proposes_one_task_per_batch_and_erases_nothing(w):
     r, d = job(w, 'select retention_propose_job(false, 3);')
     assert r.returncode == 0, r.stderr

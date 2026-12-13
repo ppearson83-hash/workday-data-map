@@ -36,6 +36,9 @@ if not r.get('ok'):
 print(f"{r['account']}: {r['due']} past the retention period ({r['people']} leavers, {r['candidates']} rejected candidates), "
       f"{r['proposed']} proposed to a privacy officer{' (dry run)' if r['dry_run'] else ''}"
       f"{'; more are due and wait for the next run' if r['more'] else ''} (run logged as event {r['event_id']})")
+if r.get('held'):
+    gh('notice', f"{r['held']} of the {r['scanned']} records checked are past their period but held (an open process, an unpaid payment "
+                 f"or the like) and were not proposed")
 today = datetime.date.today()
 for k, what in (('expires_on', 'expires'), ('rotate_secret_by', 'needs its secret rotated')):
     d = r.get(k)

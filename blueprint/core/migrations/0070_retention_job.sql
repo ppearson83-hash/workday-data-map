@@ -10,6 +10,12 @@
 --   the same holds an erasure applies (a live employment, an open process, an unpaid payment, version 1 history),
 --   so the job never proposes what core_erase would refuse. A person who never had an employment (an emergency
 --   contact) is never proposed: nothing starts their period.
+--   The check costs a call per subject, so one run looks at no more than 1,000. That must not let old subjects
+--   with a hold that never lifts keep newer ones from ever being looked at: the one lasting hold (events written
+--   before chain text version 2, 0067) is left out in the query itself, so those subjects use none of the 1,000;
+--   the other holds end by themselves (a process closes, a payment is paid). The last row of the list says how
+--   many subjects were looked at and how many of them were held, and the run's event carries both, so a queue
+--   that is mostly held shows in the log instead of looking like "nothing due".
 -- * retention_propose_job(dry_run, batch) is the only way a scheduler uses it. It never erases. Service sessions
 --   only (SEC-029): the login must be the registered account's (privacy-retention). In order:
 --     - the policy must list job/propose_retention as a rule completion (rule R-RETAIN-001);
@@ -20,7 +26,7 @@
 --     - core_service_gate with that count checks the account's and the command's row ceilings;
 --     - it opens one retention_batch process with one review task for the privacy_officer role: ids, public ids
 --       and the date each period ended, never a name.
---   Every call, proposing or not, appends svc.<account>.retention_run with the counts.
+--   Every call, proposing or not, appends svc.<account>.retention_run with the counts, those two included.
 -- * A privacy officer decides the task in the inbox, as a person (an agent cannot decide; a service account cannot
 --   decide). On approval the decision hook retention_batch_decided runs core_erase_plan and core_erase for each
 --   subject as that officer, so every gate of 0067 applies again at that moment: a subject that gained a hold
@@ -40,9 +46,9 @@ insert into event_reason_code (code, source, label) values
 
 -- Who is past their period and held by nothing, oldest first. Owner's rights; not granted.
 create function retention_due(p_limit int default 50, p_scan int default 1000)
-returns table (kind text, subject_id uuid, public_id text, period_ended date, more boolean)
+returns table (kind text, subject_id uuid, public_id text, period_ended date, more boolean, scanned int, held int)
 language plpgsql stable security definer as $$
-declare c record; s record; n int := 0; scanned int := 0;
+declare c record; s record; n int := 0; looked int := 0; kept int := 0; cut boolean := false;
 begin
   for c in
     select x.kind, x.id, x.public_id, x.ended from (
@@ -64,6 +70,15 @@ begin
         and b.input <> '{"erased": true}'::jsonb
         and not exists (select 1 from erasure_register r where r.kind = 'candidate' and r.subject_id = b.id)) x
     where x.ended <= current_date
+      -- The hold that never lifts (core_erase_scope's v1_history): an event about them linked into the chain before
+      -- text version 2. Left out here so such subjects do not use up the scan below. This covers events on the
+      -- person, their employments and the hire itself; core_erase_scope stays the authority for the rest.
+      and not exists (
+        select 1 from event_log v join audit_chain a on a.log = 'event_log' and a.row_id = v.id
+        where a.text_version = 1
+          and case x.kind
+                when 'person' then v.subject_id = x.id or v.subject_id in (select e.id from employment e where e.person_id = x.id)
+                else v.bp_instance_id = x.id or v.subject_id = x.id end)
       -- Not in a batch still waiting for a decision, nor in one denied in the last 30 days.
       and not exists (
         select 1 from bp_instance q, jsonb_array_elements(q.input -> 'items') it
@@ -73,22 +88,27 @@ begin
                                                     and t.decided_at > now() - interval '30 days'))))
     order by x.ended, x.id
   loop
-    if scanned >= p_scan or n >= p_limit then
-      kind := null; subject_id := null; public_id := null; period_ended := null; more := true;
-      return next;
-      return;
+    if looked >= p_scan or n >= p_limit then
+      cut := true;
+      exit;
     end if;
-    scanned := scanned + 1;
+    looked := looked + 1;
     s := core_erase_scope(c.kind, c.id);
     if jsonb_array_length(s.holds) = 0 then
       n := n + 1;
       kind := c.kind; subject_id := c.id; public_id := c.public_id; period_ended := c.ended; more := false;
+      scanned := null; held := null;
       return next;
+    else
+      kept := kept + 1;
     end if;
   end loop;
+  -- Always a last row, with no subject: whether the list was cut, how many were looked at and how many were held.
+  kind := null; subject_id := null; public_id := null; period_ended := null; more := cut; scanned := looked; held := kept;
+  return next;
 end $$;
 comment on function retention_due(int, int) is
-  'SEC-011: people and rejected candidates past their retention period with no hold (the holds of core_erase_scope), not already in a waiting or recently denied batch, oldest first; a last row with more = true when the limit or the scan cap cut the list. Internal to retention_propose_job.';
+  'SEC-011: people and rejected candidates past their retention period with no hold (the holds of core_erase_scope), not already in a waiting or recently denied batch, oldest first. Subjects held for good by version 1 history are left out in the query. The last row has no subject: more = true when the limit or the scan cap cut the list, scanned = how many subjects were checked, held = how many of those a hold kept back. Internal to retention_propose_job.';
 
 create function retention_propose_job(p_dry_run boolean default false, p_batch int default 50) returns jsonb
 language plpgsql volatile security definer as $$
@@ -99,6 +119,8 @@ declare
   gate jsonb;
   items jsonb := '[]';
   more boolean := false;
+  scanned int := 0;
+  held int := 0;
   n int;
   people int;
   inst uuid;
@@ -132,8 +154,8 @@ begin
   -- One run at a time: two runs must not propose the same people in two batches.
   perform pg_advisory_xact_lock(hashtext('retention_propose_job'));
   for x in select * from retention_due(p_batch) loop
-    if x.more then
-      more := true;
+    if x.kind is null then                          -- the last row: the scan's own counts
+      more := x.more; scanned := x.scanned; held := x.held;
     else
       items := items || jsonb_build_object('kind', x.kind, 'id', x.subject_id, 'public_id', x.public_id, 'period_ended', x.period_ended);
     end if;
@@ -165,15 +187,16 @@ begin
   end if;
   ev := core_service_append_event('svc.' || me || '.retention_run', 'retention_batch', inst, current_date,
           jsonb_build_object('due', n, 'people', people, 'candidates', n - people, 'proposed', case when inst is null then 0 else n end,
-                             'more', more, 'dry_run', p_dry_run, 'bp_instance_id', inst));
+                             'more', more, 'scanned', scanned, 'held', held, 'dry_run', p_dry_run, 'bp_instance_id', inst));
   return jsonb_build_object('ok', true, 'account', me, 'due', n, 'people', people, 'candidates', n - people,
-                            'proposed', case when inst is null then 0 else n end, 'more', more, 'dry_run', p_dry_run,
+                            'proposed', case when inst is null then 0 else n end, 'more', more, 'scanned', scanned,
+                            'held', held, 'dry_run', p_dry_run,
                             'bp_instance_id', inst, 'task_id', task, 'event_id', ev,
                             'expires_on', (select expires_on from service_account where name = me),
                             'rotate_secret_by', (select rotate_secret_by from service_account where name = me));
 end $$;
 comment on function retention_propose_job(boolean, int) is
-  'SEC-011/SEC-029: the scheduled retention job. Proposes the people and rejected candidates past their period, at most `batch` a call, as one inbox task for a privacy officer; it never erases. Service sessions only; command job/propose_retention as a rule completion, its kill switch and ceilings; logs every call as svc.<account>.retention_run.';
+  'SEC-011/SEC-029: the scheduled retention job. Proposes the people and rejected candidates past their period, at most `batch` a call, as one inbox task for a privacy officer; it never erases. Service sessions only; command job/propose_retention as a rule completion, its kill switch and ceilings; logs every call as svc.<account>.retention_run with the counts, including how many subjects were checked and how many a hold kept back.';
 
 -- The decision hook: runs in the deciding officer's session, inside inbox_decide's transaction.
 create function retention_batch_decided(p_task uuid) returns void language plpgsql volatile security definer as $$

@@ -93,7 +93,10 @@ The job only proposes. Each call refuses anyone but the account's login, refuses
 most `batch` subjects (200 at most) that are past their period in `security/privacy/retention.csv` and held by
 nothing: a person all of whose employments ended 6 years ago or more, and a rejected hire 6 months old or more. It
 checks the row ceiling against that count and opens one inbox task listing ids, public ids and the date each period
-ended, never a name. A subject already in a waiting batch, or in one denied in the last 30 days, is left out.
+ended, never a name. A subject already in a waiting batch, or in one denied in the last 30 days, is left out. A run
+checks at most 1,000 subjects, oldest first; one held for good (history from before chain text version 2) is left
+out before that count, and the result and the run's event give `scanned` and `held`, so a queue that is mostly held
+is visible in the log.
 
 A privacy officer approves or denies the task in the inbox, as a person. On approval `core_erase` runs for each
 subject under that officer's name with every hold and gate checked again; what cannot go (a hold that appeared since,
