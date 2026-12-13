@@ -1,0 +1,98 @@
+# HR-010: the period payroll export. One object per employee, in three parts, each a part of the Xero Payroll UK
+# object of the same name (Employee, Employment, SalaryAndWage). Field names, types and codes are Xero's, from the
+# committed schema extract (engine/schemas/xero/); tests check every field here against it.
+spec_id: payroll-export-xero-uk
+supplier:
+  name: "Xero Payroll UK (period payroll export)"
+  standard: "Xero Payroll UK API, component schemas Employee, Employment and SalaryAndWage"
+  version: "21.0.0"
+  source_url: "https://github.com/XeroAPI/Xero-OpenAPI/blob/154bf85f474d233d4d65d224690774e5e2504b95/xero-payroll-uk.yaml"
+  source_notes: >
+    Xero publishes an employee API, not a period file. This file is our envelope: one "employees" array whose
+    objects hold the parts of Xero's Employee, Employment and SalaryAndWage objects that the HR record is the source
+    for. The period, the version, the control totals, the list of what changed and the next-period section are not
+    Xero concepts: they are in the locked export record and the export report beside the file (SOURCE.md). Xero
+    requires four properties the HR record does not hold (title, address, niCategories, numberOfUnitsPerWeek);
+    they are listed under format.json_schema.not_held and counted in every validation report. Bank details and the
+    National Insurance number are not in this slice.
+direction: outbound
+business_purpose: >
+  Give the payroll provider the starters, leavers and base pay of one company for one pay period, from the HR record,
+  so that nobody retypes them. A payroll administrator locks the period's export; a rerun gives the same bytes, and
+  after a correction only what changed. It is a file only: nothing here pays anyone (SEC-002).
+domain: payroll
+format:
+  type: json
+  encoding: utf-8
+  line_ending: lf
+  root: employees
+  json_schema:
+    file: xero/payroll-uk.extract.json
+    sha256: 22b51be59c12bcd60ce54bcbaf6db0b801fd02d036a4ce5c747ea3ed05fa397a
+    parts: {employee: Employee, employment: Employment, salaryAndWages: SalaryAndWage}
+    not_held:
+      - employee.title
+      - employee.address
+      - employment.niCategories
+      - salaryAndWages.numberOfUnitsPerWeek
+transport:
+  method: https_api
+  frequency: "per pay period, and again after a correction"
+  file_name_pattern: "PAYROLL_{company_code}_{period_end}_v{export_version}.json"
+mode: full_with_changes
+context:
+  # The extract is not a Workday report. The core's payroll_export_plan(company, month) hands over one period as
+  # JSON; `python3 -m ie payroll-export` turns it into the entries, launch parameters and control figures.
+  input: payroll_export_plan
+money:
+  # The file ties to the export record: the number of employee records and the total annual base pay it holds.
+  # One file per company, period and export version; the same version again is a re-issue by a named person.
+  control_source: payroll_export
+  amounts: [annual_salary]
+  period: [company_code, period_end, export_version]
+population:
+  description: "Employees of one company who were employed on any day of the pay period."
+  rules:
+    - "Employees (not contingent workers) whose company on the day is the export's company"
+    - "In headcount on the last day of the period, or left during it"
+    - "Values as they stand on the last day of the period (for a leaver, on their last day)"
+    - "A change effective after the last day of the period is not in the file; the export report lists it for the next period"
+    - "A rerun after a correction holds only the employees whose record changed"
+records:
+  - id: employee
+    name: "Employee"
+    occurs: per_worker_per_period
+    fields:
+      - {id: first_name, name: employee.firstName, seq: 1, json_path: employee.firstName, type: string, required: M,
+         description: "First name of employee (legal given name)."}
+      - {id: last_name, name: employee.lastName, seq: 2, json_path: employee.lastName, type: string, required: M,
+         description: "Last name of employee (legal family name)."}
+      - {id: date_of_birth, name: employee.dateOfBirth, seq: 3, json_path: employee.dateOfBirth, type: date, format: YYYY-MM-DD, required: M,
+         description: "Date of birth of the employee."}
+      - {id: gender, name: employee.gender, seq: 4, json_path: employee.gender, type: enum, required: M,
+         allowed: [{code: "M", meaning: Male}, {code: "F", meaning: Female}],
+         description: "The employee's gender; Xero takes M or F only.", concept: person.gender}
+      - {id: email, name: employee.email, seq: 5, json_path: employee.email, type: string, required: O,
+         description: "The email address for the employee (work email)."}
+      - {id: employee_start_date, name: employee.startDate, seq: 6, json_path: employee.startDate, type: date, format: YYYY-MM-DD, required: O,
+         description: "Employment start date of the employee."}
+      - {id: end_date, name: employee.endDate, seq: 7, json_path: employee.endDate, type: date, format: YYYY-MM-DD, required: O,
+         description: "Employment end date of the employee: the last day employed, sent for a leaver in the period."}
+      - {id: employee_number, name: employment.employeeNumber, seq: 8, json_path: employment.employeeNumber, type: string, required: M,
+         description: "The employment number of the employee (our worker number)."}
+      - {id: start_date, name: employment.startDate, seq: 9, json_path: employment.startDate, type: date, format: YYYY-MM-DD, required: M,
+         description: "Start date of the employment."}
+      - {id: payroll_calendar_id, name: employment.payrollCalendarID, seq: 10, json_path: employment.payrollCalendarID, type: string, required: M,
+         description: "Xero unique identifier for the payroll calendar of the employee (the provider's own id, a launch parameter)."}
+      - {id: annual_salary, name: salaryAndWages.annualSalary, seq: 11, json_path: salaryAndWages.annualSalary, type: decimal, required: M,
+         description: "The annual salary (base pay as a yearly amount)."}
+      - {id: effective_from, name: salaryAndWages.effectiveFrom, seq: 12, json_path: salaryAndWages.effectiveFrom, type: date, format: YYYY-MM-DD, required: M,
+         description: "The effective date of the corresponding salary and wages."}
+      - {id: payment_type, name: salaryAndWages.paymentType, seq: 13, json_path: salaryAndWages.paymentType, type: enum, required: M,
+         allowed: [{code: Salary, meaning: Salary}, {code: Hourly, meaning: Hourly}],
+         description: "The type of the payment of the corresponding salary and wages."}
+      - {id: status, name: salaryAndWages.status, seq: 14, json_path: salaryAndWages.status, type: enum, required: M, value: Active,
+         allowed: [{code: Active, meaning: Active}, {code: Pending, meaning: Pending}, {code: History, meaning: History}],
+         description: "The current status of the corresponding salary and wages. Always Active: the file holds the pay in force at the cut-off."}
+      - {id: earnings_rate_id, name: salaryAndWages.earningsRateID, seq: 15, json_path: salaryAndWages.earningsRateID, type: string, required: M,
+         description: "Xero unique identifier for an earnings rate (the provider's own id, a launch parameter)."}

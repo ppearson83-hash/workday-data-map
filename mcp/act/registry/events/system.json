@@ -1550,5 +1550,26 @@
       "item_key": "account",
       "is_account": true
     }
+  },
+  {
+    "type": "payroll.exported",
+    "version": 1,
+    "emitted_by": "core 0074 payroll_export_lock (a payroll administrator, never an agent)",
+    "subject_type": "org_unit",
+    "description": "A version of a company's payroll export for a pay period was locked (HR-010): version 1 is the full file, a later version holds only what changed after a correction. The payload has counts and hashes, never pay.",
+    "example": {
+      "export_id": 12,
+      "version": 1,
+      "kind": "full",
+      "period_start": "2031-03-01",
+      "period_end": "2031-03-31",
+      "employee_count": 135,
+      "starters": 1,
+      "leavers": 1,
+      "file_lines": 135,
+      "removed": 0,
+      "content_sha256": "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "file_sha256": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
+    }
   }
 ]

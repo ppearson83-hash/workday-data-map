@@ -1,0 +1,82 @@
+{
+  "Report_Entry": [
+    {
+      "first_name": "Aisha",
+      "last_name": "O'Neill",
+      "date_of_birth": "********10",
+      "legal_sex": "**le",
+      "email": "person0@example.com",
+      "start_date": "2010-01-01",
+      "end_date": "",
+      "employee_number": "E10021",
+      "annual_salary": "42935.12",
+      "salary_effective_from": "2026-11-01",
+      "payment_type": "Salary"
+    },
+    {
+      "first_name": "Tom",
+      "last_name": "Patel",
+      "date_of_birth": "********11",
+      "legal_sex": "****le",
+      "email": "person1@example.com",
+      "start_date": "2011-02-01",
+      "end_date": "",
+      "employee_number": "E10022",
+      "annual_salary": "29615.39",
+      "salary_effective_from": "2026-11-02",
+      "payment_type": "Hourly"
+    },
+    {
+      "first_name": "Siobhán",
+      "last_name": "Smith-Jones",
+      "date_of_birth": "********12",
+      "legal_sex": "**le",
+      "email": "person2@example.com",
+      "start_date": "2012-03-01",
+      "end_date": "2026-11-15",
+      "employee_number": "E10023",
+      "annual_salary": "68121.95",
+      "salary_effective_from": "2026-11-03",
+      "payment_type": "Salary"
+    },
+    {
+      "first_name": "Raj",
+      "last_name": "Nowak",
+      "date_of_birth": "********13",
+      "legal_sex": "*************ue",
+      "email": "person3@example.com",
+      "start_date": "2013-04-01",
+      "end_date": "",
+      "employee_number": "E10024",
+      "annual_salary": "23577.59",
+      "salary_effective_from": "2026-11-04",
+      "payment_type": "Hourly"
+    },
+    {
+      "first_name": "Emma",
+      "last_name": "MacDonald",
+      "date_of_birth": "********14",
+      "legal_sex": "**le",
+      "email": "person4@example.com",
+      "start_date": "2014-05-01",
+      "end_date": "",
+      "employee_number": "E10025",
+      "annual_salary": "59262.91",
+      "salary_effective_from": "2026-11-05",
+      "payment_type": "Salary"
+    },
+    {
+      "first_name": "Kwame",
+      "last_name": "Okafor",
+      "date_of_birth": "********15",
+      "legal_sex": "****le",
+      "email": "person5@example.com",
+      "start_date": "2015-06-01",
+      "end_date": "",
+      "employee_number": "E10026",
+      "annual_salary": "46158.05",
+      "salary_effective_from": "2026-11-06",
+      "payment_type": "Hourly"
+    }
+  ]
+}

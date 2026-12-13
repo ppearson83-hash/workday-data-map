@@ -1,6 +1,6 @@
 """Generic runtime: executes mapping.yaml against a Workday RaaS JSON extract and writes the supplier file.
 No per-supplier code: the same function runs every integration (serverless job, iPaaS step, or CLI)."""
-import json
+import json, re
 from decimal import Decimal, InvalidOperation
 from lxml import etree
 from . import transforms
@@ -110,6 +110,17 @@ def step(cur, k):
     return cur.setdefault(k, {})
 
 
+def json_number(typ, v):
+    """HR-010: a decimal or integer field is a JSON number, as a published JSON schema types it (the validator already
+    read it that way). Anything that is not a plain number stays text, so the validator reports it instead of the
+    runtime hiding it."""
+    if typ == 'integer' and re.fullmatch(r'-?\d+', v):
+        return int(v)
+    if typ == 'decimal' and re.fullmatch(r'-?\d+(\.\d+)?', v):
+        return float(v)
+    return v
+
+
 def render(spec, mapping, entries, params=None):
     params = params or {}
     fmt = spec['format']
@@ -151,7 +162,7 @@ def render(spec, mapping, entries, params=None):
                 cur, keys = obj, json_keys(path)
                 for k in keys[:-1]:
                     cur = step(cur, k)
-                cur[keys[-1]] = (v.lower() == 'true') if r['type'] == 'boolean' and v.lower() in ('true', 'false') else v
+                cur[keys[-1]] = (v.lower() == 'true') if r['type'] == 'boolean' and v.lower() in ('true', 'false') else json_number(r['type'], v)
             res.append(obj)
         return json.dumps({fmt.get('root', 'records'): res}, indent=2) + '\n'
     if t == 'xml':

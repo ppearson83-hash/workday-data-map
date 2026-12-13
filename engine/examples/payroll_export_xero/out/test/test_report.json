@@ -1,0 +1,76 @@
+{
+  "map_version": "map-5a732fa309",
+  "rows": 6,
+  "runtime_vs_xslt": "n/a (no XSLT for this format)",
+  "catalog_check": [],
+  "blueprint_coverage": {
+    "bound": 0,
+    "gap": 0,
+    "unbound": 0,
+    "workday_sourced_fields": 0
+  },
+  "validation": {
+    "format": "json",
+    "status": "fail",
+    "records": 6,
+    "issues": [
+      {
+        "row": 4,
+        "field": "employee.gender",
+        "error": "mandatory field is blank"
+      }
+    ],
+    "schema": {
+      "file": "xero/payroll-uk.extract.json",
+      "parts": {
+        "employee": "Employee",
+        "employment": "Employment",
+        "salaryAndWages": "SalaryAndWage"
+      },
+      "not_held": {
+        "employee.address": 6,
+        "employee.title": 6,
+        "employment.niCategories": 6,
+        "salaryAndWages.numberOfUnitsPerWeek": 6
+      }
+    }
+  },
+  "money": {
+    "run_record": "test/run_record.json",
+    "status": "released",
+    "reasons": []
+  },
+  "masked": {
+    "classes": [
+      "bank",
+      "gov_id"
+    ],
+    "values": 9
+  },
+  "signoff": {
+    "status": "unsigned",
+    "mapping_sha256": "09b7a3e76dd5c99849a66ee76ab3122d8494617b9eab83da1d7c92de41088094",
+    "required_roles": [
+      "hr_owner",
+      "finance_owner"
+    ],
+    "signed": [],
+    "problems": [
+      "no sign-off: signoff.yaml is missing. Run `python -m ie signoff <folder>` and have the owners sign it"
+    ],
+    "test_run": "synthetic data: exempt from sign-off"
+  },
+  "minimisation": {
+    "status": "pass",
+    "blanked_by_default": [],
+    "sent_without_reason": []
+  },
+  "decisions": [
+    {
+      "decision": "DEC-001",
+      "field": "employee.gender",
+      "handling": "exception",
+      "people_affected": 1
+    }
+  ]
+}

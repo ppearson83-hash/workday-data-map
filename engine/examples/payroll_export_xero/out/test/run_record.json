@@ -1,0 +1,34 @@
+{
+  "control_source": "payroll_export",
+  "difference": {
+    "lines": 0,
+    "totals": {
+      "annual_salary": "0.00"
+    }
+  },
+  "file": {
+    "lines": 6,
+    "totals": {
+      "annual_salary": "269671.01"
+    }
+  },
+  "mapping_sha256": "09b7a3e76dd5c99849a66ee76ab3122d8494617b9eab83da1d7c92de41088094",
+  "period": {
+    "company_code": "DEMO-SYN",
+    "export_version": "1",
+    "period_end": "2026-11-30"
+  },
+  "reasons": [],
+  "run_id": "payroll-export-xero-uk-test",
+  "source": {
+    "lines": 6,
+    "ref": "synthetic extract out/test/raas_sample.json",
+    "source": "payroll_export",
+    "totals": {
+      "annual_salary": "269671.01"
+    }
+  },
+  "spec_id": "payroll-export-xero-uk",
+  "status": "released",
+  "synthetic": true
+}

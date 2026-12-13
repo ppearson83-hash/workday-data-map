@@ -293,7 +293,64 @@ def validate_json(spec, text):
             for e in check_value(f, sv):
                 issues.append({'row': i, 'field': f['name'], 'error': e})
         issues += [{'row': i, 'field': p, 'error': 'field not in spec'} for p in extra_keys(r, shape)]
-    return report('json', len(recs), issues)
+    rep = report('json', len(recs), issues)
+    if fmt.get('json_schema'):   # the supplier's published schema, after the spec's own checks (HR-010)
+        more, not_held = json_schema_issues(fmt['json_schema'], recs)
+        seen = {(x['row'], x['field']) for x in issues}   # one line per cell: the spec check already named it
+        rep = report('json', len(recs), issues + [x for x in more if (x['row'], x['field']) not in seen])
+        rep['schema'] = {'file': fmt['json_schema']['file'], 'parts': fmt['json_schema']['parts'], 'not_held': not_held}
+    return rep
+
+
+def json_schema_doc(js):
+    """The committed schema extract format.json_schema names, under engine/schemas/, checked against the sha256 the
+    spec pins. Unlike format.xsd it is always there (its licence allows a copy), so a missing or changed file is an
+    error, never a skipped check."""
+    path = os.path.normpath(os.path.join(SCHEMAS, str(js.get('file'))))
+    if not path.startswith(SCHEMAS + os.sep) or not os.path.isfile(path):
+        raise ValueError(f"format.json_schema.file {js.get('file')!r} is not a file under engine/schemas/")
+    data = open(path, 'rb').read()
+    if hashlib.sha256(data).hexdigest() != js.get('sha256'):
+        raise ValueError(f"format.json_schema.file {js['file']!r} does not match the sha256 the spec pins")
+    doc = json.loads(data)
+    for part, comp in (js.get('parts') or {}).items():
+        if comp not in doc.get('$defs', {}):
+            raise ValueError(f'format.json_schema.parts: {part} names {comp}, which the schema file does not define')
+    return doc
+
+
+def json_schema_issues(js, recs):
+    """Each record's parts against the supplier's component schemas (format.json_schema.parts: {key: component}).
+    Returns (issues, not_held). A required property the spec lists under not_held is counted there, per property,
+    and is not an issue: the supplier needs it, the source does not hold it, and every report says so. Messages name
+    the rule that failed and never quote a value."""
+    import jsonschema
+    doc = json_schema_doc(js)
+    allow = set(js.get('not_held') or [])
+    not_held, issues = {p: 0 for p in sorted(allow)}, []
+    checker = jsonschema.FormatChecker(['date', 'uuid'])   # the two formats the sent properties use
+    for part, comp in js['parts'].items():
+        v = jsonschema.Draft202012Validator({'$ref': f'#/$defs/{comp}', '$defs': doc['$defs']}, format_checker=checker)
+        for i, r in enumerate(recs, 1):
+            if not isinstance(r, dict):
+                continue
+            if not isinstance(r.get(part), dict):
+                issues.append({'row': i, 'field': part, 'error': f'schema {comp}: the record has no {part} object'})
+                continue
+            missing = set()   # jsonschema reports each missing property on its own: count a property once per record
+            for e in sorted(v.iter_errors(r[part]), key=lambda e: (list(map(str, e.absolute_path)), e.validator)):
+                at = '.'.join([part, *map(str, e.absolute_path)])
+                if e.validator == 'required':
+                    for name in e.validator_value:
+                        if isinstance(e.instance, dict) and name not in e.instance and f'{at}.{name}' not in missing:
+                            missing.add(f'{at}.{name}')
+                            if f'{at}.{name}' in allow:
+                                not_held[f'{at}.{name}'] += 1
+                            else:
+                                issues.append({'row': i, 'field': f'{at}.{name}', 'error': f'schema {comp}: required property is missing'})
+                else:
+                    issues.append({'row': i, 'field': at, 'error': f'schema {comp}: fails {e.validator}'})
+    return issues, not_held
 
 
 # ---------------------------------------------------------------- XML
