@@ -48,7 +48,7 @@ staging run (Parquet + manifest)
 - **Workspace roles**: no Viewers and no groups at all, because workspace roles override model security and a group
   hides who is in it. Above Viewer only the deploy app and the Entra object ids in the `fabric` environment secret
   `FABRIC_ADMIN_OBJECT_IDS`. Deploy checks this before loading, after the lock and at the end, and prints counts only.
-  Readers will get item-level Read on the Workforce model only (FAB-007), never the lakehouse or its SQL endpoint.
+  Readers get item-level Read on their model only, through their role's group (FAB-007), never the lakehouse or its SQL endpoint.
 - **Model shares (N6)**: at the end of each deploy the Power BI API lists everyone with access to the Workforce model
   (`GET groups/{ws}/datasets/{id}/users`). Anyone who is not one of the checked workspace role holders (matched by
   UPN for people, app id for apps) fails the deploy, and so does any group. A failed or malformed read fails too.
@@ -90,9 +90,18 @@ staging run (Parquet + manifest)
   - *Organization-wide links* ("People in your organization") may not show as a named dataset user. Turn that link
     type off in the tenant sharing settings, or prove on the demo tenant that such a link appears in the users list
     and make `check_model_shares` refuse it.
-- **Limits** (checked on first deploy, see the design page): Power BI refuses a viewer who is in two roles where one
-  secures columns and the other only rows, so give each viewer one role per model. Role members (Entra groups) are
-  set at deploy, not here. Sign-in names must equal `person.work_email`.
+- **Role members are set by the deploy (FAB-007)**, never in the portal. The `fabric` environment secret
+  `FABRIC_ROLE_GROUPS` (a secret, because group ids and addresses identify the tenant) maps each model's roles to one
+  mail-enabled Entra security group: `{"Workforce": {"manager": {"id": "<group object id>", "email": "<group
+  address>"}}, "Finance": {...}}`. The deploy writes `member '<address>' = group` into a copy of the role's TMDL
+  (the committed files never hold members), publishes, then gives each group Read on its own model only. The share
+  and item checks accept exactly those groups with exactly Read on their own model; any other group, or a role group
+  with Build or Reshare, or on the lakehouse or a report, still fails. Unset: no members, as before.
+  - **One role per model**: Power BI refuses a viewer who gets row security from one role and column security from
+    another, so the deploy fails if one group is mapped to two roles of the same model. The same group may hold
+    roles in different models. Keep a person in one group per model too (Entra does not tell us who is in a group).
+  - Groups must be mail-enabled: Power BI takes a TMDL group member by its address.
+- **Limits** (checked on first deploy, see the design page): Sign-in names must equal `person.work_email`.
 
 ## Finance model (FAB-004)
 

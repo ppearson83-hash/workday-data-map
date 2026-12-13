@@ -330,7 +330,7 @@ def test_deploy_order_locks_before_loading(tmp_path, monkeypatch):
                  'check_model_shares', 'check_item_access', 'redact_logging'):
         monkeypatch.setattr(deploy, name, rec(name))
     monkeypatch.setattr(deploy, 'check_workspace_roles', rec('roles', {F_SP}))
-    monkeypatch.setattr(deploy, 'publish', lambda cred, ws, kinds: calls.append('publish:' + '+'.join(kinds)))
+    monkeypatch.setattr(deploy, 'publish', lambda cred, ws, kinds, repo=None: calls.append('publish:' + '+'.join(kinds)))
     monkeypatch.setattr(deploy, 'item_id', lambda *a: F_LH)
     monkeypatch.setattr(deploy, 'token_oid', lambda cred: F_SP)
     monkeypatch.setattr(deploy, 'Api', lambda cred: None)
@@ -522,3 +522,65 @@ def test_item_access_names_the_item_type():
                    ('GET', f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users'): (200, {'accessDetails': []})})
     deploy.check_item_access(api, F_WS, {F_ADMIN, F_SP}, F_READER)
     assert ('GET', f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users?type=SemanticModel') in api.calls
+
+
+# ---------- FAB-007: role members set by the deploy ----------
+F_GROUP = '77777777-7777-7777-7777-777777777777'
+
+
+def test_role_groups_unset_means_no_members(tmp_path):
+    assert deploy.parse_role_groups(None) == {} and deploy.parse_role_groups('  ') == {}
+    assert deploy.stage_workspace({}, tmp_path / 'ws') == ROOT / 'fabric/workspace'
+
+
+@pytest.mark.parametrize('mapping, needle', [
+    ({'Workforce': {'manager': {'id': F_GROUP, 'email': 'g1@example.test'},
+                    'hr_partner': {'id': F_GROUP, 'email': 'g2@example.test'}}}, 'two roles of Workforce'),
+    ({'Workforce': {'manager': {'id': F_OTHER, 'email': 'g1@example.test'},
+                    'hr_partner': {'id': F_GROUP, 'email': 'G1@example.test'}}}, 'two roles of Workforce'),
+    ({'Nope': {'manager': {'id': F_GROUP, 'email': 'g@example.test'}}}, 'does not write'),
+    ({'Workforce': {'nope': {'id': F_GROUP, 'email': 'g@example.test'}}}, 'has no role'),
+    ({'Workforce': {'manager': {'id': 'x', 'email': 'g@example.test'}}}, 'object id'),
+    ({'Workforce': {'manager': {'id': F_GROUP, 'email': "o'brien"}}}, 'object id'),
+    ({'Workforce': {'manager': F_GROUP}}, 'object id'),
+])
+def test_role_groups_refuse_bad_mappings(mapping, needle):
+    with pytest.raises(SystemExit) as e:
+        deploy.parse_role_groups(json.dumps(mapping))
+    assert needle in str(e.value) and F_GROUP not in str(e.value) and '@example' not in str(e.value)
+
+
+def test_same_group_may_serve_different_models(tmp_path):
+    g = {'id': F_GROUP, 'email': 'fin@example.test'}
+    groups = deploy.parse_role_groups(json.dumps({'Workforce': {'manager': g}, 'Finance': {'invoice_approver': g}}))
+    ws = deploy.stage_workspace(groups, tmp_path / 'ws')
+    role = (ws / 'Workforce.SemanticModel/definition/roles/manager.tmdl').read_text()
+    assert "\tmember 'fin@example.test' = group\n" in role
+    assert role.index('member ') > role.rindex('tablePermission')   # members come after permissions in TMDL
+    # the committed workspace is untouched
+    assert 'member ' not in (ROOT / 'fabric/workspace/Workforce.SemanticModel/definition/roles/manager.tmdl').read_text()
+
+
+def test_model_shares_accept_only_the_models_own_group_with_read():
+    def check(users, groups):
+        api = FakeApi({('GET', MODEL_USERS): (200, {'value': users})})
+        deploy.check_model_shares(api, F_WS, F_LH, {F_SP}, groups)
+    check([{'identifier': F_GROUP, 'principalType': 'Group', 'datasetUserAccessRight': 'Read'}], {F_GROUP})
+    for right in ('ReadReshare', 'ReadExplore', 'ReadWriteReshareExplore'):
+        with pytest.raises(SystemExit, match='group'):
+            check([{'identifier': F_GROUP, 'principalType': 'Group', 'datasetUserAccessRight': right}], {F_GROUP})
+    with pytest.raises(SystemExit, match='group'):
+        check([{'identifier': F_OTHER, 'principalType': 'Group', 'datasetUserAccessRight': 'Read'}], {F_GROUP})
+
+
+def test_item_access_accepts_a_role_group_only_on_its_model():
+    def run(item_type, perms, extra=()):
+        api = FakeApi({('GET', ITEMS): (200, {'value': [{'id': F_LH, 'type': item_type}]}),
+                       ('GET', f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users'):
+                           (200, {'accessDetails': [grant(F_GROUP, perms, 'Group', extra)]})})
+        deploy.check_item_access(api, F_WS, {F_ADMIN, F_SP}, F_READER, {F_LH: {F_GROUP}})
+    run('SemanticModel', ['Read'])
+    for args in (('SemanticModel', ['Read', 'Reshare']), ('SemanticModel', ['Read'], ['Build']),
+                 ('Lakehouse', ['Read']), ('Report', ['Read'])):
+        with pytest.raises(SystemExit, match='a group'):
+            run(*args)
