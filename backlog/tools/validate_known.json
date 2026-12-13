@@ -12,46 +12,6 @@
   {
    "finding": "duplicate item id HR-029 (hr and hr)",
    "reason": "Two HR rows share HR-029 (org-unit scope, done; teams and positions scope, in progress); the HR area renumbers the second."
-  },
-  {
-   "finding": "skipped item id AI-006",
-   "reason": "Number never used in an area file (assigned outside the area files before AI-023)."
-  },
-  {
-   "finding": "skipped item id AI-016",
-   "reason": "Number never used in an area file (assigned outside the area files before AI-023)."
-  },
-  {
-   "finding": "skipped item id AI-021",
-   "reason": "Number never used in an area file (assigned outside the area files before AI-023)."
-  },
-  {
-   "finding": "skipped item id MAP-020",
-   "reason": "Number never used in an area file (assigned outside the area files before AI-023)."
-  },
-  {
-   "finding": "skipped item id CI-001",
-   "reason": "CI-001 to CI-005 were built from the platform thread and named in .github/CI_GATE.md without backlog rows."
-  },
-  {
-   "finding": "skipped item id CI-002",
-   "reason": "See CI-001."
-  },
-  {
-   "finding": "skipped item id CI-003",
-   "reason": "See CI-001."
-  },
-  {
-   "finding": "skipped item id CI-004",
-   "reason": "See CI-001."
-  },
-  {
-   "finding": "skipped item id CI-005",
-   "reason": "See CI-001."
-  },
-  {
-   "finding": "skipped wish id CEO-22",
-   "reason": "The CEO wishlist has no CEO-22 (number skipped when the wish was written)."
   }
  ]
 }

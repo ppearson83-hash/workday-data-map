@@ -61,7 +61,7 @@ for k in ORDER:
               f"{i['priority']} · value {i['value']} · effort {i['effort']} · {i['type']} · status {status_text(i)}", "",
               f"**Problem.** {i['problem']}", "", f"**Outcome.** {i['outcome']}", "", "**Acceptance criteria**", ""]
         L += [f"- [ ] {c}" for c in (i["acceptance_criteria"] if isinstance(i["acceptance_criteria"], list) else [i["acceptance_criteria"]])]
-        if i.get("exceptions"):
+        if i.get("status") == "done" and i.get("exceptions"):
             L += ["", "**Done with exceptions.** Not met when closed:", ""]
             L += [f"- \"{x['criterion']}\" (follow-up {x['follow_up']})" for x in i["exceptions"]]
         L += ["", f"Personas: {', '.join(i.get('personas', []))}. From wishes: {', '.join(i.get('source_wishes', []))}. "
@@ -165,4 +165,4 @@ for persona in sorted(ledger):
     lm.append("")
 json.dump({"generated": out["generated"], "wishes": len(wishes), "personas": ledger},
           open(os.path.join(ROOT, "backlog/ledger.json"), "w"), indent=1, ensure_ascii=False)
-open(os.path.join(ROOT, "backlog/LEDGER.md"), "w").write("\n".join(lm))
+open(os.path.join(ROOT, "backlog/LEDGER.md"), "w").write("\n".join(lm).rstrip("\n") + "\n")

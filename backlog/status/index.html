@@ -1358,7 +1358,7 @@ function row(i, isStream) {
   const t = mk('span', 't'); if (i.id) t.append(mk('span', 'id', i.id)); t.append(document.createTextNode(i.title)); s.append(t);
   const m = mk('span', 'meta');
   // AI-023: an item closed with an unmet acceptance criterion says so
-  if (i.status !== 'proposed') m.append(mk('span', 'pill ' + i.status, (i.exceptions || []).length ? 'Done with exceptions' : (LABEL[i.status] || i.status)));
+  if (i.status !== 'proposed') m.append(mk('span', 'pill ' + i.status, i.status === 'done' && (i.exceptions || []).length ? 'Done with exceptions' : (LABEL[i.status] || i.status)));
   if (i.recommended && i.status === 'proposed') m.append(mk('span', 'pill picked', 'Suggested first'));
   if (i.priority) m.append(mk('span', 'pill ' + i.priority, i.priority));
   if (i.effort) m.append(mk('span', 'pill', 'value ' + i.value + ' · effort ' + i.effort));
@@ -1370,7 +1370,7 @@ function row(i, isStream) {
     const o = mk('p'); o.append(mk('span', 'k', 'Outcome: '), document.createTextNode(i.outcome)); b.append(o);
     b.append(mk('p', 'k', 'Done when'));
     const u = mk('ul'); (i.acceptance_criteria || []).forEach(c => u.append(mk('li', null, c))); b.append(u);
-    if ((i.exceptions || []).length) {
+    if (i.status === 'done' && (i.exceptions || []).length) {
       b.append(mk('p', 'k', 'Not met when closed'));
       const x = mk('ul'); i.exceptions.forEach(e => x.append(mk('li', null, `"${e.criterion}" (follow-up ${e.follow_up})`))); b.append(x);
     }

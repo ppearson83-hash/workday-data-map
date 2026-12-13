@@ -66,6 +66,8 @@ python3 backlog/build_backlog.py       # also writes backlog/LEDGER.md: what hap
 #    Then regenerate and republish the shareable build log page.
 ```
 
+Findings already on main when the validator arrived sit in `backlog/tools/validate_known.json`. The list only shrinks: the lane that fixes one (HR for HR-029, Security for SEC-049) removes its entry and lowers `KNOWN_CAP` in `backlog/tools/test_validate.py` in the same PR. Skipped ids only warn, since threads reserve ids and PRs merge out of order.
+
 ## Modules
 
 Decided by the owner on 2026-12-01: delivery is split into modules so about eight build threads can run at once without clashing.

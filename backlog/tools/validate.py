@@ -6,15 +6,20 @@
 
 Errors (exit 1):
   - a file that does not parse, or an item or wish missing a required field or carrying a bad value
-  - an id used twice, or a gap in an id sequence (AI-001, AI-002, ... with AI-003 missing)
+  - an id used twice
   - a depends_on, reacts_to or exception follow-up naming a backlog item or wish that does not exist
   - more than 3 open P0 items in one area
-  - a recorded exception (an unmet acceptance criterion on a closed item) with no follow-up item
+  - a recorded exception (an unmet acceptance criterion on a closed item) with no follow-up item, or on an item
+    that is not done
   - a wish that no item takes and that has no reason in backlog/ledger_reasons.json
-Warnings: near-duplicate titles (a wish or item whose title matches another item's), with the item id.
+Warnings: near-duplicate titles (a wish or item whose title matches another item's), with the item id; a gap in
+an id sequence (AI-003 missing between AI-002 and AI-004). Gaps only warn: threads reserve ids before their row
+lands, and PRs merge out of order.
 
 Findings that were already in the files when this check arrived are listed, each with its reason, in
-backlog/tools/validate_known.json; they are reported but do not fail. A new one does. Remove an entry once fixed.
+backlog/tools/validate_known.json; they are reported but do not fail. A new one does. The list only shrinks: a
+test caps its length (test_known_list_only_shrinks), and an entry that no longer matches fails as stale. The lane
+that fixes a listed finding (HR for HR-029, Security for SEC-049) removes its entry and lowers the cap in that PR.
 """
 import difflib
 import glob
@@ -94,7 +99,10 @@ def check(root=ROOT):
         if not isinstance(a, dict) or not isinstance(a.get("items"), list) or a.get("area") != key:
             errors.append(f"backlog/areas/{key}.json: needs \"area\": \"{key}\" and an \"items\" list"); continue
         for it in a["items"]:
-            items.append((key, it))
+            if isinstance(it, dict):
+                items.append((key, it))
+            else:
+                errors.append(f"backlog/areas/{key}.json: an item is not an object")
 
     # schema
     for key, it in items:
@@ -122,7 +130,7 @@ def check(root=ROOT):
                 errors.append(f"{w['_file']}/{w.get('id', '?')}: {f} missing or the wrong type")
         if isinstance(w.get("id"), str) and not WISH_ID.match(w["id"]):
             errors.append(f"{w['_file']}/{w.get('id')}: id is not PERSONA-NN")
-    wishes = [w for w in wishes if isinstance(w, dict)]
+    wishes = [w for w in wishes if isinstance(w, dict) and isinstance(w.get("id"), str)]
 
     # ids: duplicates and gaps
     seen = {}
@@ -137,8 +145,8 @@ def check(root=ROOT):
             errors.append(f"duplicate wish id {w['id']} ({wseen[w['id']]} and {w['_file']})")
         wseen.setdefault(w.get("id"), w["_file"])
     item_ids, wish_ids = set(seen), set(wseen)
-    errors += [f"skipped item id {g}" for g in gaps(item_ids, ITEM_ID)]
-    errors += [f"skipped wish id {g}" for g in gaps(wish_ids, WISH_ID)]
+    warnings += [f"skipped item id {g}" for g in gaps({i for i in item_ids if isinstance(i, str)}, ITEM_ID)]
+    warnings += [f"skipped wish id {g}" for g in gaps(wish_ids, WISH_ID)]
 
     # references
     by_id = {it["id"]: it for _, it in items if isinstance(it.get("id"), str)}
@@ -151,7 +159,12 @@ def check(root=ROOT):
                 continue   # tenant health items (TH-) are sourced from health check ids, not persona wishes
             if s not in wish_ids:
                 errors.append(f"{it.get('id')}: source_wishes names {s}, which is not a wish")
-        for x in it.get("exceptions") or []:
+        exc = it.get("exceptions") or []
+        if not isinstance(exc, list):
+            errors.append(f"{it.get('id')}: exceptions is a list of {{criterion, follow_up}}"); exc = []
+        if exc and it.get("status") != "done":
+            errors.append(f"{it.get('id')}: records exceptions but is not done (exceptions are unmet criteria on a closed item)")
+        for x in exc:
             fu = x.get("follow_up") if isinstance(x, dict) else None
             if not isinstance(x, dict) or not str(x.get("criterion", "")).strip():
                 errors.append(f"{it.get('id')}: an exception needs the unmet criterion quoted in \"criterion\"")
@@ -166,7 +179,9 @@ def check(root=ROOT):
 
     # open P0 per area
     for key, a in areas.items():
-        n = sum(1 for it in a.get("items", []) if it.get("priority") == "P0" and it.get("status") not in ("done", "parked"))
+        if not isinstance(a, dict) or not isinstance(a.get("items"), list):
+            continue
+        n = sum(1 for it in a["items"] if isinstance(it, dict) and it.get("priority") == "P0" and it.get("status") not in ("done", "parked"))
         if n > MAX_OPEN_P0:
             errors.append(f"area {key} has {n} open P0 items (at most {MAX_OPEN_P0})")
 

@@ -46,7 +46,7 @@ def test_broken_schema_fails(copy):
     assert any("missing priority" in e for e in v.check(str(copy))["errors"])
 
 
-def test_duplicate_reused_and_skipped_ids_fail(copy):
+def test_duplicate_ids_fail_and_skipped_ids_warn(copy):
     def dup(items):
         items.append(dict(items[0]))
     edit(copy, "fabric", dup)
@@ -57,8 +57,9 @@ def test_duplicate_reused_and_skipped_ids_fail(copy):
         items.append(dict(items[0], id=f"FAB-{top + 2:03d}", title="a new row"))
     edit(copy, "fabric", lambda items: items.pop())   # undo the duplicate
     edit(copy, "fabric", skip)
-    errs = v.check(str(copy))["errors"]
-    assert any(e.startswith("skipped item id FAB-") for e in errs), errs
+    r = v.check(str(copy))
+    assert not any(e.startswith("skipped") for e in r["errors"]), r["errors"]
+    assert any(w.startswith("skipped item id FAB-") for w in r["warnings"]), r["warnings"]
 
 
 def test_dangling_depends_on_and_reacts_to_fail(copy):
@@ -155,3 +156,30 @@ def test_editing_an_area_file_shows_as_drift(tmp_path):
     b = {i["id"]: i["status"] for i in json.loads((tmp_path / "backlog.json").read_text())["items"]}
     s = {i["id"]: i["status"] for i in json.loads((tmp_path / "backlog/status/status.json").read_text())["items"]}
     assert b[target["id"]] == s[target["id"]] == "parked"
+
+
+KNOWN_CAP = 3   # lower this when you remove an entry from validate_known.json; never raise it
+
+
+def test_known_list_only_shrinks():
+    known = json.loads((ROOT / "backlog/tools/validate_known.json").read_text())["known"]
+    assert len(known) <= KNOWN_CAP, "validate_known.json grew: fix the new finding instead of listing it"
+    assert all(k.get("reason") for k in known)
+
+
+def test_exception_on_an_open_item_fails(copy):
+    def exc(items):
+        it = next(i for i in items if i["status"] != "done")
+        it["exceptions"] = [{"criterion": "x", "follow_up": items[0]["id"]}]
+    edit(copy, "fabric", exc)
+    assert any("records exceptions but is not done" in e for e in v.check(str(copy))["errors"])
+
+
+def test_malformed_input_is_reported_not_raised(copy):
+    edit(copy, "fabric", lambda items: items.append("not an object"))
+    p = copy / "backlog/wishlists/caio.iter3.json"
+    w = json.loads(p.read_text()); w.append({"title": "no id"}); w.append(7); p.write_text(json.dumps(w))
+    errs = v.check(str(copy))["errors"]
+    assert any("an item is not an object" in e for e in errs)
+    assert any("a wish is not an object" in e for e in errs)
+    assert any("id missing" in e for e in errs)
