@@ -99,6 +99,17 @@ replay as the demo capture, so there is no second rule engine. `import` does the
   `tests/test_health_extract.py` scores it and checks that every catalogue id has a status, exactly the planted
   findings fail, an unreadable value is an error, a missing read is skipped, and `query_hash` is the same over two runs.
 
+## Payroll pack (`payroll_pack.py`, TH-009)
+
+Off by default: `health/payroll_pack.json` has `enabled: false` until its gates (SEC-010 wall, ASM-003, ASM-019) pass,
+and `run` raises `PackDisabled` until then. `payroll_pack.py reduce <raw dir> <store> --run-id R` reads one JSON file per
+payroll source (`INPUTS`), keeps only the listed columns, keys workers, payees and bank accounts with the tenant's
+evidence salt, and turns pay into signs (net pay), ratios (hourly rate to minimum wage) and percent changes (pay group
+totals) before anything is written; `stored_ok()` refuses any amount, account number, IBAN or raw worker field.
+`payroll_pack.py run <store> --run-id R [--audits <export dir>]` scores HC-D-025 to HC-D-029, HC-D-032 (shared
+accounts, `shared_accounts.evaluate_keyed`), HC-D-034 to HC-D-036 from that reduced file, and HC-D-037 through the
+NativeAudit rule type. Person-level findings are restricted cases; results hold counts.
+
 ## Area agents (`areas.py`, TH-033)
 
 `backlog/health/areas.json` splits the catalogue into twelve areas (security and access, business process
