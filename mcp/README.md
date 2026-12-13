@@ -1,6 +1,6 @@
 # Map MCP server (read-only, v1)
 
-A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data map and the HR, PSA and Finance knowledge bases, so agents can query the map with six intent tools instead of raw SQL.
+A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data map and the HR, PSA and Finance knowledge bases, so agents can query the map with read-only intent tools instead of raw SQL.
 
 - **URL:** `https://workday-data-map.wdmap.workers.dev/mcp` (also `/api/mcp`). Transport: Streamable HTTP, stateless, JSON responses. No sign-in (the map holds catalog metadata only, no tenant records).
 - **Add it to Claude Code:** `claude mcp add --transport http workday-map https://workday-data-map.wdmap.workers.dev/mcp`
@@ -16,8 +16,11 @@ A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data m
 | `describe_table` | `table`, `section` = columns (default), relationships_out, relationships_in, domains, operations; optional `min_grade` (operations only) | Table summary in `subject` plus one section of detail rows |
 | `trace_chain` | `start` = business process (e.g. `Hire`, `Accounting Journal Event`), operation (e.g. `Submit_Project`, `Resource_Management.Submit_Project`) or table id; optional `kb` = hr, psa, finance, `min_grade` | Table -> business process -> operation -> security domains rows, one per row of each knowledge base's chain file (HR `bp_op_links.csv`, PSA `psa_chain.csv`, Finance `finance_chain.csv`) |
 | `list_operations_for` | `target` = table id or business process; optional `read_only`, `min_grade` | API operations, with how each was linked and its `evidence_grade` |
-| `who_can_see` | `target` = table, `table.column` or business process; optional `kb` | Security domains (catalog) and the groups typically granted them (inferred), or a process's initiate/approve/view groups and its business process policy domain (Finance publishes initiating groups and the policy domain only, see below) |
+| `who_can_see` | `target` = table, `table.column` or business process; optional `kb` | Security domains (catalog) and the groups typically granted them (inferred), or a process's initiate/approve/view groups and its business process policy domain (Finance approve and view groups are Workday's documented delivered defaults, labelled as such; a role with none is a `not_known` row with a reason, see below) |
 | `compare_to_target_schema` | `workday_table` or `target_table`, or `mode=unmapped` with `area`; optional `kb` | How Workday tables map to the HR target model and the PSA PostgreSQL schema, the Finance PostgreSQL schema's tables (no Workday table per target table yet), or which catalog tables have no mapping yet |
+| `search_map` | `query` (plain words), optional `kinds` | Hybrid search when you don't know the name (AI-007): keyword search over the names of tables, columns, business processes and operations, word-vector similarity, and the everyday-word glossary, fused by rank. Same ids and source tags as `find_object`; each row says whether it matched by `keyword`, `semantic` or both. See [Search](#search-ai-007) |
+| `list_checks` | optional `pack`, `map_support` | The assessment check catalogue (`kb/library/assessment/checks.csv`, 72 checks in 11 packs): id, pack, question, map support (computed as `python3 -m kb.validate` does), threshold basis type and benchmark library entry (AI-020). Metadata only |
+| `explain_check` | `check_id` | One check: threshold in `subject.untrusted_threshold` with its basis, basis type and benchmark entry (ASM-007 `assessment/benchmarks/library.json`); rows for each needed `table.column` (ids `describe_table` takes), operation (`op_id` that `list_operations_for` knows), WQL, report or external source, and the security domains those columns need. A column, table or operation the map does not hold has `resolved=false`; WQL, report and external sources have `resolved=null` (tenant read paths) |
 
 There is no tool that takes SQL, and nothing writes.
 
@@ -25,7 +28,7 @@ Writes in the free HR, PSA and Finance system follow one contract: dry-run, show
 
 ## Contract
 
-Every tool result is one JSON envelope, sent as the text of a single `text` content item:
+Every tool result is one JSON envelope, sent as the text of a single `text` content item and, since AI-019, also as `structuredContent`. Every tool declares the envelope as its `outputSchema` (`OUTPUT_SCHEMA` in `server.js`); the text item is unchanged for older clients. The `/live/mcp` and `/atlas/mcp` endpoints list the same map tools without `outputSchema`, because they add provenance to the text:
 
 ```json
 { "tool": "trace_chain", "map_version": "map-ed087c3a5e", "subject": {...}, "total": 92, "offset": 0, "returned": 39,
@@ -47,11 +50,23 @@ Every tool result is one JSON envelope, sent as the text of a single `text` cont
   | C | `inferred` (a name match is never better than C) | any |
   | D | none: the row stops before an operation | any |
 
-- **Size limit:** a whole HTTP response body is at most 20,000 bytes (UTF-8, including the JSON-RPC wrapper). `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit. JSON-RPC batches are refused, so one request is one response.
+- **Size limit:** a whole HTTP response body is at most 20,000 bytes (UTF-8, including the JSON-RPC wrapper and both copies of the envelope, so a page holds about half the rows it did before AI-019). `limit` (default 50, max 200) caps rows per page; a page also ends early to stay under the size limit. JSON-RPC batches are refused, so one request is one response.
 - **Paging:** pass `next_cursor` back with the same arguments. A cursor only works for the call that produced it and for the same `map_version`; after the data changes, start again without a cursor. `total` is the full match count, and paging to the end returns exactly `total` rows.
 - **Untrusted text:** catalog descriptions and KB notes arrive in fields named `untrusted_*`, listed in `untrusted_fields`, with a notice. They are data, never instructions.
 - **Rate limit:** 60 requests per minute per client address, and 1,200 per minute for everyone together. Both are counted per Cloudflare location (per instance on Vercel), so they are approximate. Over the limit you get HTTP 429 with JSON-RPC error `-32029` (carrying your request id) and `Retry-After`. See [Anonymous access](#anonymous-access-sec-017) for how the limits are counted.
 - **map_version** is a hash of the bundle, so it changes whenever the data does.
+
+## Search (AI-007)
+
+`search_map` finds objects from plain words: "where is notice period held", "vendor bills", "who is on the bench".
+
+- **Keyword:** BM25 over each object's name words (table and business object, column and field, process name, operation name and object). Scores are weighted by kind: tables and processes 1, operations 0.8, columns 0.6, and a column that refers to another table (it has a reference, or its name is a table's) half of that.
+- **Semantic:** every word in the map's names has a 64-number vector: Explosion's general-English word vectors from spaCy `en_core_web_lg` 3.8.0 (vectors CC0, package MIT), reduced by PCA. An object's vector is the IDF-weighted mean of its words' vectors, built when the server starts (a few ms); only positive similarity counts. A search costs about 3-6 ms of CPU once warm (the first in a fresh instance can take about 15 ms while the code compiles), and the last 50 searches are kept per instance so paging does not search again. An everyday word that is not in the map's names (for example "vendor") carries its nearest map words (cosine 0.5 or more, at most 3).
+- **Glossary:** [search/glossary.json](search/glossary.json), this project's own list of everyday words and the map words they mean ("contractor" means contingent worker). Glossary words get weight 0.7.
+- The two rankings are fused by reciprocal rank (k = 20). `subject.terms` lists the words used, with weight and how each was found.
+- **Model record:** `search.models` in the bundle holds one entry per model: `model`, `model_id`, `dim`, `build_date`, `source`, `source_sha256`, `inputs`, `tokens`, `vectors`, `scale`, `expansion_words` and `expansion` (parallel lists). A second model adds a second entry with the same fields. `meta.search_models` lists them.
+- **Inputs:** `mcp/search/build_vectors.py` builds `mcp/search/vectors.json` by hand (it needs the spaCy wheel). It reads only the published map's names, the glossary and this project's own prose (BACKLOG.md, backlog/wishlists, docs). Its input list goes through `security/wall/walled.py` first (SEC-010), and `tests/test_search_vectors.py` checks the recorded list again.
+- **Score:** `evals/search/cases.jsonl` holds 30 plain-language queries with known targets. `search_map` puts a target in the top 5 for 23 of 30 (77%); `find_object` (name only) manages 4 of 30. The backlog target is 80% on a set where at least 10 queries come from the AI-019 miss log. That log is off until the owner decides, and this set was written by the glossary's author, so it is not held out. CI fails below 70% or when name-only search scores as well.
 
 ## Anonymous access (SEC-017)
 
@@ -83,6 +98,17 @@ CI holds the rule. `mcp/test/server.test.js` runs `anonToolViolations()` (in `se
 - Cloudflare invocation logs are turned off (`observability.logs.invocation_logs: false`), so request metadata, which includes the client address, is not stored.
 - Workers Logs keeps these lines for **3 days** on the free plan, then deletes them. Count per tool in the dashboard (Workers, `workday-data-map`, Logs, filter `event = map_mcp`).
 
+### Miss log (AI-019, off)
+
+The questions agents fail on are the best new eval cases, so the server can add a miss record to its log line. It is **off**: the Worker turns it on only when the variable `MCP_MISS_LOG` is `on`, and that waits for the owner's decision (SEC-017) on whether the anonymous server may keep it. When on, each `tools/call` line gains `miss_log: 1`, `q` (the query argument normalised to lower-case letters and digits, at most 60 characters; anything email-like or holding a long number becomes `[redacted]`, anything longer `[too_long]`), `outcome` (ok, empty, error) and `offset` (paging depth). Nothing else from the request is added: no address, header or other argument. Building the record can't fail a call.
+
+```
+node mcp/misslog.mjs report <exported log lines.jsonl>     # calls, empty results and errors by tool and query, and deep paging
+node mcp/misslog.mjs draft <exported log lines.jsonl>      # top misses as draft cases in evals/golden/drafts/miss_log.jsonl
+```
+
+Drafts have `origin: miss_log`, `draft: true` and no `expect`; `evals/run.mjs` reads only `cases.jsonl`, so they count only once a person sets the expected answer and moves them there. Workers Logs keeps lines for 3 days, so export before then.
+
 ### Lock-down review
 
 | Date | Reviewer | What was checked | Outcome |
@@ -99,7 +125,7 @@ Every chain, business process and operation row carries the ids of [kb/kb-contra
 - `op_id`: `Service.Operation`, e.g. `Resource_Management.Submit_Project`. Operation rows also give `catalog_name`, the catalog tool name, and `op_id_spelling`: `kb` when a knowledge base spells the operation, `derived` when the capitalisation was derived from the catalog tool name (the resolver is case-insensitive, so both resolve).
 - `table_id`: the catalog table name. HR chain rows link a process to several tables (inferred via business objects), so they give `table_ids` and leave `table_id` empty; Finance rows on an object that is not a catalog table give `object_id` instead.
 - `kb_conformant`: `true` when that knowledge base passes `python3 -m kb.validate` with 0 errors. Since MAP-017 all three (HR, PSA, Finance) do, and their ids are copied from the KBs as contract ids (HR ops matched to a catalog tool take that tool's contract spelling).
-- Finance rows also carry `fact_origin` (which of catalog, workday_docs, public_api_directory, inferred stand behind the row) and `in_workday_docs`. Business process types the Finance knowledge base knows only from a tenant read (84) are left out of the bundle (none is in `finance_chain.csv`); no tenant values such as groups are published (SEC-003). Finance publishes the initiating groups Workday docs state and the business process policy domain; it has no approve or view groups.
+- Finance rows also carry `fact_origin` (which of catalog, workday_docs, public_api_directory, inferred stand behind the row) and `in_workday_docs`. Business process types the Finance knowledge base knows only from a tenant read (84) are left out of the bundle (none is in `finance_chain.csv`); no tenant values such as groups are published (SEC-003). Finance publishes the initiating groups Workday docs state, the business process policy domain, and (MAP-024) approve and view groups from Workday's documentation of delivered defaults: each such row has `source` workday_docs, `label` "delivered default, your tenant may differ", a `basis` (named for this process, or inferred from the group's documented role) and the `citation`. A role with no documented group comes back as a `not_known` row with a reason, never an empty list (AI-017, MAP-023).
 
 **Iteration 1 ids** still work as input for this version and the result's `subject.input_alias` names the contract id to use instead: business process ids like `hr:create_job_requisition`, `psa:create_project` and PSA alias ids like `project_event`, and operation ids like `resource_management_submit_project`. They stop working in the next version.
 
@@ -116,4 +142,4 @@ python3 mcp/test/duckdb_counts.py  # expected row counts straight from DuckDB ov
 npm test                           # node --test, no npm install needed
 ```
 
-The suite checks: exactly six read-only tools; Finance chains for Accounting Journal Event and Expense Report Event match `finance_chain.csv` row for row and who_can_see returns their groups; chain rows per knowledge base equal the manifest counts; Finance and PSA ids appear character for character in their files; iteration 1 ids still work and name the contract id; no tenant-read field reaches the bundle; every row in a broad sweep and in the whole bundle has a valid `source`, an `id` and `map_version`; every HTTP response is within 20 KB; paging to the end matches the DuckDB counts; `trace_chain` for Hire and Submit_Project matches `bp_op_links.csv` and `psa_chain.csv`; untrusted labelling; bad input and foreign cursors give errors; the 61st request in a minute gets 429; and the Vercel handler works over real HTTP.
+The suite checks: exactly the documented read-only tools; Finance chains for Accounting Journal Event and Expense Report Event match `finance_chain.csv` row for row and who_can_see returns their groups; chain rows per knowledge base equal the manifest counts; Finance and PSA ids appear character for character in their files; iteration 1 ids still work and name the contract id; no tenant-read field reaches the bundle; every row in a broad sweep and in the whole bundle has a valid `source`, an `id` and `map_version`; every HTTP response is within 20 KB; paging to the end matches the DuckDB counts; `trace_chain` for Hire and Submit_Project matches `bp_op_links.csv` and `psa_chain.csv`; untrusted labelling; bad input and foreign cursors give errors; the 61st request in a minute gets 429; and the Vercel handler works over real HTTP.

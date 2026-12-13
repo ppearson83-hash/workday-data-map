@@ -877,7 +877,8 @@ async function rpc(msg, ctx) {
   switch (msg.method) {
     case 'initialize': return r({ protocolVersion: PROTOCOLS.includes(p.protocolVersion) ? p.protocolVersion : PROTOCOLS[0], capabilities: { tools: { listChanged: false } }, serverInfo: { ...SERVER_INFO, map_version: loadMap().version }, instructions: INSTRUCTIONS });
     case 'ping': return isNote ? null : r({});
-    case 'tools/list': return r({ tools: [...ATLAS_TOOLS, ...MAP_TOOLS, ...LIVE_TOOLS.filter(t => hasWrite(ctx) || !WRITE_NAMES.has(t.name))] });
+    // The map tools' outputSchema is left off here: this endpoint returns them as text with provenance added (AI-019 is /mcp).
+    case 'tools/list': return r({ tools: [...ATLAS_TOOLS, ...MAP_TOOLS.map(({ outputSchema, ...t }) => t), ...LIVE_TOOLS.filter(t => hasWrite(ctx) || !WRITE_NAMES.has(t.name))] });
     case 'tools/call': {
       const text = (s, isError) => r({ content: [{ type: 'text', text: s }], isError });
       // AI-040: count Workday calls and APIs for this call, and add provenance to the result.

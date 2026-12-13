@@ -23,10 +23,11 @@ marked `verified: false` (customers, vendors, currencies) have not yet been run 
    shape them into a balanced journal batch, post it, and compare G/L entries by account with what
    was sent. A period that is unbalanced, has an unknown account or is already posted with different
    totals stops the run. Posted entries are never changed. Just before posting, the staged batch is read
-   back and must match the plan in line count and per-account totals, because posting cannot be undone. Until `history.control`
-   is configured the report says `independent_control: false`: the check is against the same extract.
+   back and must match the plan in line count and per-account totals, because posting cannot be undone. A real load
+   (`--apply`) also needs the verified independent control (`history.control`) and stops on any trial balance
+   difference that is not signed off (INT-024, below); a dry run reports `independent_control` and plans only.
 3. **Reconcile** (`reconcile`): trial balance by period, Workday's own control totals against
-   Business Central G/L entries.
+   Business Central G/L entries, with the same reconciliation rows and sign-off verdict as a load.
 
 ## Safety
 
@@ -149,6 +150,62 @@ type to Business Central dimension code. Setup, history, the control check and o
 chart that is created, the lines that are posted and the totals that are compared can never use different codes.
 `account_map._default: "same_code"` copies the chart as it is; list an account only to send it somewhere else.
 A map that would merge two accounts is refused. A test checks both files against the same rules.
+
+The Finance app's export resolves accounts with the same rules: `ledger_target.py` has `map_account` and
+`map_dimension` (including `_default: "same_code"`), and `load_ledger_map(<company map file>)` makes the company's
+ledger map the one the export uses. `migrate/test/tbcontrol.test.js` asks both sides to resolve the same accounts
+through each map and fails if any answer differs.
+
+## Trial balance control and sign-off (INT-024)
+
+Every history load, `reconcile` and `sync` writes a reconciliation (`reconciliation` in the result, and
+`reconciliation.json` beside the sealed result in Actions), shape `ledger-reconciliation/1`: one row per company,
+account and period with Workday's trial balance movement for the period (`workday_movement`: debit minus credit,
+from the independent control query), the loaded movement (`loaded_movement`: the Business Central G/L entries this
+load posted for the period) and the difference (loaded minus Workday). It also carries the open payables and
+receivables item counts with their absolute (`open_total`) and signed (`net_total`) totals, read without writing,
+and `open_items_status`: a read that failed says `failed`, never an empty list that looks like nothing open. It
+holds account numbers and amounts only, never a supplier, customer or worker name, and no login: `run_by` says
+only how the runner was known (`actions` or not) and `signed_off` names the signer's role.
+
+A real load stops when the control is not verified (`no_verified_control`). Every period in the run is compared
+by account, including an empty one (no lines to load, so Workday must show no movement either); a non-zero
+difference stops the run there (`trial_balance_differs`, with the company, period, account and difference listed
+under `unreconciled`). A run that starts after the first history period first checks every earlier period and
+stops (`previous_period_unreconciled`) without writing anything.
+
+A difference lets the load go on only when `config/tb_signoffs.json` holds a sign-off for that company, period,
+account and exact difference, naming who signed (a role: the repository is public), the account they signed with,
+the date and the reason. The sign-off is checked, not taken on trust:
+
+- the runner is the account Actions reports (`GITHUB_TRIGGERING_ACTOR`, so a re-run counts as whoever pressed
+  re-run, else `GITHUB_ACTOR`). Outside Actions `MIGRATE_RUN_BY` is only a label: no sign-off counts
+  (`run_by_unknown`) and a real `history` or `sync` load is refused;
+- a sign-off by the runner does not count (`signer_ran_the_load`, case and spacing ignored);
+- every line of the entry must have been committed by the account it names, by `git blame`. Only the login in a
+  GitHub noreply address counts: the author name is whatever a profile says, so a name alone never vouches for
+  anyone. A line by another login gives `signoff_not_committed_by_signer`; a line with no login, or a history that
+  cannot tell (uncommitted file, shallow clone: the load jobs check out the full history for this), gives
+  `signoff_unverified`;
+- the file must hold one `signoffs` list, and each entry as written in the text must be the entry that is read;
+  a repeated `signoffs` key or a mismatch stops the config;
+- a different amount needs a new sign-off (`signed_difference_differs`); with several sign-offs for one
+  difference, any valid one is enough.
+
+Limits, stated plainly:
+
+- git authorship is what a commit says. It holds only while main takes nothing but reviewed, squash-merged pull
+  requests behind branch protection, whose author GitHub sets. A rebase or merge commit keeps whatever author the
+  branch's commits carried, and anyone able to push to main directly could write a commit in another account's
+  name. Keep main squash-only and protected while sign-offs are in use.
+- a squash merge is authored by the pull request's author. So the signer opens the pull request that adds the
+  sign-off, under their own GitHub account.
+- under `workflow_run` the runner Actions reports is whoever pushed or merged to main (the request file's merge),
+  not whoever wrote the request. If the owner both merges the load request and signs the difference, every sign-off
+  fails with `signer_ran_the_load`: a different account must merge or re-run the load.
+- cost: a run that starts after the first history period re-reads Workday's trial balance for every earlier period
+  each time (correct, but one read per month of history per run). A sealed earlier result is not reused, because a
+  result the run cannot verify must not stand in for the control. Accepted sign-offs are copied into the run's reconciliation (`signed_off`). Playbook rule MIG-22.
 
 ## Data dictionary
 

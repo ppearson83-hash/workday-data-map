@@ -293,18 +293,21 @@ ${o.bank_change_request ? `<p class="msg ok">A change to ${txt(o.bank_change_req
 }
 
 // SEC-011: "My data". Everything comes from my_data(), which takes no person and returns only the signed-in
-// person's record; the page lists each store with its rows, and the download is the same document as JSON.
+// person's record, read with their own rights: what the row rules hide from them is not in it. The page lists each
+// store with the rows shown, says how many stores are not shown here, and the download is the same document as JSON.
 function myDataPage(me, d) {
   const label = (c) => `${txt(c.store.replace(/^public\./, '').replace(/_/g, ' '))}${c.role === 'names' ? ' <span class="mut">(names you)</span>' : ''}`;
   const held = (d.coverage || []).filter((c) => c.rows > 0);
   const rows = held.map((c) => `<li data-store="${txt(c.store)}">${label(c)}: <b>${txt(c.rows)}</b> ${c.rows === 1 ? 'row' : 'rows'}</li>`).join('');
   const empty = (d.coverage || []).length - held.length;
+  const withheld = new Set((d.withheld || []).map((c) => c.store)).size;
   return page('My data', me, `<h1>My data</h1>
-<p>Everything this system holds about you, found from the database itself. Records that are about you are in the download in full. Where a record about someone or something else only names you (a request you approved, say), the download lists which record it is, not what it says.</p>
+<p>What this system holds about you that you can see yourself, found from the database itself. Records that are about you are in the download in full. Where a record about someone or something else only names you (a request you approved, say), the download lists which record it is, not what it says.</p>
 <section class="card" aria-label="What is held"><h2>What is held</h2><ul class="list" data-testid="my-data-stores">${rows}</ul>
-<p class="mut">${txt(empty)} other ${empty === 1 ? 'place was' : 'places were'} checked and ${empty === 1 ? 'holds' : 'hold'} nothing about you.</p>
+<p class="mut">${txt(empty)} other ${empty === 1 ? 'place was' : 'places were'} checked and ${empty === 1 ? 'shows' : 'show'} nothing about you.</p>
+<p class="mut" data-testid="my-data-withheld">${txt(withheld)} ${withheld === 1 ? 'place is' : 'places are'} not shown on this page (audit and delivery logs, and records you cannot open yourself). For a complete copy, ask the privacy officer.</p>
 <p><a href="/me/data.json" download="my-data.json" data-testid="my-data-download">Download my data (JSON)</a></p></section>
-<section class="card" aria-label="Your rights"><h2>Questions</h2><p>To ask for a correction or for your data to be erased, contact the privacy officer. Who read your pay, bank, ID or diversity data is in the download under <b>read_log</b>.</p></section>
+<section class="card" aria-label="Your rights"><h2>Questions</h2><p>To ask for a complete copy, a correction or for your data to be erased, contact the privacy officer. Who read your pay, bank, ID or diversity data is in the download under <b>read_log</b>.</p></section>
 <p><a href="/me">Back to my page</a></p>`);
 }
 

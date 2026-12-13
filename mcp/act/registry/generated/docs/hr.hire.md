@@ -19,7 +19,7 @@ Hire a new worker into a supervisory organisation with a job profile. Hires into
 | Field | Type | Required | Limits | Meaning |
 |---|---|---|---|---|
 | `given_name` | string | yes | ≤ 100 characters | The worker's legal given name. |
-| `family_name` | string | yes | ≤ 100 characters | The worker's legal family name. |
+| `family_name` | string | yes | ≤ 100 characters | Family name (surname) on the person's legal name record. |
 | `preferred_name` | string |  | ≤ 200 characters | The name the worker goes by. Defaults to the given and family names. |
 | `work_email` | string | yes | email; ≤ 254 characters | Work email address; must not belong to an existing person. |
 | `job_profile_code` | string | yes | ≤ 40 characters | Code of the job profile, such as ENG. |

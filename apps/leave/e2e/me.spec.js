@@ -78,7 +78,8 @@ test('an employee sees their own page, changes their phone and their pay account
   await ctx.close();
 });
 
-// SEC-011: "My data" lists the stores that hold the signed-in person's rows, and the download is their own record.
+// SEC-011: "My data" lists the stores that show the signed-in person rows of their own, and the download is their own
+// record as they may see it.
 test('an employee sees and downloads everything held about them, and nobody else', async ({ browser }) => {
   const [{ id: me }] = await admin("select id from person where public_id = 'P-000045'");
   const ctx = await browser.newContext({ viewport: PHONE });
@@ -98,6 +99,10 @@ test('an employee sees and downloads everything held about them, and nobody else
   expect(d.subject_person_id).toBe(me);
   expect(d.person.id).toBe(me);
   expect(d.gaps).toEqual([]);
+  // Read with the person's own rights: the stores they cannot open are named, not counted, and the page says so.
+  expect(d.scope).toBe('self_service');
+  expect(d.withheld.map((x) => x.store)).toContain('sod_audit');
+  await expect(page.getByTestId('my-data-withheld')).toContainText('ask the privacy officer');
   // The route takes no person: a query string changes nothing.
   expect((await (await page.request.get('/me/data.json?person=00000000-0000-0000-0000-000000000000')).json()).subject_person_id).toBe(me);
   await ctx.close();

@@ -42,6 +42,11 @@ import pull_scan as scanmod  # noqa: E402
 
 SECRET_KEY = re.compile(r'(?i)secret|password|passwd|token|refresh|api_?key|private|credential|bearer')
 WORKDAY_HOST = re.compile(r'^[a-z0-9-]+(\.[a-z0-9-]+)*\.(myworkday|workday)\.com$')
+# CONN-004: a pull through the read broker (connections/broker.mjs) names no tenant host or name: the tenant is the
+# connection's tenant pin (tp_..., a keyed hash) and the host the fixed stand-in 'broker'. Requests are still built
+# and checked against that pair; only the broker transport (connector.BrokerTransport) sends them, as broker reads.
+BROKER_HOST = 'broker'
+BROKER_PIN = re.compile(r'tp_[A-Za-z0-9_-]{22}')   # always fullmatch: '$' would accept a trailing newline
 REQUIRED = {'run_id': str, 'packs': list, 'organisation': str, 'contact': str, 'tenant': dict, 'runner': dict,
             'store': dict, 'notice': dict}
 ENV = {'host': 'WDPULL_SERVICES_HOST', 'tenant': 'WDPULL_TENANT', 'client_id': 'WDPULL_CLIENT_ID',
@@ -78,7 +83,10 @@ def load_config(path_or_dict):
     if not recordmod.RUN.match(cfg['run_id']):
         bad.append('run_id: letters, digits, dot, dash and underscore only')
     t = cfg['tenant']
-    if not WORKDAY_HOST.match(str(t.get('host', '')).lower()):
+    if str(t.get('host', '')).lower() == BROKER_HOST:
+        if not BROKER_PIN.fullmatch(str(t.get('name', ''))):
+            bad.append("tenant.name must be the connection's tenant pin (tp_...) when tenant.host is the read broker")
+    elif not WORKDAY_HOST.match(str(t.get('host', '')).lower()):
         bad.append('tenant.host must be a Workday services host (*.workday.com or *.myworkday.com)')
     if not recordmod.NAME.match(str(t.get('name', ''))):
         bad.append('tenant.name is required: a pull is pinned to one named tenant')

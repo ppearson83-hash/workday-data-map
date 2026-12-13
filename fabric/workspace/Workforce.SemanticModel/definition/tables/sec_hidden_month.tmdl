@@ -1,0 +1,51 @@
+/// sec_hidden_month (gold). 0 rows in the run this was built from.
+table sec_hidden_month
+	lineageTag: 31cb1937-829d-53b6-a2c5-4c2fa86042c9
+	isHidden
+
+	/// Sign-in name of the viewer. Class: internal. Source: core.person.work_email.
+	column viewer_email
+		dataType: string
+		isHidden
+		lineageTag: 7701dafa-60ee-5aaa-bae2-62d4f556740b
+		summarizeBy: none
+		sourceColumn: viewer_email
+
+		annotation SensitivityClass = internal
+
+	/// Role the row is granted under. Class: internal. Source: core.role_definition.code.
+	column role_code
+		dataType: string
+		isHidden
+		lineageTag: f67bef83-67f4-5c73-b487-e7e3b494eaa2
+		summarizeBy: none
+		sourceColumn: role_code
+
+		annotation SensitivityClass = internal
+
+	/// Calendar month. Class: employment. Source: derived.
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: b48cfbc4-2aac-5de1-861c-3e9898297f64
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SensitivityClass = employment
+
+	/// People in scope who are no longer shown person by person: the year's smallest month-end count, rounded down to a multiple of five. Class: employment. Source: derived.
+	column hidden_headcount
+		dataType: int64
+		isHidden
+		lineageTag: b08a05ee-e085-5e46-88b7-bb6abbd2e242
+		summarizeBy: none
+		sourceColumn: hidden_headcount
+
+		annotation SensitivityClass = employment
+
+	partition sec_hidden_month = entity
+		mode: directLake
+		source
+			entityName: sec_hidden_month
+			expressionSource: 'DirectLake - WorkdayLakehouse'

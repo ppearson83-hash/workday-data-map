@@ -1,0 +1,31 @@
+{"suite": "map-search", "version": "1.0.0", "about": "AI-007: plain-language queries with known target objects (kind:id as find_object and search_map return them). A case passes when any target is in the top 5. Hand-written by the AI-007 author, who also wrote mcp/search/glossary.json, so this set is not held out: the AI-019 miss log (off until the owner decides) is where held-out cases come from (origin miss_log).", "target_top5": 0.8, "ci_floor_top5": 0.7}
+{"id": "S01", "query": "where is notice period held", "targets": ["table:notice_period", "column:staffing_event.notice_period"], "origin": "hand-written"}
+{"id": "S02", "query": "probation for new starters", "targets": ["table:employee_probation_period", "column:position.probation_end_date", "column:offer_employment_agreement.probation_period_duration_current"], "origin": "hand-written"}
+{"id": "S03", "query": "salary bands", "targets": ["table:compensation_pay_range"], "origin": "hand-written"}
+{"id": "S04", "query": "employee leaving date", "targets": ["column:worker.termination_date"], "origin": "hand-written"}
+{"id": "S05", "query": "sick leave request", "targets": ["table:leave_request_event"], "origin": "hand-written"}
+{"id": "S06", "query": "vacation balance", "targets": ["table:time_off_plan_balance", "table:time_off_plan"], "origin": "hand-written"}
+{"id": "S07", "query": "vendor bills", "targets": ["table:supplier_invoice_document", "business_process:finance/supplier_invoice_event"], "origin": "hand-written"}
+{"id": "S08", "query": "chasing customers who have not paid", "targets": ["table:dunning_letter_printing_run", "table:dunning_level"], "origin": "hand-written"}
+{"id": "S09", "query": "org chart", "targets": ["table:supervisory_organization", "operation:Organizations_and_Roles.Find_Supervisory_Org_Chart", "operation:Staffing.Get_Staffing_Supervisory_Organizations_Org_Chart"], "origin": "hand-written"}
+{"id": "S10", "query": "contractors", "targets": ["business_process:hr/contract_contingent_worker"], "origin": "hand-written"}
+{"id": "S11", "query": "job openings", "targets": ["table:job_requisition", "table:job_posting_details"], "origin": "hand-written"}
+{"id": "S12", "query": "give someone a pay rise", "targets": ["business_process:hr/request_compensation_change", "operation:Compensation.Request_Compensation_Change"], "origin": "hand-written"}
+{"id": "S13", "query": "fire an employee", "targets": ["operation:Staffing.Terminate_Employee", "business_process:hr/termination"], "origin": "hand-written"}
+{"id": "S14", "query": "expense claims", "targets": ["table:expense_report"], "origin": "hand-written"}
+{"id": "S15", "query": "timesheets", "targets": ["table:time_block", "operation:Resource_Management.Get_Timesheets"], "origin": "hand-written"}
+{"id": "S16", "query": "chart of accounts", "targets": ["table:ledger_account"], "origin": "hand-written"}
+{"id": "S17", "query": "foreign exchange rates", "targets": ["table:currency_rate_type", "operation:Financial_Management.Get_Currency_Conversion_Rates", "operation:Financial_Management.Import_Currency_Conversion_Rates"], "origin": "hand-written"}
+{"id": "S18", "query": "who replaces a leader who leaves", "targets": ["table:succession_plan"], "origin": "hand-written"}
+{"id": "S19", "query": "competencies of staff", "targets": ["table:skill", "operation:Talent.Get_Competencies", "operation:Talent.Manage_Competencies"], "origin": "hand-written"}
+{"id": "S20", "query": "where staff live", "targets": ["column:worker.primary_home_address", "column:worker.all_home_addresses", "table:address", "operation:Contact_Information.Find_Person_Home_Address"], "origin": "hand-written"}
+{"id": "S21", "query": "bank account for salary payments", "targets": ["operation:Cash_Management.Submit_Payment_Election_Enrollment", "operation:Cash_Management.Get_Payment_Election_Enrollments"], "origin": "hand-written"}
+{"id": "S22", "query": "purchase requests", "targets": ["table:requisition", "table:purchase_item_request"], "origin": "hand-written"}
+{"id": "S23", "query": "bills we send to clients", "targets": ["table:customer_invoice_document", "business_process:finance/customer_invoice_event", "table:customer_invoice_line"], "origin": "hand-written"}
+{"id": "S24", "query": "one off bonus", "targets": ["operation:Compensation.Request_One-Time_Payment", "business_process:hr/request_one_time_payment"], "origin": "hand-written"}
+{"id": "S25", "query": "date someone joined", "targets": ["column:worker.hire_date", "column:worker.original_hire_date"], "origin": "hand-written"}
+{"id": "S26", "query": "union membership", "targets": ["column:job_profile.union_membership", "table:union"], "origin": "hand-written"}
+{"id": "S27", "query": "exempt from late payment letters", "targets": ["column:customer.exempt_from_dunning"], "origin": "hand-written"}
+{"id": "S28", "query": "severance", "targets": ["column:worker.severance_date", "column:staffing_event.severance_start_date", "operation:Compensation.Create_Severance_Worksheet"], "origin": "hand-written"}
+{"id": "S29", "query": "how many people work in a company", "targets": ["column:company.position_count_ft_es", "column:business_unit.total_headcount"], "origin": "hand-written"}
+{"id": "S30", "query": "recruiting candidates", "targets": ["table:candidate", "operation:Recruiting.Get_Candidates"], "origin": "hand-written"}

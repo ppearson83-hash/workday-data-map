@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_worker"
+                      "Entity": "fact_worker_event"
                     }
                   },
                   "Property": "Leavers"
                 }
               },
-              "queryRef": "dim_worker.Leavers",
+              "queryRef": "fact_worker_event.Leavers",
               "nativeQueryRef": "Leavers"
             }
           ]
