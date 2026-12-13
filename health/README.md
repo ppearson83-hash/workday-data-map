@@ -88,6 +88,18 @@ replay as the demo capture, so there is no second rule engine. `import` does the
   `tests/test_health_extract.py` scores it and checks that every catalogue id has a status, exactly the planted
   findings fail, an unreadable value is an error, a missing read is skipped, and `query_hash` is the same over two runs.
 
+## Thin HR compliance slice (`people_compliance.py`, TH-019)
+
+`python3 health/people_compliance.py run <store> [--as-of D] [--run-id R]` runs five people checks that need no pay
+data (HC-D-014 right to work, HC-D-015 expired work authorisation, HC-D-016 overdue data subject requests, HC-D-017
+leavers past retention, HC-D-022 contract or employment end passed) through the same offline replay as the packs, and
+reports leavers with live access (HC-C-001) beside them. Results are counts by country; a person-level finding opens
+one case for the role its catalogue remediation names, through the TH-017 evidence writer (salted ids under
+`<store>/restricted/`), and the result keeps only `evidence_count` and `evidence_sha256`. The tenant's own names (the
+expiry field, the request source and its fields) come from `tenant_settings.json` (`rtw_expiry_field`, `dsr_source`,
+`dsr_country_field`, `dsr_due_field`, `dsr_open_field`); without them those checks are skipped. The snapshot summary
+says "people compliance: not assessed" unless all five ran, and HC-D-014 (severity 5) not tested caps the band.
+
 ## Area agents (`areas.py`, TH-033)
 
 `backlog/health/areas.json` splits the catalogue into twelve areas (security and access, business process

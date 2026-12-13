@@ -91,7 +91,7 @@ def test_left_out_reads_say_why(tmp_path):
     doc["reads"].append({"source": "wql:allWorkers", "covers": [], "query": "SELECT * FROM allWorkers"})
     res = extract.to_store(str(out / "extract"), doc, str(out / "store"), AT)
     why = {x["source"]: x["reason"] for x in res["left_out"]}
-    assert sorted(res["imported"]) == ["allactiveemployees", "allterminatedemployees", "allworkdayaccounts"]
+    assert sorted(res["imported"]) == ["allactiveemployees", "allterminatedemployees", "allworkdayaccounts", "datasubjectrequests"]
     assert "WQL" in why["report:Integration_Messages"] and "skipped" in why["op:Human_Resources.get_workers"]
     assert "plain SELECT" in why["wql:allWorkers"]
 

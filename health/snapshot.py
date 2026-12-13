@@ -199,6 +199,11 @@ def _num(x):
     return "" if x is None else str(x)
 
 
+def _people_line(results):
+    import people_compliance
+    return people_compliance.assessed(results)
+
+
 def markdown(doc):
     """The private summary. Catalogue titles, statuses and counts only."""
     snap, s, sr = doc["snapshot"], doc["score"], doc["score_runnable"]
@@ -221,7 +226,8 @@ def markdown(doc):
            f"- Severity-5 checks red (cap the score): {', '.join(s['capped_by']) or 'none'}.",
            f"- Severity-5 checks not tested (cap the score): {', '.join(s['not_tested_cap_by']) or 'none'}.",
            f"- Costing the most points: {', '.join(s['reason_codes']) or 'none'}.",
-           f"- {s['not_run']['line']}", "",
+           f"- {s['not_run']['line']}",
+           f"- {_people_line(res).capitalize()} (TH-019: right to work, work authorisation, data subject requests, retention, contract end dates).", "",
            s["disclaimer"], "",
            "## Pillars", "", "| Pillar | Score (whole catalogue) | Coverage | Score (could run) | Coverage |", "|---|---|---|---|---|"]
     for p, v in s["pillars"].items():

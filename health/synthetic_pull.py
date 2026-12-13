@@ -28,7 +28,14 @@ PLANTED = {
     "HC-C-002": 1,   # an enabled implementer account
     "HC-I-006": 1,   # an integration system user allowed to sign on to the UI
     "HC-C-024": 1,   # a disabled account that still owns custom reports
+    "HC-D-022": 1,   # still active more than 30 days after the contract end date (TH-019)
 }
+# TH-019: planted for the HR compliance slice (health/people_compliance.py), which reads the tenant's own field and
+# source names from tenant settings; these are the invented names the test sets.
+SLICE_SETTINGS = {"rtw_expiry_field": "rightToWorkExpirationDate", "dsr_source": "dataSubjectRequests",
+                  "dsr_country_field": "requestCountry", "dsr_due_field": "dueDate", "dsr_open_field": "isOpen"}
+SLICE_PLANTED = {"HC-D-014": {"United States of America": 1}, "HC-D-015": {"United Kingdom": 1, "France": 1},
+                 "HC-D-016": {"Germany": 1}, "HC-D-017": {"United Kingdom": 1}, "HC-D-022": {"United Kingdom": 1}}
 
 
 def employee(i, **kw):
@@ -43,7 +50,8 @@ def employee(i, **kw):
          "age": 35, "expiredCertifications": [], "primaryHomeAddress": [{"id": "ad1"}], "FTE": 1,
          "scheduledWeeklyHours": 40, "timeType": [{"id": "tt1"}], "payRateType": [{"id": "pr1"}],
          "citizenshipStatusLocaleSensitive": [{"id": "cs1"}], "emergencyContacts": [{"id": "ec1"}],
-         "backgroundCheck": [{"id": "bc1"}]}
+         "backgroundCheck": [{"id": "bc1"}], "rightToWorkExpirationDate": "2028-06-30", "contractEndDate": None,
+         "endEmploymentDate": None}
     r.update(kw)
     return r
 
@@ -63,12 +71,17 @@ def active():
     rows[3]["expiredCertifications"] = [{"id": "cert2"}]
     rows[4].update(hireDate="2027-01-04", originalHireDate="2027-01-04", continuousServiceDate="2027-01-04")  # HC-D-019
     rows[5].update(onLeave=True, firstDayOfLeave="2026-09-01", estimatedLastDayOfLeave="2026-10-01")  # HC-D-038
+    rows[6]["rightToWorkExpirationDate"] = "2026-11-15"                   # HC-D-015 (slice)
+    rows[7].update(workAddress_Country="France", rightToWorkExpirationDate="2026-10-01")  # HC-D-015 (slice)
+    rows[8]["rightToWorkExpirationDate"] = "2027-02-01"                   # expiring, not expired: not counted
+    rows[9]["contractEndDate"] = "2026-09-30"                             # HC-D-022
+    rows[10]["contractEndDate"] = "2026-11-20"                            # passed by 11 days: not counted
     return rows
 
 
 def terminated():
     rows = [{"workdayID": f"term-{i:03d}", "hasWorkdayAccount": False, "terminationDate1": "2025-06-30",
-             "terminatedWhileOnLeave": False} for i in range(1, 11)]
+             "terminatedWhileOnLeave": False, "workAddress_Country": "United Kingdom"} for i in range(1, 11)]
     rows[0]["hasWorkdayAccount"] = True                                   # HC-C-001
     rows[1]["terminationDate1"] = "2015-03-31"                            # HC-D-017
     return rows
@@ -92,7 +105,16 @@ def accounts():
     return rows
 
 
-SOURCES = {"wql:allActiveEmployees": active, "wql:allTerminatedEmployees": terminated, "wql:allWorkdayAccounts": accounts}
+def requests():
+    """Data subject requests (an invented source name, filled from tenant settings by the slice)."""
+    rows = [{"workdayID": f"dsr-{i:03d}", "requestCountry": "Germany", "dueDate": "2026-11-20", "isOpen": True} for i in range(1, 4)]
+    rows[0]["dueDate"] = "2026-08-01"                                     # HC-D-016: open, 122 days past due
+    rows.append({"workdayID": "dsr-004", "requestCountry": "Germany", "dueDate": "2026-05-01", "isOpen": False})  # closed
+    return rows
+
+
+SOURCES = {"wql:allActiveEmployees": active, "wql:allTerminatedEmployees": terminated, "wql:allWorkdayAccounts": accounts,
+           "wql:dataSubjectRequests": requests}
 
 
 def write(out):
