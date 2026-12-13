@@ -175,6 +175,7 @@ def test_every_read_policy_of_a_logged_class_calls_the_logger_once(db):
 REVIEWED = {
     'core_erase': 'SEC-011: a privacy officer erases a person or a rejected candidate; returns counts, no personal data',
     'core_bank_erase': 'HR erases ended bank accounts; returns counts, no account data',
+    'cutover_gate': "HR-015: names the cutover domain 'compensation'; reads only the cutover tables and load_batch, counts only",
     'me_bank_change': "the person's own bank change",
     'me_bank_change_cancel': "the person's own bank change",
     'me_bank_change_confirm': "the person's own bank change",
