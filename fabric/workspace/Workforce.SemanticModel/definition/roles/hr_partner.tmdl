@@ -2,11 +2,21 @@
 role hr_partner
 	modelPermission: read
 
-	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "hr_partner" )
+	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "hr_partner" ) || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = "hr_partner" )
 
-	tablePermission fact_leave_request
+	tablePermission dim_worker_current = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "hr_partner" )
+
+	tablePermission fact_assignment = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "hr_partner", sec_scope[full_history] = TRUE () ) || CONTAINS ( CALCULATETABLE ( sec_scope_month, sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = "hr_partner" ), sec_scope_month[employment_id], [employment_id], sec_scope_month[month_start], [month_start] )
+
+	tablePermission fact_leave_request = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "hr_partner", sec_scope[full_history] = TRUE () ) || CONTAINS ( CALCULATETABLE ( sec_scope_month, sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = "hr_partner" ), sec_scope_month[employment_id], [employment_id], sec_scope_month[month_start], [month_start] )
 		columnPermission leave_reason = none
 
+	tablePermission fact_worker_event = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "hr_partner", sec_scope[full_history] = TRUE () ) || CONTAINS ( CALCULATETABLE ( sec_scope_month, sec_scope_month[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope_month[role_code] = "hr_partner" ), sec_scope_month[employment_id], [employment_id], sec_scope_month[month_start], [month_start] )
+
+	tablePermission sec_hidden_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "hr_partner"
+
 	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "hr_partner"
+
+	tablePermission sec_scope_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "hr_partner"
 
 	annotation ClassesVisible = compensation,contact,employment,gov_id,internal,public,statutory

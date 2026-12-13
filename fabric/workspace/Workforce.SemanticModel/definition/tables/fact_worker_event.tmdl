@@ -1,0 +1,95 @@
+/// fact_worker_event (gold). 297 rows in the run this was built from.
+table fact_worker_event
+	lineageTag: 0586fb70-b502-5219-8412-05c0e8658422
+
+	measure Hires = VAR vis = CALCULATE ( COUNTROWS ( fact_worker_event ), fact_worker_event[event_type] = "hire", TREATAS ( VALUES ( dim_date[date_key] ), fact_worker_event[event_date] ) ) VAR hid = IF ( ISCROSSFILTERED ( fact_worker_event ), BLANK (), CALCULATE ( SUM ( sec_hidden_month[hidden_hires] ), TREATAS ( VALUES ( dim_date[month_start] ), sec_hidden_month[month_start] ) ) ) RETURN vis + hid
+		formatString: 0
+		lineageTag: 3a4a4ddd-881b-5cfe-825e-e7a1e331f222
+
+	measure Leavers = VAR vis = CALCULATE ( COUNTROWS ( fact_worker_event ), fact_worker_event[event_type] = "leave", TREATAS ( VALUES ( dim_date[date_key] ), fact_worker_event[event_date] ) ) VAR hid = IF ( ISCROSSFILTERED ( fact_worker_event ), BLANK (), CALCULATE ( SUM ( sec_hidden_month[hidden_leavers] ), TREATAS ( VALUES ( dim_date[month_start] ), sec_hidden_month[month_start] ) ) ) RETURN vis + hid
+		formatString: 0
+		lineageTag: e9cade83-d464-5008-9fde-0da7f535217d
+
+	measure 'Hires are a lower bound' = IF ( CALCULATE ( COUNTROWS ( sec_hidden_month ), TREATAS ( VALUES ( dim_date[month_start] ), sec_hidden_month[month_start] ), sec_hidden_month[hires_rounded] = TRUE () ) > 0, 1 )
+		formatString: 0
+		lineageTag: 062f64ff-068c-5fc6-9f27-9c20b0a7152a
+
+	measure 'Leavers are a lower bound' = IF ( CALCULATE ( COUNTROWS ( sec_hidden_month ), TREATAS ( VALUES ( dim_date[month_start] ), sec_hidden_month[month_start] ), sec_hidden_month[leavers_rounded] = TRUE () ) > 0, 1 )
+		formatString: 0
+		lineageTag: 024bb78c-1f40-5d0f-8cec-ec4c4066b946
+
+	/// Employment. Class: employment. Source: core.employment.id.
+	column employment_id
+		dataType: string
+		isHidden
+		lineageTag: 66a88caa-4dda-5223-9d28-8699b51f67aa
+		summarizeBy: none
+		sourceColumn: employment_id
+
+		annotation SensitivityClass = employment
+
+	/// hire or leave. Class: employment. Source: derived.
+	column event_type
+		dataType: string
+		lineageTag: 5d60b6a5-5fa9-5958-9ac3-0c05f94bded4
+		summarizeBy: none
+		sourceColumn: event_type
+
+		annotation SensitivityClass = employment
+
+	/// Hire date or end date of the employment. Class: employment. Source: derived.
+	column event_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 29e41f27-7c13-5529-8d5e-15ea4945f5a0
+		summarizeBy: none
+		sourceColumn: event_date
+
+		annotation SensitivityClass = employment
+
+	/// Month the person started in or left from the assignment: row security matches it to the months a viewer may see the person. Class: employment. Source: derived.
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: dadd5055-8841-56ba-bff0-8dcd5790fb3e
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SensitivityClass = employment
+
+	/// Job profile started in or left from. Class: employment. Source: core.assignment.job_profile_id.
+	column job_profile_id
+		dataType: string
+		isHidden
+		lineageTag: 4049f8db-f765-5a03-b3b9-0da80bb479c5
+		summarizeBy: none
+		sourceColumn: job_profile_id
+
+		annotation SensitivityClass = employment
+
+	/// Supervisory org started in or left from. Class: employment. Source: core.assignment.supervisory_org_id.
+	column supervisory_org_id
+		dataType: string
+		isHidden
+		lineageTag: d5c65d21-6563-59ad-bfa8-6ac749f186b2
+		summarizeBy: none
+		sourceColumn: supervisory_org_id
+
+		annotation SensitivityClass = employment
+
+	/// Location started in or left from. Class: employment. Source: core.assignment.location_id.
+	column location_id
+		dataType: string
+		isHidden
+		lineageTag: f68e693d-ee94-53b4-a60e-443dbea6a9e5
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SensitivityClass = employment
+
+	partition fact_worker_event = entity
+		mode: directLake
+		source
+			entityName: fact_worker_event
+			expressionSource: 'DirectLake - WorkdayLakehouse'

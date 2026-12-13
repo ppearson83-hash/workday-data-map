@@ -1,0 +1,116 @@
+/// dim_worker_current (gold). 296 rows in the run this was built from.
+table dim_worker_current
+	lineageTag: ab180ac2-655d-5c68-8097-47f7f1d30d41
+
+	/// Employment key. Class: employment. Source: core.employment.id.
+	column employment_id
+		dataType: string
+		isHidden
+		lineageTag: 1c39accd-1557-5f4a-aa35-e661ae173e76
+		summarizeBy: none
+		sourceColumn: employment_id
+
+		annotation SensitivityClass = employment
+
+	/// Employment status on the run date. Class: employment. Source: core.employment.status.
+	column employment_status
+		dataType: string
+		lineageTag: 9314741d-3094-5f31-b0c1-64a832e27a5d
+		summarizeBy: none
+		sourceColumn: employment_status
+
+		annotation SensitivityClass = employment
+
+	/// End date of the employment, where one is set. Class: employment. Source: core.employment.termination_date.
+	column termination_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 7acab5ca-d40d-5b3a-a6fa-0c5428aa77f4
+		summarizeBy: none
+		sourceColumn: termination_date
+
+		annotation SensitivityClass = employment
+
+	/// Current job profile. Class: employment. Source: core.assignment.job_profile_id.
+	column job_profile_id
+		dataType: string
+		isHidden
+		lineageTag: 07e7bb8a-94c2-52ff-a53c-d473f55e83bf
+		summarizeBy: none
+		sourceColumn: job_profile_id
+
+		annotation SensitivityClass = employment
+
+	/// Current supervisory org. Class: employment. Source: core.assignment.supervisory_org_id.
+	column supervisory_org_id
+		dataType: string
+		isHidden
+		lineageTag: 373377cf-bdad-5e6a-9ba8-f386e903b6a1
+		summarizeBy: none
+		sourceColumn: supervisory_org_id
+
+		annotation SensitivityClass = employment
+
+	/// Current location. Class: employment. Source: core.assignment.location_id.
+	column location_id
+		dataType: string
+		isHidden
+		lineageTag: f0ab5a32-07aa-5333-90f1-04aa13c498eb
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SensitivityClass = employment
+
+	/// Current line manager's employment. Class: employment. Source: core.assignment.manager_employment_id.
+	column manager_employment_id
+		dataType: string
+		isHidden
+		lineageTag: 1c111803-b3f4-5d4b-95d0-0cad2b25e3d5
+		summarizeBy: none
+		sourceColumn: manager_employment_id
+
+		annotation SensitivityClass = employment
+
+	/// Full or part time. Class: employment. Source: core.assignment.time_type.
+	column time_type
+		dataType: string
+		lineageTag: bba3d61a-037d-594c-b491-2532a1e7a92d
+		summarizeBy: none
+		sourceColumn: time_type
+
+		annotation SensitivityClass = employment
+
+	/// Current FTE. Class: employment. Source: core.assignment.fte.
+	column fte
+		dataType: decimal
+		lineageTag: b4bd07e3-4a17-5e68-b38b-03efc098d64e
+		summarizeBy: none
+		sourceColumn: fte
+
+		annotation SensitivityClass = employment
+
+	/// Current company (from the company org membership). Class: employment. Source: core.org_unit.company_id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 0b02b6f5-29ef-5d27-84a8-3a7bdade8d03
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = employment
+
+	/// Current cost center. Class: employment. Source: core.org_assignment.org_unit_id.
+	column cost_center_id
+		dataType: string
+		isHidden
+		lineageTag: 49ba42f0-9954-5d23-bd9c-d260f3299c5d
+		summarizeBy: none
+		sourceColumn: cost_center_id
+
+		annotation SensitivityClass = employment
+
+	partition dim_worker_current = entity
+		mode: directLake
+		source
+			entityName: dim_worker_current
+			expressionSource: 'DirectLake - WorkdayLakehouse'

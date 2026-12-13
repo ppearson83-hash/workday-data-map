@@ -1,0 +1,111 @@
+/// sec_hidden_month (gold). 168 rows in the run this was built from.
+table sec_hidden_month
+	lineageTag: 31cb1937-829d-53b6-a2c5-4c2fa86042c9
+	isHidden
+
+	/// Sign-in name of the viewer. Class: internal. Source: core.person.work_email.
+	column viewer_email
+		dataType: string
+		isHidden
+		lineageTag: 7701dafa-60ee-5aaa-bae2-62d4f556740b
+		summarizeBy: none
+		sourceColumn: viewer_email
+
+		annotation SensitivityClass = internal
+
+	/// Role the row is granted under. Class: internal. Source: core.role_definition.code.
+	column role_code
+		dataType: string
+		isHidden
+		lineageTag: f67bef83-67f4-5c73-b487-e7e3b494eaa2
+		summarizeBy: none
+		sourceColumn: role_code
+
+		annotation SensitivityClass = internal
+
+	/// Calendar month. Class: employment. Source: derived.
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: b48cfbc4-2aac-5de1-861c-3e9898297f64
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SensitivityClass = employment
+
+	/// People in scope at month end who are no longer shown person by person, rounded down to a multiple of five. Class: employment. Source: derived.
+	column hidden_headcount
+		dataType: int64
+		isHidden
+		lineageTag: b08a05ee-e085-5e46-88b7-bb6abbd2e242
+		summarizeBy: none
+		sourceColumn: hidden_headcount
+
+		annotation SensitivityClass = employment
+
+	/// Their FTE, scaled to the rounded headcount. Class: employment. Source: derived.
+	column hidden_fte
+		dataType: double
+		isHidden
+		lineageTag: b4840c8f-c76e-5b93-8109-11654b66d4e9
+		summarizeBy: none
+		sourceColumn: hidden_fte
+
+		annotation SensitivityClass = employment
+
+	/// True where 1 to 4 such people were left out of the rounded headcount. Class: employment. Source: derived.
+	column headcount_rounded
+		dataType: boolean
+		isHidden
+		lineageTag: fd09af13-08ab-5af8-942a-3d83d57a3d37
+		summarizeBy: none
+		sourceColumn: headcount_rounded
+
+		annotation SensitivityClass = employment
+
+	/// Hires in the month among people no longer shown; 1 to 4 count as none. Class: employment. Source: derived.
+	column hidden_hires
+		dataType: int64
+		isHidden
+		lineageTag: 698439e8-b3ad-5e5c-bdcc-7f2378c848e0
+		summarizeBy: none
+		sourceColumn: hidden_hires
+
+		annotation SensitivityClass = employment
+
+	/// True where 1 to 4 such hires were left out. Class: employment. Source: derived.
+	column hires_rounded
+		dataType: boolean
+		isHidden
+		lineageTag: c1fa98e0-1cdd-50fa-ac6e-ea2e3d267b15
+		summarizeBy: none
+		sourceColumn: hires_rounded
+
+		annotation SensitivityClass = employment
+
+	/// Leavers in the month among people no longer shown; 1 to 4 count as none. Class: employment. Source: derived.
+	column hidden_leavers
+		dataType: int64
+		isHidden
+		lineageTag: d830ceea-a09f-54ca-b492-6bf03f3f11bb
+		summarizeBy: none
+		sourceColumn: hidden_leavers
+
+		annotation SensitivityClass = employment
+
+	/// True where 1 to 4 such leavers were left out. Class: employment. Source: derived.
+	column leavers_rounded
+		dataType: boolean
+		isHidden
+		lineageTag: 6d038c99-7d65-5278-aab6-0723c0c91343
+		summarizeBy: none
+		sourceColumn: leavers_rounded
+
+		annotation SensitivityClass = employment
+
+	partition sec_hidden_month = entity
+		mode: directLake
+		source
+			entityName: sec_hidden_month
+			expressionSource: 'DirectLake - WorkdayLakehouse'

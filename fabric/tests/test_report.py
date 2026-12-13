@@ -156,35 +156,41 @@ def test_the_build_refuses_a_bad_report_spec(change, needle):
 
 @needs_run
 def test_a_manager_sees_only_their_own_org_tree():
-    """The report's org visuals, worked out under one manager's row filter: every org with a headcount is in that
-    manager's tree. (The fixture has no leave requests, so leave is covered by the same dim_worker filter only.)"""
+    """The report's org visuals, worked out under one manager's row filters: every org with a headcount, in any month,
+    is in that manager's tree. (The fixture has no leave requests, so leave is covered by the same dated filter only.)"""
     con = duckdb.connect()
     build.load_run(con, RUN)
     for name, sql in build.gold_specs():
         con.execute(f'create table {name} as {build.render(sql, "duckdb", "2026-12-01")}')
     # a manager below the top of the tree, so a leak to a sibling or parent org would show
     viewer, n_orgs = con.execute("""select s.viewer_email, count(distinct w.supervisory_org_id) from sec_scope s
-        join dim_worker w using (employment_id) where s.role_code = 'manager'
-        group by 1 having count(*) < (select count(*) from fact_assignment) / 2 order by 2 desc, 1 limit 1""").fetchone()
+        join dim_worker_current w using (employment_id) where s.role_code = 'manager'
+        group by 1 having count(*) < (select count(*) from dim_worker_current) / 2 order by 2 desc, 1 limit 1""").fetchone()
     assert n_orgs >= 2
     roots = [r[0] for r in con.execute("""select r.org_unit_id from core_role_assignment r
         join core_assignment a on a.position_id = r.position_id and a.valid_during_to is null
         join core_employment e on e.id = a.employment_id join core_person p on p.id = e.person_id
-        where r.role_code = 'manager' and lower(p.work_email) = ?""", [viewer]).fetchall()]
+        where r.role_code = 'manager' and lower(p.work_email) = ?
+          and r.valid_during_from <= date '2026-12-01' and (r.valid_during_to is null or r.valid_during_to > date '2026-12-01')""",
+                                       [viewer]).fetchall()]
     tree = {r[0] for r in con.execute(f"""select descendant_id from core_org_closure
         where ancestor_id in ({','.join('?' * len(roots))})""", roots).fetchall()}
-    visible = "employment_id in (select employment_id from sec_scope where viewer_email = ? and role_code = 'manager')"
-    headcount_orgs = {r[0] for r in con.execute(f"""select w.supervisory_org_id from fact_assignment a
-        join dim_worker w using (employment_id)
-        where {visible.replace('employment_id', 'a.employment_id', 1)}
-          and a.valid_from <= date '2026-12-01' and (a.valid_to is null or a.valid_to > date '2026-12-01')""", [viewer]).fetchall()}
+    # what the manager role's fact_assignment filter keeps: a manager's grant is on an org, so only the dated pairs
+    headcount_orgs = {r[0] for r in con.execute("""select a.supervisory_org_id from fact_assignment a
+        where (a.employment_id, a.month_start) in (select employment_id, month_start from sec_scope_month
+                                                   where viewer_email = ? and role_code = 'manager')
+           or a.employment_id in (select employment_id from sec_scope
+                                  where viewer_email = ? and role_code = 'manager' and full_history)""",
+                                                [viewer, viewer]).fetchall()}
     assert headcount_orgs and headcount_orgs <= tree
-    # Power BI applies exactly this: the manager role filters dim_worker by sec_scope for the signed-in person, and
-    # the report adds no filter of its own that could widen or narrow it
+    # Power BI applies exactly this: the manager role filters every table that names a person, and the report adds
+    # no filter of its own that could widen or narrow it
     role = (SM / 'roles/manager.tmdl').read_text()
-    assert 'tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), ' \
-           'sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "manager" )' in role
+    who = lambda t: f'{t}[viewer_email] = LOWER ( USERPRINCIPALNAME () ), {t}[role_code] = "manager"'
+    dated = build.DATED.format(scope='sec_scope', who=who('sec_scope'), who_sec_scope_month=who('sec_scope_month'))
+    for t in ('fact_assignment', 'fact_leave_request', 'fact_worker_event'):
+        assert f'tablePermission {t} = {dated}\n' in role, t
     for f in RP.rglob('*.json'):
         assert 'filterConfig' not in json.loads(f.read_text()), f
-    everyone = {r[0] for r in con.execute('select distinct supervisory_org_id from dim_worker where supervisory_org_id is not null').fetchall()}
+    everyone = {r[0] for r in con.execute('select distinct supervisory_org_id from fact_assignment where supervisory_org_id is not null').fetchall()}
     assert everyone - tree   # the check means something: there are orgs this manager must not see

@@ -1,16 +1,20 @@
-/// fact_assignment (gold). 243 rows in the run this was built from.
+/// fact_assignment (gold). 15686 rows in the run this was built from.
 table fact_assignment
 	lineageTag: 46692a56-4432-53b1-9739-74aaf4902ccf
 
-	measure Headcount = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN IF ( MIN ( dim_date[date_key] ) > TODAY (), BLANK (), CALCULATE ( DISTINCTCOUNT ( fact_assignment[employment_id] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d ) )
+	measure Headcount = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) VAR vis = CALCULATE ( DISTINCTCOUNT ( fact_assignment[employment_id] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d ) VAR hid = IF ( ISCROSSFILTERED ( fact_assignment ), BLANK (), CALCULATE ( SUM ( sec_hidden_month[hidden_headcount] ), sec_hidden_month[month_start] = DATE ( YEAR ( d ), MONTH ( d ), 1 ) ) ) RETURN IF ( MIN ( dim_date[date_key] ) > TODAY (), BLANK (), vis + hid )
 		formatString: 0
 		lineageTag: 078e428b-3a8c-5d2b-a226-be0ca750e897
 
-	measure 'Total FTE' = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN IF ( MIN ( dim_date[date_key] ) > TODAY (), BLANK (), CALCULATE ( SUM ( fact_assignment[fte] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d ) )
+	measure 'Total FTE' = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) VAR vis = CALCULATE ( SUM ( fact_assignment[fte] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d ) VAR hid = IF ( ISCROSSFILTERED ( fact_assignment ), BLANK (), CALCULATE ( SUM ( sec_hidden_month[hidden_fte] ), sec_hidden_month[month_start] = DATE ( YEAR ( d ), MONTH ( d ), 1 ) ) ) RETURN IF ( MIN ( dim_date[date_key] ) > TODAY (), BLANK (), vis + hid )
 		formatString: 0.00
 		lineageTag: fb3b94de-7d23-5a2b-824d-84775edc87d8
 
-	/// Assignment slice key. Class: employment. Source: core.assignment.id.
+	measure 'Headcount is a lower bound' = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN IF ( CALCULATE ( COUNTROWS ( sec_hidden_month ), sec_hidden_month[month_start] = DATE ( YEAR ( d ), MONTH ( d ), 1 ), sec_hidden_month[headcount_rounded] = TRUE () ) > 0, 1 )
+		formatString: 0
+		lineageTag: d1b7b6b3-dd96-5871-96fa-92ebafd25bee
+
+	/// Assignment slice key (one row per slice and month). Class: employment. Source: core.assignment.id.
 	column assignment_id
 		dataType: int64
 		isHidden
@@ -70,6 +74,26 @@ table fact_assignment
 
 		annotation SensitivityClass = employment
 
+	/// Company in the month (from the company org membership). Class: employment. Source: core.org_unit.company_id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: bd2a52dc-24a1-5752-9a0a-4c677e9e13ca
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = employment
+
+	/// Cost center in the month. Class: employment. Source: core.org_assignment.org_unit_id.
+	column cost_center_id
+		dataType: string
+		isHidden
+		lineageTag: 631d9272-e85d-563c-b7a5-b50b0cfb2c59
+		summarizeBy: none
+		sourceColumn: cost_center_id
+
+		annotation SensitivityClass = employment
+
 	/// Full or part time. Class: employment. Source: core.assignment.time_type.
 	column time_type
 		dataType: string
@@ -88,7 +112,18 @@ table fact_assignment
 
 		annotation SensitivityClass = employment
 
-	/// First day the slice applies. Class: employment. Source: core.assignment.valid_during.
+	/// Calendar month the row covers: row security matches it to the months a viewer may see the person. Class: employment. Source: derived.
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 692c66db-a373-589b-8d87-441f7bfb31c2
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SensitivityClass = employment
+
+	/// First day the row applies: the slice start, or the first of the month. Class: employment. Source: core.assignment.valid_during.
 	column valid_from
 		dataType: dateTime
 		formatString: yyyy-mm-dd
@@ -98,7 +133,7 @@ table fact_assignment
 
 		annotation SensitivityClass = employment
 
-	/// First day it no longer applies (blank = still applies). Class: employment. Source: core.assignment.valid_during.
+	/// First day it no longer applies: the slice end, or the first of the next month (blank = still applies). Class: employment. Source: core.assignment.valid_during.
 	column valid_to
 		dataType: dateTime
 		formatString: yyyy-mm-dd

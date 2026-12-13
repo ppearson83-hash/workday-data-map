@@ -32,6 +32,7 @@ needs_run = pytest.mark.skipif(RUN is None, reason='set STAGING_RUN to a staging
 WS = ROOT / 'fabric/workspace'
 SM = WS / 'Workforce.SemanticModel/definition'
 MODEL = json.loads((ROOT / 'fabric/out/model.json').read_text())
+SCOPES = ('sec_scope', 'sec_scope_month', 'sec_hidden_month')   # per-viewer tables: own rows only, never class-secured
 # The fixture loads the core seed (209 workers, all placed in the core org tree) and the PSA seed, which adds 60
 # consultants (PSA-...) to the core tables; only its 5 team leads have an assignment (a position in an org).
 CORE_WORKERS, PSA_WORKERS, PSA_PLACED = 209, 60, 5
@@ -93,7 +94,7 @@ def test_row_security_mirrors_the_core_model(gold):
         join core_assignment ha on ha.position_id = r.position_id and ha.valid_during_to is null
         join core_employment he on he.id = ha.employment_id join core_person hp on hp.id = he.person_id
              and lower(hp.work_email) = s.viewer_email
-        join dim_worker w on w.employment_id = s.employment_id
+        join dim_worker_current w on w.employment_id = s.employment_id
         where s.role_code = 'manager' and not exists (select 1 from core_role_assignment r2
             join core_assignment ha2 on ha2.position_id = r2.position_id and ha2.employment_id = he.id
             join core_org_closure k on k.ancestor_id = r2.org_unit_id and k.descendant_id = w.supervisory_org_id
@@ -113,15 +114,15 @@ def test_column_security_follows_class_grants():
     assert 'leave_reason' in r['manager']['hidden_columns']['fact_leave_request']
     assert 'leave_reason' in r['hr_partner']['hidden_columns']['fact_leave_request']
     assert r['hr_admin']['hidden_columns'] == {} and r['hr_admin']['hidden_tables'] == []
-    # dim_worker sits in the middle of a relationship chain, so it is never hidden whole: every column is instead
-    assert set(r['security_admin']['hidden_columns']['dim_worker']) == set(MODEL['tables']['dim_worker']['columns'])
-    assert {'fact_assignment', 'fact_leave_request'} <= set(r['all_staff']['hidden_tables'])
+    # a role with no class of person data sees no worker table at all (FAB-012: dim_worker is no longer mid-chain)
+    assert {'dim_worker', 'dim_worker_current'} <= set(r['security_admin']['hidden_tables'])
+    assert {'fact_assignment', 'fact_leave_request', 'fact_worker_event', 'dim_worker_current'} <= set(r['all_staff']['hidden_tables'])
     for code, role in r.items():
         for t, cols in role['hidden_columns'].items():
             for c in cols:
                 assert MODEL['tables'][t]['columns'][c] not in role['classes'], (code, t, c)
         for t, tb in MODEL['tables'].items():
-            if t in role['hidden_tables'] or t == 'sec_scope':
+            if t in role['hidden_tables'] or t in SCOPES:
                 continue
             for c, cls in tb['columns'].items():
                 if cls not in role['classes']:   # keys included (FAB-010)
@@ -131,11 +132,13 @@ def test_column_security_follows_class_grants():
 def test_every_role_file_filters_rows_or_is_directory_only():
     for code, role in roles().items():
         text = (SM / f'roles/{code}.tmdl').read_text()
-        assert 'tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )' in text
+        for t in SCOPES:
+            assert f'tablePermission {t} = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "{code}"' in text
         if role['row_filter']:
             assert f'sec_scope[role_code] = "{code}"' in text
         else:
-            assert code == 'all_staff' or 'dim_worker' in role['hidden_tables'], code
+            assert code == 'all_staff' or {'dim_worker', 'dim_worker_current', 'fact_assignment', 'fact_leave_request',
+                                           'fact_worker_event'} <= set(role['hidden_tables']), code
 
 
 def test_tmdl_references_resolve():
@@ -182,7 +185,7 @@ def test_no_role_hides_a_chain_table_or_filters_a_hidden_table():
     import csv
     rels = list(csv.DictReader((ROOT / 'fabric/model/relationships.csv').open()))
     chain = {r['from_table'] for r in rels} & {r['to_table'] for r in rels}
-    assert 'dim_worker' in chain
+    assert not chain   # FAB-012: every fact and dim_worker_current points straight at its dimensions
     for code, role in roles().items():
         assert not chain & set(role['hidden_tables']), code
         text = (SM / f'roles/{code}.tmdl').read_text()
@@ -634,5 +637,7 @@ def test_no_role_links_rows_through_a_secured_key():
 
 def test_scope_table_shows_only_the_roles_own_rows():
     for d in (ROOT / 'fabric/workspace').glob('*.SemanticModel/definition/roles/*.tmdl'):
-        line = next(l for l in d.read_text().splitlines() if 'sec_scope = ' in l)
-        assert f'[role_code] = "{d.stem}"' in line, d
+        lines = [l for l in d.read_text().splitlines() if re.match(r'\ttablePermission \w*sec_\w+ = ', l)]
+        assert lines, d
+        for line in lines:
+            assert f'[role_code] = "{d.stem}"' in line, d

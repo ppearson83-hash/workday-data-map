@@ -59,12 +59,19 @@ def tag(*parts) -> str:
 
 
 def render(sql: str, dialect: str, as_of: str | None = None) -> str:
-    """Three macros: {{date_add(d, n)}} and {{json_text(col, key)}} (the dialect differences) and {{as_of}}, the run's as_of date. With as_of
+    """Macros: {{date_add(d, n)}}, {{add_months(d, n)}} and {{json_text(col, key)}} (the dialect differences) and {{as_of}}, the run's as_of date. With as_of
     None the {{as_of}} macro stays, and the notebook fills it from the manifest at load time."""
     def date_add(m):
         a, b = [x.strip() for x in m.group(1).rsplit(',', 1)]
         return f'date_add({a}, {b})' if dialect == 'spark' else f'({a} + {b})'
     sql = re.sub(r'\{\{date_add\((.*?)\)\}\}', date_add, sql)
+
+    def add_months(m):   # {{add_months(d, n)}}: n whole months after date d, as a date
+        a, b = [x.strip() for x in m.group(1).rsplit(',', 1)]
+        if not re.fullmatch(r'-?\d+', b):
+            raise SystemExit(f'add_months count {b!r} must be a whole number')
+        return f'add_months({a}, {b})' if dialect == 'spark' else f"cast({a} + interval '{b}' month as date)"
+    sql = re.sub(r'\{\{add_months\((.*?)\)\}\}', add_months, sql)
 
     def json_text(m):   # {{json_text(col, key)}}: one key of a JSON text column, as text
         col, key = [x.strip() for x in m.group(1).rsplit(',', 1)]
@@ -81,7 +88,16 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
 
 # The semantic models on the one lakehouse. Each has its own gold SQL folder, its own column, relationship and
 # measure lists, and its own roles from the core access model:
-#   Workforce  every core role; rows of dim_worker filtered by sec_scope (employments), flowing to the facts.
+#   Workforce  every core role. Rows (FAB-012): every table with an employment_id has its own filter, named in
+#              'filters'; a table without one fails the build (deny by default), and so does a table with no
+#              employment_id that is not named as shared.
+#                current  dim_worker_current: the people in the viewer's scope today (sec_scope).
+#                dated    the facts: every month of a person for a grant not tied to an org (sec_scope.full_history:
+#                         self, all); for an org grant only the employment and month pairs in sec_scope_month, so a
+#                         past team member or leaver shows for the months they sat in the viewer's org and no others.
+#                people   dim_worker (identity only): anyone in either scope table.
+#              'scopes' are the per-viewer tables: hidden, shown to a viewer for their own rows of the role only.
+#              'helpers' are gold tables the lakehouse keeps but the model never holds.
 #   Finance    (FAB-004) only the roles whose core area is finance: a viewer holding no finance role is in no role of
 #              the model, so sees nothing (default deny). Finance tables are business data (class internal), which a
 #              finance role reads; any higher class still follows its core class grants. Rows: every table with a
@@ -95,9 +111,20 @@ def render(sql: str, dialect: str, as_of: str | None = None) -> str:
 #              reads internal: hours, never the compensation-class cost). Rows: every table with a project_id is
 #              filtered to psa_sec_scope, which mirrors runs_project in PSA migration 0010; the worker name list is
 #              the one shared table (the directory view core gives anyone signed in).
+CURRENT = '[employment_id] IN CALCULATETABLE ( VALUES ( {scope}[employment_id] ), {who} )'
+DATED = ('[employment_id] IN CALCULATETABLE ( VALUES ( {scope}[employment_id] ), {who}, {scope}[full_history] = TRUE () ) '
+         '|| CONTAINS ( CALCULATETABLE ( sec_scope_month, {who_sec_scope_month} ), '
+         'sec_scope_month[employment_id], [employment_id], sec_scope_month[month_start], [month_start] )')
 MODELS = [
     {'name': 'Workforce', 'gold': 'gold', 'spec': 'model', 'out': 'out', 'roles': 'all', 'reads': set(),
-     'key': 'employment_id', 'scope': 'sec_scope', 'row_tables': ['dim_worker'],
+     'key': 'employment_id', 'scope': 'sec_scope', 'row_tables': None,
+     'scopes': ['sec_scope', 'sec_scope_month', 'sec_hidden_month'], 'helpers': {'scope_month_base'},
+     'shared': {'dim_company', 'dim_org_unit', 'dim_location', 'dim_job_profile', 'dim_date'},
+     'filters': {
+         'dim_worker_current': CURRENT,
+         'dim_worker': CURRENT + ' || [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope_month[employment_id] ), '
+                                 '{who_sec_scope_month} )',
+         'fact_assignment': DATED, 'fact_leave_request': DATED, 'fact_worker_event': DATED},
      'description': 'Workforce analytics on the gold tables (Direct Lake), with roles from the core access model.'},
     {'name': 'Finance', 'gold': 'gold/finance', 'spec': 'model/finance', 'out': 'out/finance', 'roles': 'finance',
      'reads': {'internal'}, 'key': 'company_id', 'scope': 'fin_sec_scope', 'row_tables': None,
@@ -240,7 +267,10 @@ def plan_model(con, m, reg):
 
     # 1. Columns: every gold column listed, with a class from the register.
     tables = {}
+    scopes = m.get('scopes', [m['scope']])
     for name, _ in gold_specs(HERE / m['gold']):
+        if name in m.get('helpers', set()):
+            continue
         cols = [(r[0], r[1]) for r in con.execute(f'describe {name}').fetchall()]
         rows = con.execute(f'select count(*) from {name}').fetchone()[0]
         tables[name] = {'rows': rows, 'columns': []}
@@ -259,8 +289,11 @@ def plan_model(con, m, reg):
                 errors.append(f'{name}.{col}: unknown or missing class {cls!r}')
             tables[name]['columns'].append({'name': col, 'type': tmdl_type(typ), 'class': cls, 'source': s['source'],
                                             'hidden': s['hidden'] == 'true', 'description': s['description']})
-    if m['scope'] not in tables:
-        errors.append(f'model {m["name"]}: its row scope table {m["scope"]} is not in fabric/{m["gold"]}')
+    for t in scopes:
+        if t not in tables:
+            errors.append(f'model {m["name"]}: its row scope table {t} is not in fabric/{m["gold"]}')
+        elif not {'viewer_email', 'role_code'} <= {c['name'] for c in tables[t]['columns']}:
+            errors.append(f'model {m["name"]}: scope table {t} needs viewer_email and role_code')
     for (t, c) in spec:
         if t not in tables or c not in [x['name'] for x in tables[t]['columns']]:
             errors.append(f'{t}.{c}: listed in fabric/{m["spec"]}/columns.csv but not produced by fabric/{m["gold"]}')
@@ -297,19 +330,25 @@ def plan_model(con, m, reg):
     chain_tables = {r['from_table'] for r in rels} & {r['to_table'] for r in rels}
     scope, key = m['scope'], m['key']
     row_tables = m['row_tables'] or [t for t, tb in tables.items()
-                                     if t != scope and key in [c['name'] for c in tb['columns']]]
+                                     if t not in scopes and key in [c['name'] for c in tb['columns']]]
     for t in m.get('filters', {}):
         if t != '*' and t not in row_tables:
             errors.append(f'model {m["name"]}: filters names {t}, which is not one of its filtered tables')
     if m['row_tables'] is None:
         for t in tables:
-            if t != scope and t not in row_tables and t not in m.get('shared', set()):
+            if t not in scopes and t not in row_tables and t not in m.get('shared', set()):
                 errors.append(f'model {m["name"]}: {t} has no {key} to filter rows by; add it, or name it as shared')
+    if m.get('filters') and '*' not in m['filters']:
+        for t in row_tables:
+            if t not in m['filters']:
+                errors.append(f'model {m["name"]}: {t} has a {key} but no row filter in MODELS; name one (deny by default)')
+    if errors:
+        raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
     roles = []
     for code, implicit, desc, _ in roles_def:
         hidden_cols, hidden_tables = {}, []
         for t, tb in tables.items():
-            if t == scope:
+            if t in scopes:
                 continue
             # Every column follows the role's class grants, keys included (FAB-010 found key columns of class
             # employment readable by all_staff: they reveal manager, org, job and location placement). A relationship
@@ -334,7 +373,7 @@ def plan_model(con, m, reg):
                     continue
                 if (r['from_column'] not in hidden_cols.get(ft, []) and r['to_column'] not in hidden_cols.get(tt, [])):
                     continue
-                pick = next((t for t in (tt, ft) if t not in chain_tables and t not in row_tables and t != scope), None)
+                pick = next((t for t in (tt, ft) if t not in chain_tables and t not in row_tables and t not in scopes), None)
                 if pick is None:
                     changed = False      # report once and stop: another pass would add the same error again
                     errors.append(f'model {m["name"]}: role {code} cannot read the key of {ft}->{tt}, and neither '
@@ -343,7 +382,7 @@ def plan_model(con, m, reg):
                 hidden_tables.append(pick)
                 hidden_cols.pop(pick, None)
                 changed = True
-        if m['roles'] == 'all' and (implicit == 'all' or 'dim_worker' in hidden_tables):
+        if m['roles'] == 'all' and (implicit == 'all' or all(t in hidden_tables for t in row_tables)):
             row_filter = None
         else:
             row_filter = (f'[{key}] IN CALCULATETABLE ( VALUES ( {scope}[{key}] ), '
@@ -352,17 +391,18 @@ def plan_model(con, m, reg):
         role = {'code': code, 'description': desc, 'classes': sorted(visible[code]), 'row_filter': row_filter,
                 'hidden_tables': hidden_tables, 'hidden_columns': hidden_cols,
                 'viewers_in_run': None if m['roles'] == 'all' and implicit == 'all' else n_viewers}
-        if m['roles'] != 'all':
+        if row_filter:
             role['row_tables'] = [t for t in row_tables if t not in hidden_tables]
-            who = (f'{scope}[viewer_email] = LOWER ( USERPRINCIPALNAME () ), {scope}[role_code] = "{code}"')
+            who = {'who' if t == scope else f'who_{t}':
+                   f'{t}[viewer_email] = LOWER ( USERPRINCIPALNAME () ), {t}[role_code] = "{code}"' for t in scopes}
             fl = m.get('filters', {})
-            role['table_filters'] = {t: fl.get(t, fl['*']).format(scope=scope, who=who)
+            role['table_filters'] = {t: fl.get(t, fl.get('*')).format(scope=scope, **who)
                                      for t in role['row_tables'] if fl}
         roles.append(role)
     if errors:
         raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
     return {'model': m, 'tables': tables, 'rels': rels, 'measures': measures, 'roles': roles,
-            'row_tables': row_tables}
+            'row_tables': row_tables, 'scopes': scopes}
 
 
 def platform(item_type: str, name: str, description: str) -> str:
@@ -470,7 +510,7 @@ def write_notebook(ws: Path):
 
 def write_model(ws: Path, plan):
     m, tables, rels, measures, roles = plan['model'], plan['tables'], plan['rels'], plan['measures'], plan['roles']
-    scope = m['scope']
+    scopes = plan['scopes']
     d = ws / f'{m["name"]}.SemanticModel'
     (d / 'definition/tables').mkdir(parents=True)
     (d / 'definition/roles').mkdir(parents=True)
@@ -492,7 +532,7 @@ def write_model(ws: Path, plan):
     for t, tb in tables.items():
         lines = [f'/// {t} (gold). {tb["rows"]} rows in the run this was built from.', f'table {t}',
                  f'\tlineageTag: {tag("table", t)}']
-        if t == scope:
+        if t in scopes:
             lines.append('\tisHidden')
         lines.append('')
         for m in by_table.get(t, []):
@@ -527,7 +567,8 @@ def write_model(ws: Path, plan):
                 if t not in r['hidden_tables']:
                     perms[t] = {'filter': r.get('table_filters', {}).get(t, r['row_filter'])}
         # the viewer's own scope rows for this role only: rows of their other roles would show whom else they reach
-        perms[scope] = {'filter': f'[viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "{r["code"]}"'}
+        for scope in scopes:
+            perms[scope] = {'filter': f'[viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "{r["code"]}"'}
         for t in r['hidden_tables']:
             perms.setdefault(t, {})['table_none'] = True
         for t, cols in r['hidden_columns'].items():
