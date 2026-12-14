@@ -88,3 +88,8 @@ migration,table,reason
 0074_payroll_export.sql,catalog_column_class,HR-010 register rows (payroll_export_version and payroll_export_line and payroll_export_key) loaded by the policy file migrate.sh applies
 0078_payslips.sql,sensitivity_register,HR-010 registers payslip (compensation)
 0078_payslips.sql,catalog_column_class,HR-010 register rows (payslip) loaded by the policy file migrate.sh applies
+0079_pay_information_request.sql,hr_event_setting,HR-018 adds the months to answer a pay information request and the days within which a repeat returns the earlier statement and the smallest group that gets an automatic average
+0079_pay_information_request.sql,bp_definition,HR-018 registers request_pay_information
+0079_pay_information_request.sql,sensitivity_register,HR-018 registers pay_information_statement and pay_information_average (compensation)
+0079_pay_information_request.sql,catalog_column_class,HR-018 register rows (pay_information_request and pay_information_statement and pay_information_average and pay_information_writing) loaded by the policy file migrate.sh applies
+0079_pay_information_request.sql,bp_decision_hook,HR-018 registers the hook that keeps a pay information request open when its requester leaves
