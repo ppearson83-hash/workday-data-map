@@ -86,6 +86,27 @@ unless every statement's opening balance plus its booked entries equals its clos
 transaction summary, where given, agrees); lines come back signed, with the end-to-end id our pain.001 gave the
 payment. Both are files only: nothing connects to a bank or moves money (SEC-002).
 
+**Payroll export (HR-010).** `examples/payroll_export_xero` is the period payroll export: one object per employee in
+the parts of Xero Payroll UK's `Employee`, `Employment` and `SalaryAndWage` objects. A JSON spec can now name
+`format.json_schema`: a committed schema file under `schemas/` with its sha256, `parts` (which key of a record is
+which schema component) and `not_held` (properties the supplier requires and the source does not hold: counted in
+every report, never failed, never invented). The validator checks every record's parts after the spec's own checks,
+with messages that name the rule and never quote a value; decimal and integer fields are written as JSON numbers
+with the digits they have (`52500.00` stays `52500.00`; no amount passes through a binary float), and a value that
+is not a plain JSON number stays text for the validator to report. A money file with a schema is refused before its
+period is used up when it fails a check. Only for a file checked against a JSON schema, never a bank file with an
+`xsd` (FIN-012 stays strict: any issue refuses), a cell a register decision with handling `exception` leaves blank is
+not counted (DEC-001, gender). The extract is not a Workday report; `context.source_label` names the source in the
+generated FDD and TDD (they say Workday unless a spec sets it), and the TDD then says which of its Workday pattern
+sections do not apply:
+`python3 -m ie payroll-export <plan.json> <folder outside git> --payroll-calendar-id ID --earnings-rate-id ID` turns
+the core's `payroll_export_plan` into the entries, launch parameters and control figures, recounts employees,
+starters, leavers and base pay from the records and refuses a hand-off that does not tie, and writes the export
+report (control totals, changes, next period, exceptions; worker numbers only). `python3 -m ie payroll-export-verify
+<plan.json> <file>` gives the file's sha256 for the core's export record and refuses a rerun whose bytes differ from
+the recorded file. Xero has no period file, so the period, version, totals and next-period section are in the report
+and the core's record, not in the file (`examples/payroll_export_xero/SOURCE.md`). Files only: nothing calls Xero.
+
 **Map version.** Every `mapping.yaml` starts with a `map:` block (the `map_version` the MCP server reports for this
 `data/` commit, the catalog export date, and the `data/manifest.json` hashes of the parquet files the engine read).
 FDD and TDD show the same `map_version`. The build exits non-zero, naming the example and field, if a catalog column

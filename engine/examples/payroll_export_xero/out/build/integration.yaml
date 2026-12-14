@@ -1,0 +1,40 @@
+integration: INT_PAYROLL_EXPORT_XERO_UK_Outbound
+spec: payroll-export-xero-uk
+pattern: raas_external_pull
+add_ons: []
+source:
+  raas_report: INT_PAYROLL_EXPORT_XERO_UK_Outbound
+  format: json
+launch_parameters:
+- earnings_rate_id
+- payroll_calendar_id
+output:
+  format:
+    type: json
+    encoding: utf-8
+    line_ending: lf
+    root: employees
+    json_schema:
+      file: xero/payroll-uk.extract.json
+      sha256: 22b51be59c12bcd60ce54bcbaf6db0b801fd02d036a4ce5c747ea3ed05fa397a
+      parts:
+        employee: Employee
+        employment: Employment
+        salaryAndWages: SalaryAndWage
+      not_held:
+      - employee.title
+      - employee.address
+      - employment.niCategories
+      - salaryAndWages.numberOfUnitsPerWeek
+  file_name_pattern: PAYROLL_{company_code}_{period_end}_v{export_version}.json
+transport:
+  method: https_api
+  frequency: per pay period, and again after a correction
+  file_name_pattern: PAYROLL_{company_code}_{period_end}_v{export_version}.json
+security:
+  issg: ISSG_INT_PAYROLL_EXPORT_XERO_UK_Outbound
+  group: constrained
+  domains: []
+  summary: security/summary.json
+runtime: python3 -m ie.run_integration <integration folder> <raas.json>  (or the XSLT inside Workday); refuses to run without a valid signoff.yaml
+  (INT-015)

@@ -124,3 +124,31 @@ login `svc_directory_sync`, account `directory-sync`, command `job/sync_director
 most messages one run should deliver (a few hundred; the listing is not counted by its size). The job holds no table grant; it reads the fields in the SCIM example's
 disclosure record (`engine/examples/scim/out/DISCLOSURE.md`) and nothing else. The log prints counts, statuses and
 outbox ids only.
+## privacy-retention: weekly retention proposals (SEC-011)
+
+| | |
+|---|---|
+| Function | `retention_propose_job(dry_run boolean default false, batch int default 50)` (migration 0070) |
+| Command and rule | `job/propose_retention`, rule `R-RETAIN-001` (`security/autonomy`), kill switch `AUTONOMY_OFF_R-RETAIN-001` |
+| Schedule | `.github/workflows/retention-propose.yml`, 05:41 UTC on Mondays (started by `.github/cron/dispatch.mjs`), from main only, or run by hand with a dry run |
+| Script | `blueprint/core/jobs/retention_propose.sh [--dry-run] [psql connection arguments]`; `RETENTION_BATCH` sets the batch |
+| Writes | one `retention_batch` process with one review task for the `privacy_officer` role, and one `svc.privacy-retention.retention_run` event per call. It erases nothing |
+
+The job only proposes. Each call refuses anyone but the account's login, refuses unless the policy lists
+`job/propose_retention` as `rule_completed` and the account holds it, stops on a kill switch (logged), and takes at
+most `batch` subjects (200 at most) that are past their period in `security/privacy/retention.csv` and held by
+nothing: a person all of whose employments ended 6 years ago or more, and a rejected hire 6 months old or more. It
+checks the row ceiling against that count and opens one inbox task listing ids, public ids and the date each period
+ended, never a name. A subject already in a waiting batch, or in one denied in the last 30 days, is left out. A run
+checks at most 1,000 subjects, oldest first; one held for good (history from before chain text version 2) is left
+out before that count, and the result and the run's event give `scanned` and `held`, so a queue that is mostly held
+is visible in the log.
+
+A privacy officer approves or denies the task in the inbox, as a person. On approval `core_erase` runs for each
+subject under that officer's name with every hold and gate checked again; what cannot go (a hold that appeared since,
+the officer's own record, one the officer acted in) is skipped with the reason and proposed again by a later run.
+One `retention.batch_decided` event records the outcome.
+
+Set it up as for leave-accrue above, with the login `svc_privacy_retention`, the account name `privacy-retention`,
+the command `job/propose_retention`, a row ceiling of 200 or less, an owner who is the privacy lead, and the secret
+`CORE_RETENTION_JOB_DATABASE_URL` in the `core-jobs` environment.

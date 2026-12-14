@@ -23,6 +23,8 @@ sold, so no sign-off is sought for now (owner, 2026-12-02). The Apache License g
 the rights it states for the project's own work.
 
 Third-party open source keeps its own licence: vendor/duckdb/ is DuckDB-Wasm (MIT licence).
+engine/schemas/xero/payroll-uk.extract.json is an extract of Xero's Payroll UK OpenAPI schema (MIT licence, copyright (c)
+2017 Xero Developer API; engine/schemas/xero/SOURCE.md).
 Operation names were cross-checked against github.com/AnmolPanchal/Workday.WebServices (MIT licence, copyright 2018
 Matteo Fabbri); only links to it are kept.
 

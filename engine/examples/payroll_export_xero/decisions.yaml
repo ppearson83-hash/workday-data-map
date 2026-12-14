@@ -1,0 +1,61 @@
+# Analyst decisions for the period payroll export (HR-010). Every value is a key of the hand-off the core gives
+# (payroll_export_plan; the contract is in engine/ie/payroll_export.py) or a launch parameter. The provider's own ids
+# (payroll calendar, earnings rate) are set up in Xero once per company and passed as launch parameters.
+fields:
+  first_name: {source: {kind: input, key: first_name}, transform: [{op: trim}], security: {class: internal}}
+  last_name: {source: {kind: input, key: last_name}, transform: [{op: trim}], security: {class: internal}}
+  date_of_birth:
+    source: {kind: input, key: date_of_birth}
+    transform: [{op: date, to: YYYY-MM-DD}]
+    security: {class: gov_id}
+    note: "Date of birth is class statutory in the core; the engine's nearest class is gov_id, so it is masked in committed test output"
+  gender:
+    source: {kind: input, key: legal_sex}
+    transform:
+      - {op: trim}
+      - {op: map, values: {Male: M, Female: F}, else: ""}
+    security: {class: gov_id}
+    note: "Legal sex as the core holds it (Female, Male, X; not known sends nothing). Values Xero cannot carry follow decision DEC-001: sent blank and listed; nothing is recoded, and gender identity is never read."
+  email:
+    source: {kind: input, key: email}
+    transform: [{op: trim}]
+    security: {class: internal}
+    send_reason: "The provider sends the payslip notice and the employee's sign-in invitation to this address"
+  employee_start_date:
+    source: {kind: input, key: start_date}
+    transform: [{op: date, to: YYYY-MM-DD}]
+    security: {class: employment}
+    send_reason: "Pay for a starter is pro-rated from the start date"
+  end_date:
+    source: {kind: input, key: end_date}
+    transform: [{op: date, to: YYYY-MM-DD}]
+    security: {class: employment}
+    send_reason: "Final pay for a leaver is worked out to the last day employed"
+  employee_number: {source: {kind: input, key: employee_number}, security: {class: internal}}
+  start_date: {source: {kind: input, key: start_date}, transform: [{op: date, to: YYYY-MM-DD}], security: {class: employment}}
+  payroll_calendar_id: {source: {kind: parameter, name: payroll_calendar_id}}
+  annual_salary:
+    source: {kind: input, key: annual_salary}
+    transform: [{op: number, decimals: 2}]
+    security: {class: compensation}
+    note: "Base pay as a yearly amount, as the core's people analytics annualise it (rpt_annualise)"
+  effective_from: {source: {kind: input, key: salary_effective_from}, transform: [{op: date, to: YYYY-MM-DD}], security: {class: compensation}}
+  payment_type:
+    source: {kind: input, key: payment_type}
+    transform: [{op: trim}]
+    security: {class: compensation}
+  earnings_rate_id: {source: {kind: parameter, name: earnings_rate_id}}
+security:
+  group: {type: constrained, scope: "The company whose payroll period is exported"}
+  transport: {encryption: tls, credential_owner: "Payroll lead (holds the provider API connection; rotates it on the provider's notice)"}
+  owners: {integration_owner: "HR systems lead", data_owner: "Payroll lead"}
+  exceptions: []
+  no_exceptions_reason: "The file is made from the core's payroll export hand-off; no integration system user or Workday setting is involved"
+
+# Values used only by the automated test run (synthetic, not tenant data)
+test_parameters:
+  company_code: "DEMO-SYN"
+  period_end: "2026-11-30"
+  export_version: "1"
+  payroll_calendar_id: "00000000-0000-4000-8000-0000000000c1"
+  earnings_rate_id: "00000000-0000-4000-8000-0000000000e1"

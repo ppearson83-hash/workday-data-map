@@ -1,0 +1,137 @@
+{
+  "employees": [
+    {
+      "employee": {
+        "firstName": "Aisha",
+        "lastName": "O'Neill",
+        "dateOfBirth": "********10",
+        "gender": "M",
+        "email": "person0@example.com",
+        "startDate": "2010-01-01"
+      },
+      "employment": {
+        "employeeNumber": "E10021",
+        "startDate": "2010-01-01",
+        "payrollCalendarID": "00000000-0000-4000-8000-0000000000c1"
+      },
+      "salaryAndWages": {
+        "annualSalary": 42935.12,
+        "effectiveFrom": "2026-11-01",
+        "paymentType": "Salary",
+        "status": "Active",
+        "earningsRateID": "00000000-0000-4000-8000-0000000000e1"
+      }
+    },
+    {
+      "employee": {
+        "firstName": "Tom",
+        "lastName": "Patel",
+        "dateOfBirth": "********11",
+        "gender": "F",
+        "email": "person1@example.com",
+        "startDate": "2011-02-01"
+      },
+      "employment": {
+        "employeeNumber": "E10022",
+        "startDate": "2011-02-01",
+        "payrollCalendarID": "00000000-0000-4000-8000-0000000000c1"
+      },
+      "salaryAndWages": {
+        "annualSalary": 29615.39,
+        "effectiveFrom": "2026-11-02",
+        "paymentType": "Hourly",
+        "status": "Active",
+        "earningsRateID": "00000000-0000-4000-8000-0000000000e1"
+      }
+    },
+    {
+      "employee": {
+        "firstName": "Siobh\u00e1n",
+        "lastName": "Smith-Jones",
+        "dateOfBirth": "********12",
+        "gender": "M",
+        "email": "person2@example.com",
+        "startDate": "2012-03-01",
+        "endDate": "2026-11-15"
+      },
+      "employment": {
+        "employeeNumber": "E10023",
+        "startDate": "2012-03-01",
+        "payrollCalendarID": "00000000-0000-4000-8000-0000000000c1"
+      },
+      "salaryAndWages": {
+        "annualSalary": 68121.95,
+        "effectiveFrom": "2026-11-03",
+        "paymentType": "Salary",
+        "status": "Active",
+        "earningsRateID": "00000000-0000-4000-8000-0000000000e1"
+      }
+    },
+    {
+      "employee": {
+        "firstName": "Raj",
+        "lastName": "Nowak",
+        "dateOfBirth": "********13",
+        "gender": "",
+        "email": "person3@example.com",
+        "startDate": "2013-04-01"
+      },
+      "employment": {
+        "employeeNumber": "E10024",
+        "startDate": "2013-04-01",
+        "payrollCalendarID": "00000000-0000-4000-8000-0000000000c1"
+      },
+      "salaryAndWages": {
+        "annualSalary": 23577.59,
+        "effectiveFrom": "2026-11-04",
+        "paymentType": "Hourly",
+        "status": "Active",
+        "earningsRateID": "00000000-0000-4000-8000-0000000000e1"
+      }
+    },
+    {
+      "employee": {
+        "firstName": "Emma",
+        "lastName": "MacDonald",
+        "dateOfBirth": "********14",
+        "gender": "M",
+        "email": "person4@example.com",
+        "startDate": "2014-05-01"
+      },
+      "employment": {
+        "employeeNumber": "E10025",
+        "startDate": "2014-05-01",
+        "payrollCalendarID": "00000000-0000-4000-8000-0000000000c1"
+      },
+      "salaryAndWages": {
+        "annualSalary": 59262.91,
+        "effectiveFrom": "2026-11-05",
+        "paymentType": "Salary",
+        "status": "Active",
+        "earningsRateID": "00000000-0000-4000-8000-0000000000e1"
+      }
+    },
+    {
+      "employee": {
+        "firstName": "Kwame",
+        "lastName": "Okafor",
+        "dateOfBirth": "********15",
+        "gender": "F",
+        "email": "person5@example.com",
+        "startDate": "2015-06-01"
+      },
+      "employment": {
+        "employeeNumber": "E10026",
+        "startDate": "2015-06-01",
+        "payrollCalendarID": "00000000-0000-4000-8000-0000000000c1"
+      },
+      "salaryAndWages": {
+        "annualSalary": 46158.05,
+        "effectiveFrom": "2026-11-06",
+        "paymentType": "Hourly",
+        "status": "Active",
+        "earningsRateID": "00000000-0000-4000-8000-0000000000e1"
+      }
+    }
+  ]
+}
