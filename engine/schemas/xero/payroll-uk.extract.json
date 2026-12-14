@@ -1,0 +1,440 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$comment": "Extract of the component schemas of Xero Payroll UK (OpenAPI), MIT licence, copyright (c) 2017 Xero Developer API. Rebuilt by engine/schemas/xero/extract.py; do not edit by hand.",
+ "source": {
+  "url": "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/154bf85f474d233d4d65d224690774e5e2504b95/xero-payroll-uk.yaml",
+  "commit": "154bf85f474d233d4d65d224690774e5e2504b95",
+  "sha256": "3443def67dde52c7c6b6da3a591e58a6590aaf63248a34d3b31e75a10ecf5298",
+  "title": "Xero Payroll UK",
+  "version": "21.0.0",
+  "licence": "MIT",
+  "components": [
+   "Address",
+   "ContractType",
+   "Contracts",
+   "DevelopmentalRoleDetails",
+   "Employee",
+   "Employment",
+   "EmploymentStatus",
+   "NICategory",
+   "NICategoryLetter",
+   "SalaryAndWage"
+  ]
+ },
+ "$defs": {
+  "Address": {
+   "type": "object",
+   "required": [
+    "addressLine1",
+    "city",
+    "postCode"
+   ],
+   "properties": {
+    "addressLine1": {
+     "description": "Address line 1 for employee home address",
+     "type": "string"
+    },
+    "addressLine2": {
+     "description": "Address line 2 for employee home address",
+     "type": "string"
+    },
+    "city": {
+     "description": "Suburb for employee home address",
+     "type": "string"
+    },
+    "postCode": {
+     "description": "PostCode for employee home address",
+     "type": "string"
+    },
+    "countryName": {
+     "description": "Country of HomeAddress",
+     "type": "string"
+    }
+   }
+  },
+  "ContractType": {
+   "description": "The contract type of the employee.",
+   "type": "string",
+   "enum": [
+    "FullTime",
+    "PartTime",
+    "ZeroHour",
+    "Unspecified"
+   ]
+  },
+  "Contracts": {
+   "type": "object",
+   "required": [
+    "startDate",
+    "employmentStatus",
+    "contractType"
+   ],
+   "properties": {
+    "startDate": {
+     "description": "The contract start date of the employee. This will be locked once an employee has been paid and cannot be changed (YYYY-MM-DD)",
+     "type": "string",
+     "format": "date"
+    },
+    "employmentStatus": {
+     "$ref": "#/$defs/EmploymentStatus"
+    },
+    "contractType": {
+     "$ref": "#/$defs/ContractType"
+    },
+    "publicKey": {
+     "description": "The public key of the contract. Public key is required if the intention is to edit an existing contract. If no key is supplied a new contract will be created",
+     "type": "string",
+     "format": "uuid"
+    },
+    "isFixedTerm": {
+     "description": "describes whether the contract is fixed term (required if trying to create Fixed term contract)",
+     "type": "boolean"
+    },
+    "fixedTermEndDate": {
+     "description": "The fixed term end date of the employee. Not required if isFixedTerm is false or not provided (required if trying to create Fixed term contract)",
+     "type": "string",
+     "format": "date"
+    },
+    "developmentalRoleDetails": {
+     "$ref": "#/$defs/DevelopmentalRoleDetails"
+    }
+   }
+  },
+  "DevelopmentalRoleDetails": {
+   "type": "object",
+   "required": [
+    "startDate",
+    "endDate",
+    "developmentalRole"
+   ],
+   "properties": {
+    "startDate": {
+     "description": "The start date of the developmental role",
+     "type": "string",
+     "format": "date"
+    },
+    "endDate": {
+     "description": "The end date of the developmental role",
+     "type": "string",
+     "format": "date"
+    },
+    "developmentalRole": {
+     "description": "The developmental role type - \"Apprentice\" is the only supported role currently",
+     "type": "string"
+    },
+    "publicKey": {
+     "description": "The public key of the developmental role. Public key is required if the intention is to edit an existing developmental role. If no key is supplied a new developmental role will be created",
+     "type": "string",
+     "format": "uuid"
+    }
+   }
+  },
+  "Employee": {
+   "type": "object",
+   "required": [
+    "title",
+    "firstName",
+    "lastName",
+    "dateOfBirth",
+    "gender",
+    "address"
+   ],
+   "properties": {
+    "employeeID": {
+     "description": "Xero unique identifier for the employee",
+     "type": "string",
+     "format": "uuid"
+    },
+    "title": {
+     "description": "Title of the employee",
+     "type": "string"
+    },
+    "firstName": {
+     "description": "First name of employee",
+     "type": "string"
+    },
+    "lastName": {
+     "description": "Last name of employee",
+     "type": "string"
+    },
+    "dateOfBirth": {
+     "description": "Date of birth of the employee (YYYY-MM-DD)",
+     "type": "string",
+     "format": "date"
+    },
+    "address": {
+     "$ref": "#/$defs/Address"
+    },
+    "email": {
+     "description": "The email address for the employee",
+     "type": "string"
+    },
+    "gender": {
+     "description": "The employee’s gender",
+     "type": "string",
+     "enum": [
+      "M",
+      "F"
+     ]
+    },
+    "phoneNumber": {
+     "description": "Employee phone number",
+     "type": "string"
+    },
+    "startDate": {
+     "description": "Employment start date of the employee at the time it was requested",
+     "type": "string",
+     "format": "date"
+    },
+    "endDate": {
+     "description": "Employment end date of the employee at the time it was requested",
+     "type": "string",
+     "format": "date"
+    },
+    "payrollCalendarID": {
+     "description": "Xero unique identifier for the payroll calendar of the employee",
+     "type": "string",
+     "format": "uuid"
+    },
+    "updatedDateUTC": {
+     "description": "UTC timestamp of last update to the employee",
+     "type": "string",
+     "format": "date-time"
+    },
+    "createdDateUTC": {
+     "description": "UTC timestamp when the employee was created in Xero",
+     "type": "string",
+     "format": "date-time"
+    },
+    "niCategory": {
+     "$ref": "#/$defs/NICategoryLetter"
+    },
+    "niCategories": {
+     "description": "The employee's NI categories",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/NICategory"
+     }
+    },
+    "nationalInsuranceNumber": {
+     "description": "National insurance number of the employee",
+     "type": "string"
+    },
+    "isOffPayrollWorker": {
+     "description": "Whether the employee is an off payroll worker",
+     "type": "boolean"
+    },
+    "contracts": {
+     "description": "The employee's contracts",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Contracts"
+     }
+    }
+   }
+  },
+  "Employment": {
+   "type": "object",
+   "required": [
+    "payrollCalendarID",
+    "startDate",
+    "employeeNumber",
+    "niCategories"
+   ],
+   "properties": {
+    "payrollCalendarID": {
+     "description": "Xero unique identifier for the payroll calendar of the employee",
+     "type": "string",
+     "format": "uuid"
+    },
+    "startDate": {
+     "description": "Start date of the employment (YYYY-MM-DD)",
+     "type": "string",
+     "format": "date"
+    },
+    "employeeNumber": {
+     "description": "The employment number of the employee",
+     "type": "string"
+    },
+    "niCategory": {
+     "$ref": "#/$defs/NICategoryLetter"
+    },
+    "niCategories": {
+     "description": "The employee's NI categories",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/NICategory"
+     }
+    },
+    "contracts": {
+     "description": "The employee's contracts",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Contracts"
+     }
+    }
+   }
+  },
+  "EmploymentStatus": {
+   "description": "The employment status of the employee.",
+   "type": "string",
+   "enum": [
+    "Employee",
+    "Worker",
+    "Unspecified",
+    "OffPayrollWorker"
+   ]
+  },
+  "NICategory": {
+   "type": "object",
+   "required": [
+    "niCategory",
+    "workplacePostcode"
+   ],
+   "properties": {
+    "startDate": {
+     "description": "The start date of the NI category (YYYY-MM-DD)",
+     "type": "string",
+     "format": "date"
+    },
+    "niCategory": {
+     "$ref": "#/$defs/NICategoryLetter"
+    },
+    "niCategoryID": {
+     "description": "Xero unique identifier for the NI category",
+     "type": "number"
+    },
+    "dateFirstEmployedAsCivilian": {
+     "description": "The date in which the employee was first employed as a civilian (YYYY-MM-DD)",
+     "type": "string",
+     "format": "date"
+    },
+    "workplacePostcode": {
+     "description": "The workplace postcode",
+     "type": "string"
+    }
+   },
+   "oneOf": [
+    {
+     "required": [
+      "workplacePostcode"
+     ],
+     "properties": {
+      "niCategory": {
+       "enum": [
+        "F",
+        "I",
+        "L",
+        "S",
+        "N",
+        "E",
+        "D",
+        "K"
+       ]
+      }
+     }
+    },
+    {
+     "required": [
+      "dateFirstEmployedAsCivilian"
+     ],
+     "properties": {
+      "niCategory": {
+       "enum": [
+        "V"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "NICategoryLetter": {
+   "description": "The employee's NI Category letter.",
+   "type": "string",
+   "enum": [
+    "A",
+    "B",
+    "C",
+    "F",
+    "H",
+    "I",
+    "J",
+    "L",
+    "M",
+    "S",
+    "V",
+    "X",
+    "Z",
+    "D",
+    "E",
+    "K",
+    "N"
+   ]
+  },
+  "SalaryAndWage": {
+   "type": "object",
+   "required": [
+    "earningsRateID",
+    "numberOfUnitsPerWeek",
+    "effectiveFrom",
+    "annualSalary",
+    "status",
+    "paymentType"
+   ],
+   "properties": {
+    "salaryAndWagesID": {
+     "description": "Xero unique identifier for a salary and wages record",
+     "type": "string",
+     "format": "uuid"
+    },
+    "earningsRateID": {
+     "description": "Xero unique identifier for an earnings rate",
+     "type": "string",
+     "format": "uuid"
+    },
+    "numberOfUnitsPerWeek": {
+     "description": "The Number of Units per week for the corresponding salary and wages",
+     "type": "number",
+     "format": "double"
+    },
+    "ratePerUnit": {
+     "description": "The rate of each unit for the corresponding salary and wages",
+     "type": "number",
+     "format": "double"
+    },
+    "numberOfUnitsPerDay": {
+     "description": "The Number of Units per day for the corresponding salary and wages",
+     "type": "number",
+     "format": "double"
+    },
+    "effectiveFrom": {
+     "description": "The effective date of the corresponding salary and wages",
+     "type": "string",
+     "format": "date"
+    },
+    "annualSalary": {
+     "description": "The annual salary",
+     "type": "number",
+     "format": "double"
+    },
+    "status": {
+     "description": "The current status of the corresponding salary and wages",
+     "type": "string",
+     "enum": [
+      "Active",
+      "Pending",
+      "History"
+     ]
+    },
+    "paymentType": {
+     "description": "The type of the payment of the corresponding salary and wages",
+     "type": "string",
+     "enum": [
+      "Salary",
+      "Hourly"
+     ]
+    }
+   }
+  }
+ }
+}

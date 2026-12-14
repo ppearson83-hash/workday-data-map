@@ -1,0 +1,282 @@
+map:
+  map_version: map-5a732fa309
+  built_at: '2026-12-01'
+  data_files_sha256:
+    columns.parquet: 9921a4441219aa5fc73d6fe73537ba527a17d7d6a7b363ef3af2341e7afc898d
+    tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
+    apis.parquet: 4fbb9ef57716dc859777f04390acff56dc26daaa15441de2c855fab2d11e9c7a
+    domains.parquet: fe36a269bc785a6561aca27dad49cc7fdaffb27b0f0ac2cde39ba830e9c6f9b4
+  data_files_not_matching_manifest: []
+spec_id: payroll-export-xero-uk
+fields:
+- record: employee
+  field_id: first_name
+  name: employee.firstName
+  seq: 1
+  type: string
+  required: M
+  alias: first_name
+  review: []
+  concept: person.legal_first_name
+  match: decision
+  source:
+    kind: input
+    key: first_name
+    confidence: high
+  transform:
+  - op: trim
+  class: internal
+- record: employee
+  field_id: last_name
+  name: employee.lastName
+  seq: 2
+  type: string
+  required: M
+  alias: last_name
+  review: []
+  concept: person.legal_last_name
+  match: decision
+  source:
+    kind: input
+    key: last_name
+    confidence: high
+  transform:
+  - op: trim
+  class: internal
+- record: employee
+  field_id: date_of_birth
+  name: employee.dateOfBirth
+  seq: 3
+  type: date
+  required: M
+  alias: date_of_birth
+  review: []
+  concept: person.date_of_birth
+  note: Date of birth is class statutory in the core; the engine's nearest class is gov_id, so it is masked in committed test output
+  match: decision
+  source:
+    kind: input
+    key: date_of_birth
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  class: gov_id
+- record: employee
+  field_id: gender
+  name: employee.gender
+  seq: 4
+  type: enum
+  required: M
+  alias: legal_sex
+  review: []
+  concept: person.gender
+  note: 'Legal sex as the core holds it (Female, Male, X; not known sends nothing). Values Xero cannot carry follow decision DEC-001: sent blank
+    and listed; nothing is recoded, and gender identity is never read.'
+  match: decision
+  source:
+    kind: input
+    key: legal_sex
+    confidence: high
+  transform:
+  - op: trim
+  - op: map
+    values:
+      Male: M
+      Female: F
+    else: ''
+  decision: DEC-001
+  class: gov_id
+- record: employee
+  field_id: email
+  name: employee.email
+  seq: 5
+  type: string
+  required: O
+  alias: email
+  review: []
+  concept: contact.email_work
+  match: decision
+  source:
+    kind: input
+    key: email
+    confidence: high
+  transform:
+  - op: trim
+  send_reason: The provider sends the payslip notice and the employee's sign-in invitation to this address
+  class: internal
+- record: employee
+  field_id: employee_start_date
+  name: employee.startDate
+  seq: 6
+  type: date
+  required: O
+  alias: start_date
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: input
+    key: start_date
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  send_reason: Pay for a starter is pro-rated from the start date
+  class: employment
+- record: employee
+  field_id: end_date
+  name: employee.endDate
+  seq: 7
+  type: date
+  required: O
+  alias: end_date
+  review: []
+  concept: worker.termination_date
+  match: decision
+  source:
+    kind: input
+    key: end_date
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  send_reason: Final pay for a leaver is worked out to the last day employed
+  class: employment
+- record: employee
+  field_id: employee_number
+  name: employment.employeeNumber
+  seq: 8
+  type: string
+  required: M
+  alias: employee_number
+  review: []
+  concept: worker.employee_id
+  match: decision
+  source:
+    kind: input
+    key: employee_number
+    confidence: high
+  transform: []
+  class: internal
+- record: employee
+  field_id: start_date
+  name: employment.startDate
+  seq: 9
+  type: date
+  required: M
+  alias: start_date
+  review: []
+  concept: worker.hire_date
+  match: decision
+  source:
+    kind: input
+    key: start_date
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  class: employment
+- record: employee
+  field_id: payroll_calendar_id
+  name: employment.payrollCalendarID
+  seq: 10
+  type: string
+  required: M
+  alias: payroll_calendar_id
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: payroll_calendar_id
+    confidence: high
+  transform: []
+  class: internal
+- record: employee
+  field_id: annual_salary
+  name: salaryAndWages.annualSalary
+  seq: 11
+  type: decimal
+  required: M
+  alias: annual_salary
+  review: []
+  concept: compensation.annual_salary
+  note: Base pay as a yearly amount, as the core's people analytics annualise it (rpt_annualise)
+  match: decision
+  source:
+    kind: input
+    key: annual_salary
+    confidence: high
+  transform:
+  - op: number
+    decimals: 2
+  class: compensation
+- record: employee
+  field_id: effective_from
+  name: salaryAndWages.effectiveFrom
+  seq: 12
+  type: date
+  required: M
+  alias: salary_effective_from
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: input
+    key: salary_effective_from
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  class: compensation
+- record: employee
+  field_id: payment_type
+  name: salaryAndWages.paymentType
+  seq: 13
+  type: enum
+  required: M
+  alias: payment_type
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: input
+    key: payment_type
+    confidence: high
+  transform:
+  - op: trim
+  class: compensation
+- record: employee
+  field_id: status
+  name: salaryAndWages.status
+  seq: 14
+  type: enum
+  required: M
+  alias: status
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: constant
+    value: Active
+    confidence: high
+  transform: []
+  class: public
+- record: employee
+  field_id: earnings_rate_id
+  name: salaryAndWages.earningsRateID
+  seq: 15
+  type: string
+  required: M
+  alias: earnings_rate_id
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: parameter
+    name: earnings_rate_id
+    confidence: high
+  transform: []
+  class: internal
+minimised: []

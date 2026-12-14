@@ -1,6 +1,6 @@
 """Generic runtime: executes mapping.yaml against a Workday RaaS JSON extract and writes the supplier file.
 No per-supplier code: the same function runs every integration (serverless job, iPaaS step, or CLI)."""
-import json
+import json, re, uuid
 from decimal import Decimal, InvalidOperation
 from lxml import etree
 from . import transforms
@@ -110,6 +110,41 @@ def step(cur, k):
     return cur.setdefault(k, {})
 
 
+class JsonNumber(str):
+    """A number to be written into a JSON document with the digits it has: 52500.00 stays 52500.00 (money.py: an amount
+    is exact decimal text, never a binary float, which would write 52500.0 and cannot hold every pence value)."""
+
+
+JSON_INT = re.compile(r'-?(0|[1-9]\d*)')
+JSON_DECIMAL = re.compile(r'-?(0|[1-9]\d*)(\.\d+)?')
+
+
+def json_number(typ, v):
+    """HR-010: a decimal or integer field is a JSON number, as a published JSON schema types it (the validator already
+    read it that way). The text is written unchanged, digit for digit. Anything that is not a plain JSON number
+    (a leading zero, an exponent, a word) stays text, so the validator reports it instead of the runtime hiding it."""
+    if (typ == 'integer' and JSON_INT.fullmatch(v)) or (typ == 'decimal' and JSON_DECIMAL.fullmatch(v)):
+        return JsonNumber(v)
+    return v
+
+
+def json_dumps(doc, **kw):
+    """json.dumps, with every JsonNumber written as its own text. The standard encoder writes numbers only from int
+    and float, so each one goes in as a string under a mark no data can hold (random per call) and the quotes and
+    the mark come off afterwards."""
+    mark = uuid.uuid4().hex
+
+    def swap(o):
+        if isinstance(o, JsonNumber):
+            return f'{mark}{o}'
+        if isinstance(o, dict):
+            return {k: swap(x) for k, x in o.items()}
+        if isinstance(o, list):
+            return [swap(x) for x in o]
+        return o
+    return re.sub(rf'"{mark}(-?[0-9.]+)"', r'\1', json.dumps(swap(doc), **kw))
+
+
 def render(spec, mapping, entries, params=None):
     params = params or {}
     fmt = spec['format']
@@ -151,9 +186,9 @@ def render(spec, mapping, entries, params=None):
                 cur, keys = obj, json_keys(path)
                 for k in keys[:-1]:
                     cur = step(cur, k)
-                cur[keys[-1]] = (v.lower() == 'true') if r['type'] == 'boolean' and v.lower() in ('true', 'false') else v
+                cur[keys[-1]] = (v.lower() == 'true') if r['type'] == 'boolean' and v.lower() in ('true', 'false') else json_number(r['type'], v)
             res.append(obj)
-        return json.dumps({fmt.get('root', 'records'): res}, indent=2) + '\n'
+        return json_dumps({fmt.get('root', 'records'): res}, indent=2) + '\n'
     if t == 'xml':
         return xml_render(spec, mapping, entries, params, nl)
     raise ValueError(f'format {t} not supported by runtime')

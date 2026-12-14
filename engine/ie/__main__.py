@@ -6,9 +6,11 @@ python3 -m ie export <integration folder>   (FDD, TDD, disclosure record and sta
 python3 -m ie signoff <integration folder>  (write signoff.yaml for the current mapping, for the owners to sign; INT-015)
 python3 -m ie target <area> <table>         (a blueprint table as an extract spec.yaml, printed; INT-019)
 python3 -m ie payment-run <run.json> <dir>  (a released payment run as pain.001 run inputs, outside git; FIN-012)
-python3 -m ie camt053 <statement.xml>       (a camt.053 statement, taken whole only if it balances; FIN-012)"""
+python3 -m ie camt053 <statement.xml>       (a camt.053 statement, taken whole only if it balances; FIN-012)
+python3 -m ie payroll-export <plan.json> <dir> --payroll-calendar-id ID --earnings-rate-id ID
+                                            (a payroll period from the core as export run inputs and report; HR-010)
+python3 -m ie payroll-export-verify <plan.json> <file>   (the file's sha256 for the export record; HR-010)"""
 import json, sys
-from . import build
 
 if __name__ == '__main__':
     if len(sys.argv) >= 3 and sys.argv[1] == 'ingest':
@@ -17,6 +19,9 @@ if __name__ == '__main__':
     if len(sys.argv) >= 2 and sys.argv[1] == 'payment-run':
         from . import payment_run
         sys.exit(payment_run.main(sys.argv[2:]))
+    if len(sys.argv) >= 2 and sys.argv[1] in ('payroll-export', 'payroll-export-verify'):
+        from . import payroll_export
+        sys.exit((payroll_export.main if sys.argv[1] == 'payroll-export' else payroll_export.verify)(sys.argv[2:]))
     if len(sys.argv) >= 2 and sys.argv[1] == 'camt053':
         from . import camt053
         sys.exit(camt053.main(sys.argv[2:]))
@@ -55,6 +60,7 @@ if __name__ == '__main__':
         sys.exit(0)
     if len(sys.argv) < 3 or sys.argv[1] != 'build':
         sys.exit(__doc__)
+    from . import build   # imported here: the run-time commands above need none of the build's packages
     bad = []
     for folder in sys.argv[2:]:
         try:

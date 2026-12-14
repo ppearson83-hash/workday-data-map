@@ -1,0 +1,176 @@
+{
+  "integration": "INT_PAYROLL_EXPORT_XERO_UK_Outbound",
+  "spec": "payroll-export-xero-uk",
+  "direction": "outbound",
+  "recipient": "Xero Payroll UK (period payroll export)",
+  "issg_name": "ISSG_INT_PAYROLL_EXPORT_XERO_UK_Outbound",
+  "group": {
+    "type": "constrained",
+    "scope": "The company whose payroll period is exported"
+  },
+  "domains": [],
+  "permission": "Get only",
+  "classes_sent": {
+    "public": [
+      "salaryAndWages.status"
+    ],
+    "internal": [
+      "employee.email",
+      "employee.firstName",
+      "employee.lastName",
+      "employment.employeeNumber",
+      "employment.payrollCalendarID",
+      "salaryAndWages.earningsRateID"
+    ],
+    "employment": [
+      "employee.endDate",
+      "employee.startDate",
+      "employment.startDate"
+    ],
+    "compensation": [
+      "salaryAndWages.annualSalary",
+      "salaryAndWages.effectiveFrom",
+      "salaryAndWages.paymentType"
+    ],
+    "gov_id": [
+      "employee.dateOfBirth",
+      "employee.gender"
+    ]
+  },
+  "highest_class": "gov_id",
+  "fields": [
+    {
+      "record": "employee",
+      "field_id": "first_name",
+      "name": "employee.firstName",
+      "source": "input",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "employee",
+      "field_id": "last_name",
+      "name": "employee.lastName",
+      "source": "input",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "employee",
+      "field_id": "date_of_birth",
+      "name": "employee.dateOfBirth",
+      "source": "input",
+      "domain": null,
+      "class": "gov_id"
+    },
+    {
+      "record": "employee",
+      "field_id": "gender",
+      "name": "employee.gender",
+      "source": "input",
+      "domain": null,
+      "class": "gov_id"
+    },
+    {
+      "record": "employee",
+      "field_id": "email",
+      "name": "employee.email",
+      "source": "input",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "employee",
+      "field_id": "employee_start_date",
+      "name": "employee.startDate",
+      "source": "input",
+      "domain": null,
+      "class": "employment"
+    },
+    {
+      "record": "employee",
+      "field_id": "end_date",
+      "name": "employee.endDate",
+      "source": "input",
+      "domain": null,
+      "class": "employment"
+    },
+    {
+      "record": "employee",
+      "field_id": "employee_number",
+      "name": "employment.employeeNumber",
+      "source": "input",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "employee",
+      "field_id": "start_date",
+      "name": "employment.startDate",
+      "source": "input",
+      "domain": null,
+      "class": "employment"
+    },
+    {
+      "record": "employee",
+      "field_id": "payroll_calendar_id",
+      "name": "employment.payrollCalendarID",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "employee",
+      "field_id": "annual_salary",
+      "name": "salaryAndWages.annualSalary",
+      "source": "input",
+      "domain": null,
+      "class": "compensation"
+    },
+    {
+      "record": "employee",
+      "field_id": "effective_from",
+      "name": "salaryAndWages.effectiveFrom",
+      "source": "input",
+      "domain": null,
+      "class": "compensation"
+    },
+    {
+      "record": "employee",
+      "field_id": "payment_type",
+      "name": "salaryAndWages.paymentType",
+      "source": "input",
+      "domain": null,
+      "class": "compensation"
+    },
+    {
+      "record": "employee",
+      "field_id": "status",
+      "name": "salaryAndWages.status",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "employee",
+      "field_id": "earnings_rate_id",
+      "name": "salaryAndWages.earningsRateID",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    }
+  ],
+  "transport": {
+    "method": "https_api",
+    "encryption": "tls",
+    "credential_owner": "Payroll lead (holds the provider API connection; rotates it on the provider's notice)"
+  },
+  "exceptions": [],
+  "owners": {
+    "integration_owner": "HR systems lead",
+    "data_owner": "Payroll lead"
+  },
+  "exposure_ratio_limit": 10,
+  "warnings": [],
+  "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
+}

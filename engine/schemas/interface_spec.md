@@ -25,6 +25,11 @@ format:
   root: "Resources"                 # json/xml: container element; xml may give a path (Document/CstmrCdtTrfInitn)
   namespace: "urn:..."              # xml: default namespace of every element (FIN-012)
   xsd: iso20022/pain.001.001.09.xsd # xml: published schema under engine/schemas/ the validator applies first
+  json_schema:                      # json: a committed supplier schema under engine/schemas/, applied after the spec's checks (HR-010)
+    file: xero/payroll-uk.extract.json
+    sha256: "..."                   # of that file; a different file is an error
+    parts: {employee: Employee}     # key of each record: schema component (#/$defs/...)
+    not_held: [employee.title]      # required by the supplier, not held by the source: counted in the report, not failed
 transport:
   method: sftp | https_api | email | portal_upload
   frequency: "per pay period"
@@ -36,7 +41,7 @@ delta:                              # outbound, optional (INT-005): how `ie.host
     keep: [external_id, user_name]  # fields sent with the values delivered last time (the key always is)
     set: {active: "false"}          # fields sent with these values; every other extract field is blank
 money:                              # outbound, optional (INT-017): pay, pension or payment files tie to a source total
-  control_source: pay_results       # pay_results | payment_run | ledger_control: where --control's figures come from
+  control_source: pay_results       # pay_results | payment_run | ledger_control | payroll_export: where --control's figures come from
   amounts: [employer_contributions_amount]   # detail decimal/integer fields whose totals must equal the source's
   period: [employer_id, pay_period_end]      # launch parameters naming one period's file (released once)
 context:                            # facts the layout can't show; inbound specs name their target here (INT-009)

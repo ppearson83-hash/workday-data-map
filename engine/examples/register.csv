@@ -56,6 +56,18 @@ payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),Pay c
 payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),Cdtr,Cdtr,contact,no
 payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),IBAN,CdtrAcct,bank,no
 payment_pain001,Supplier payment file (ISO 20022 pain.001 credit transfer),Ustrd,Ustrd,internal,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Legal first name,employee.firstName,internal,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Legal last name (surname),employee.lastName,internal,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Date of birth,employee.dateOfBirth,gov_id,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Gender (legal or sex),employee.gender,gov_id,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Work email address,employee.email,internal,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Start date,employee.startDate,employment,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Termination or leaving date,employee.endDate,employment,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Employee ID or payroll number,employment.employeeNumber,internal,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Hire date (most recent),employment.startDate,employment,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Annual base salary,salaryAndWages.annualSalary,compensation,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Effective from,salaryAndWages.effectiveFrom,compensation,no
+payroll_export_xero,Xero Payroll UK (period payroll export),Payment type,salaryAndWages.paymentType,compensation,no
 scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Employee ID or payroll number,externalId,employment,no
 scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),User name or login,userName,internal,no
 scim,SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint),Preferred first name,name.givenName,public,no

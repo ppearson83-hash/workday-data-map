@@ -63,6 +63,8 @@ migration,table,reason
 0065_pay_corrections_need_approval.sql,bp_action_policy,HR-032 lets HR partners and HR admins start a pay correction
 0065_pay_corrections_need_approval.sql,catalog_column_class,HR-032 register row (hr_pay_fix_approved) loaded by the policy file migrate.sh applies
 0067_person_erasure.sql,sensitivity_register,SEC-011 registers audit_salt, erasure_register, audit_erasure and audit_chain.personal_digest (internal)
+0074_payroll_export.sql,sensitivity_register,HR-010 registers payroll_export_line (employment)
+0074_payroll_export.sql,catalog_column_class,HR-010 register rows (payroll_export_version and payroll_export_line and payroll_export_key) loaded by the policy file migrate.sh applies
 0073_history_load_and_cutover_gate.sql,sensitivity_register,HR-015 registers cutover_reconciliation, cutover_difference and cutover_signoff (internal)
 0073_history_load_and_cutover_gate.sql,catalog_column_class,HR-015 register rows (the three cutover tables) loaded by the policy file migrate.sh applies
 0072_requisition_and_application.sql,role_definition,HR-013 adds the recruiter role
