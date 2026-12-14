@@ -78,6 +78,52 @@ health check. Set it up as for leave-accrue above, with the login `svc_reorg_app
 the command `job/apply_reorganisation`, a row ceiling of a few thousand, and the secret `CORE_REORG_JOB_DATABASE_URL`
 in the `core-jobs` environment.
 
+## directory-sync: directory accounts from HR events (HR-009, SEC-016)
+
+| | |
+|---|---|
+| Functions | `core_directory_lock()`, `core_directory_due()`, `core_directory_extract(worker numbers)`, `core_directory_result(outbox id, ok, result, error)`, `core_directory_listing(accounts)` (migration 0076) |
+| Command and rule | `job/sync_directory`, rule `R-DIRECTORY-001` (`security/autonomy`), kill switch `AUTONOMY_OFF_R-DIRECTORY-001` |
+| Schedule | None in this repository: there is no directory to call. Run it from the customer's scheduler every few minutes (`run`) and daily (`reconcile`), **one instance at a time** |
+| Script | `blueprint/core/jobs/directory_sync.py run | full-sync | reconcile [psql connection arguments]` |
+| Writes | In the directory: SCIM 2.0 `POST /Users` and `PUT /Users/{id}`, found by `externalId` (the worker number); never a delete. In the core: the outbox row's `processed_at`, `attempts`, `last_error` and `result`; `directory_account`; one `svc.directory-sync.directory_listing` event per reconciliation |
+
+**One instance.** Every mode (`run`, `full-sync`, `reconcile`) first takes the run lock: `core_directory_lock()`, a
+Postgres session advisory lock held on a connection the job keeps open until it ends, so it is released however the
+run ends, a crash included. A second instance started while one runs prints that the lock is held, sends nothing and
+exits 1. This matters because the job looks for an account by `externalId` and creates one when it finds none: two
+runs side by side could each find none and each create it. Schedule one job, with no overlapping runs (a concurrency
+group of one), and do not run it by hand while the schedule is on; the lock is the backstop, not the plan. It guards
+runs against the same database only, so one directory must be fed from one database.
+
+An approved hire queues `provision.account`, an approved job change `provision.account_update` and an approved
+termination `provision.account_close`, each due on its own date (the hire date, the effective date, the day after the
+last day). A hire, job change or termination taken back with `hr_rescind` queues `provision.account_update`, due at
+once: the account is put back to what HR now says (a rescinded hire's account is disabled; a rescinded termination's
+is enabled again). Someone who is not employed and has no account is not given a disabled one. `run` takes what is due, asks the core for the integration engine's extract of those workers, turns each
+row into a SCIM User with the engine's mapping and validator (`engine/examples/scim`, which must carry a valid
+sign-off, INT-015), and creates, replaces or disables the account. A worker with another job still running keeps
+their account. A call that fails is tried three times, then recorded on the outbox row; the row is tried again on
+each later run, five runs in all, and `core_integration_failures()` lists it with the error until it succeeds
+(`core_integration_retry(id)` gives it five more). That list holds directory messages only, and it, the retry,
+`directory_account` and the reconciliation are for security admins and for HR admins whose role reaches everyone
+(scope all); an HR admin for one part of the organisation sees none of them. The HR event committed before the job ran
+and is never changed.
+
+`full-sync` creates or updates every worker's account: the first load, and the repair after an outage. `reconcile`
+lists the directory, stores the list in `directory_account` and prints two counts; `core_directory_reconciliation()`
+gives the rows: active accounts with no active employment, and active employments with no active account. It exits 3
+when either count is not zero. A security admin is told that no active worker matches an account; only HR and the
+auditor are told that its worker has left. A listed entry with no id is skipped and counted (`skipped`, with a
+warning in the log). The listing counts as one row against the row ceiling whatever the directory's size.
+
+Settings, all from the scheduler's secret store: `SCIM_BASE_URL` (https), `SCIM_TOKEN`, `CORE_JOB_DATABASE_URL` (the
+job's own login), and `SCIM_INTEGRATION` when the signed integration folder lives elsewhere (the committed example
+is unsigned on purpose, so a real run needs the customer's signed copy). Set the account up as for leave-accrue above:
+login `svc_directory_sync`, account `directory-sync`, command `job/sync_directory`, no tables, a row ceiling of the
+most messages one run should deliver (a few hundred; the listing is not counted by its size). The job holds no table grant; it reads the fields in the SCIM example's
+disclosure record (`engine/examples/scim/out/DISCLOSURE.md`) and nothing else. The log prints counts, statuses and
+outbox ids only.
 ## privacy-retention: weekly retention proposals (SEC-011)
 
 | | |
