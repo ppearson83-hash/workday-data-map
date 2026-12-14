@@ -2394,3 +2394,10 @@ core,session_revocation,revoked_at,internal,SEC-016 when a person's sessions and
 core,session_revocation,reason,internal,SEC-016 when a person's sessions and agent tokens were ended and why (termination or security).,blueprint/core/migrations/0075_sign_in_policy.sql
 core,session_revocation,event_id,internal,SEC-016 when a person's sessions and agent tokens were ended and why (termination or security).,blueprint/core/migrations/0075_sign_in_policy.sql
 core,session_revocation,created_at,internal,SEC-016 when a person's sessions and agent tokens were ended and why (termination or security).,blueprint/core/migrations/0075_sign_in_policy.sql
+core,directory_account,directory_id,internal,HR-009 the tenant directory's accounts as the directory-sync job last saw them: worker number and work sign-in name only.,blueprint/core/migrations/0076_directory_sync.sql
+core,directory_account,external_id,internal,HR-009 the tenant directory's accounts as the directory-sync job last saw them: worker number and work sign-in name only.,blueprint/core/migrations/0076_directory_sync.sql
+core,directory_account,user_name,internal,HR-009 the tenant directory's accounts as the directory-sync job last saw them: worker number and work sign-in name only.,blueprint/core/migrations/0076_directory_sync.sql
+core,directory_account,active,internal,HR-009 the tenant directory's accounts as the directory-sync job last saw them: worker number and work sign-in name only.,blueprint/core/migrations/0076_directory_sync.sql
+core,directory_account,source,internal,HR-009 the tenant directory's accounts as the directory-sync job last saw them: worker number and work sign-in name only.,blueprint/core/migrations/0076_directory_sync.sql
+core,directory_account,seen_at,internal,HR-009 the tenant directory's accounts as the directory-sync job last saw them: worker number and work sign-in name only.,blueprint/core/migrations/0076_directory_sync.sql
+core,outbox,result,employment,"HR-009 what a handler recorded for an outbox message: action, status and the directory id, never a name.",blueprint/core/migrations/0076_directory_sync.sql
