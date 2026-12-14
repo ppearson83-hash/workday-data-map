@@ -32,6 +32,7 @@ jobs:
       evals: ${{ steps.plan.outputs.evals }}
       fabric: ${{ steps.plan.outputs.fabric }}
       leave: ${{ steps.plan.outputs.leave }}
+      exit-drill: ${{ steps.plan.outputs.exit-drill }}
       migrate: ${{ steps.plan.outputs.migrate }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -131,11 +132,15 @@ jobs:
     needs: plan
     if: needs.plan.outputs.migrate == 'true'
     uses: ./.github/workflows/migrate.yml
+  exit-drill:
+    needs: plan
+    if: needs.plan.outputs.exit-drill == 'true'
+    uses: ./.github/workflows/exit-drill.yml
 
   # The required check. Passes only when plan and checks passed and every suite either passed or was skipped by
   # plan; a failed, cancelled or timed-out suite fails it.
   ci-gate:
-    needs: [plan, checks, architecture, backlog-light, pipeline, e2e, engine, blueprint-schemas, act, psa-act, evals, fabric, leave, migrate]
+    needs: [plan, checks, architecture, backlog-light, pipeline, e2e, engine, blueprint-schemas, act, psa-act, evals, fabric, leave, migrate, exit-drill]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 3
