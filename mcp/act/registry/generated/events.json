@@ -1537,6 +1537,44 @@
       }
     },
     {
+      "type": "pay_information.answered",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A pay information request was answered. The payload names who or what answered (automatic, or the person in HR) and when; no pay figures.",
+      "example": {
+        "request_id": "00000000-0000-4000-8000-000000000018",
+        "answered_by_kind": "person",
+        "answered_by": "P-000007",
+        "answered_at": "2027-01-11T10:00:00Z",
+        "as_of": "2026-12-14",
+        "due_on": "2027-02-14",
+        "late": false
+      },
+      "system": "core 0079 me_pay_information_request (automatic statement) and hr_pay_information_answer (a person in HR)",
+      "dataschema": "urn:tenant-atlas:events:pay_information.answered:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "pay_information.requested",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "An employee asked for their pay information. The payload names the request, the as-of date and the due date; no pay figures.",
+      "example": {
+        "request_id": "00000000-0000-4000-8000-000000000018",
+        "as_of": "2026-12-14",
+        "due_on": "2027-02-14"
+      },
+      "system": "core 0079 me_pay_information_request (request_pay_information process)",
+      "dataschema": "urn:tenant-atlas:events:pay_information.requested:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "pay.changed",
       "version": 1,
       "emitted_by": "system",
@@ -1654,6 +1692,43 @@
       },
       "system": "core 0074 payroll_export_lock (a payroll administrator, never an agent)",
       "dataschema": "urn:tenant-atlas:events:payroll.exported:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "payslip.imported",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "org_unit",
+      "description": "Payslips the payroll provider returned for a locked payroll export version were stored for their employees (HR-010). The payload has the version and counts; it names no employee and holds no pay.",
+      "example": {
+        "export_id": 12,
+        "version": 1,
+        "period_start": "2031-03-01",
+        "period_end": "2031-03-31",
+        "imported": 135,
+        "unchanged": 0
+      },
+      "system": "core 0078 payslip_import (a payroll administrator, never an agent)",
+      "dataschema": "urn:tenant-atlas:events:payslip.imported:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "payslip.withdrawn",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "org_unit",
+      "description": "A payslip that was attached wrongly was removed so the right one can be imported (HR-010). The payload has the export version and a reason code; it names no employee.",
+      "example": {
+        "export_id": 12,
+        "version": 1,
+        "reason": "wrong_document"
+      },
+      "system": "core 0078 payslip_withdraw (a payroll administrator, never an agent)",
+      "dataschema": "urn:tenant-atlas:events:payslip.withdrawn:v1",
       "data_schema": {
         "type": "object"
       }
