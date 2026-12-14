@@ -1631,5 +1631,104 @@
       "item_key": "account",
       "is_account": true
     }
-  }
+  },
+    {
+      "type": "requisition.opened",
+      "version": 1,
+      "emitted_by": "core 0072 requisition_open (a recruiter in scope)",
+      "subject_type": "requisition",
+      "description": "A draft requisition was opened for a position (HR-013).",
+      "example": {
+        "position_id": "00000000-0000-4000-8000-000000000001",
+        "worker_type": "employee"
+      }
+    },
+    {
+      "type": "requisition.changed",
+      "version": 1,
+      "emitted_by": "core 0072 requisition_set_pay_range",
+      "subject_type": "requisition",
+      "description": "A requisition's pay range was set (HR-013). The payload names the fields, never the figures.",
+      "example": {
+        "fields": [
+          "pay_min",
+          "pay_max",
+          "pay_currency",
+          "pay_frequency"
+        ]
+      }
+    },
+    {
+      "type": "requisition.status_changed",
+      "version": 1,
+      "emitted_by": "core 0072 requisition_move",
+      "subject_type": "requisition",
+      "description": "A requisition was posted, closed, reopened or cancelled (HR-013). Posting needs the whole pay range.",
+      "example": {
+        "from": "draft",
+        "to": "posted",
+        "applications_closed": 0
+      }
+    },
+    {
+      "type": "application.received",
+      "version": 1,
+      "emitted_by": "core 0072 application_receive (a recruiter in scope)",
+      "subject_type": "application",
+      "description": "An application to a posted requisition was entered; the candidate is a person row from this point (HR-013). Ids only, no name or contact detail.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "new_person": true
+      }
+    },
+    {
+      "type": "application.offer_recorded",
+      "version": 1,
+      "emitted_by": "core 0072 application_set_offer",
+      "subject_type": "application",
+      "description": "The offer on an application was recorded (HR-013). The payload carries the start date and no pay figure.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "start_date": "2031-03-03"
+      }
+    },
+    {
+      "type": "application.status_changed",
+      "version": 1,
+      "emitted_by": "core 0072 application_move, requisition_move (cancel), recruit_hire_follow (the hire completed)",
+      "subject_type": "application",
+      "description": "An application moved to another status (HR-013); a rejection or withdrawal carries a reason code.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "from": "offer_accepted",
+        "to": "ready_for_hire"
+      }
+    },
+    {
+      "type": "application.hire_started",
+      "version": 1,
+      "emitted_by": "core 0072 application_hire",
+      "subject_type": "application",
+      "description": "The hire of an application that was ready for hire was submitted for approval, from the offer as it stood (HR-013).",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002"
+      }
+    },
+    {
+      "type": "application.match_decided",
+      "version": 1,
+      "emitted_by": "core 0077 application_match_decide, or the application_match review decided in the HR inbox (the application's recruiter or HR over the matched person, when they may read the match)",
+      "subject_type": "application",
+      "description": "A match between an application's candidate and a person already on file was accepted (the application moved to that person) or dismissed (HR-013). Ids only; what matched is never in the event.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "provisional_person_id": "00000000-0000-4000-8000-000000000003",
+        "accepted": true
+      }
+    }
 ]

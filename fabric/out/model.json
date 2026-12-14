@@ -310,6 +310,27 @@
    "classes": [
     "public"
    ],
+   "code": "recruiter",
+   "description": "Recruiter: requisitions and applications for positions in the orgs in scope; no worker data",
+   "hidden_columns": {},
+   "hidden_tables": [
+    "dim_company",
+    "dim_org_unit",
+    "dim_location",
+    "dim_job_profile",
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request",
+    "fact_worker_event",
+    "dim_worker_current"
+   ],
+   "row_filter": null,
+   "viewers_in_run": 0
+  },
+  {
+   "classes": [
+    "public"
+   ],
    "code": "revenue_accountant",
    "description": "Approves revenue recognition for customer contracts (PSA-008)",
    "hidden_columns": {},
