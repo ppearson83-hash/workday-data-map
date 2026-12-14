@@ -8,6 +8,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import pg from 'pg';
+import { sessionClaims } from '../../../mcp/act/claims.mjs';
 import { CSS as PAGE_CSS, esc, renderDigest, renderProject } from './render.mjs';
 
 const PORT = Number(process.env.PSA_WEB_PORT || 4200);
@@ -29,12 +30,20 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CODE = /^[A-Z]{2,5}-\d{3}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-async function asPerson(personId, fn) {
+// The session cookie holds '<person id>|<epoch seconds the session started>', signed. The start time goes to the
+// database as iat (SEC-016): a session that began before the person's sessions were revoked is refused there.
+const sessionOf = (cookie) => {
+  const [id, at] = (unsign(cookie) || '').split('|');
+  return UUID.test(id || '') && /^\d{9,11}$/.test(at || '') ? { me: id, signedInAt: Number(at) } : { me: null, signedInAt: null };
+};
+
+async function asPerson(session, fn) {
+  const personId = session?.me ?? null;
   const c = await pool.connect();
   try {
     await c.query('begin');
     await c.query("select set_config('search_path', 'psa, public', true)");
-    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify({ sub: personId }) : '']);
+    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify(sessionClaims(personId, { signed_in_at: session.signedInAt })) : '']);
     const out = await fn(c);
     await c.query('commit');
     return out;
@@ -73,26 +82,32 @@ const sessionCookie = (v, age) => `psa_s=${encodeURIComponent(v ? sign(v) : '')}
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
-  const me = unsign(cookies(req).psa_s);
+  let session = sessionOf(cookies(req).psa_s), me = session.me;
+  // SEC-016: a session the database no longer takes for a person (revoked since it began, or refused by the sign-in
+  // policy) is signed out.
+  if (me && !(await asPerson(session, (c) => c.query('select core_person_id() is not null as ok'))).rows[0].ok) {
+    if (url.pathname !== '/sign-in') return redirect(res, '/sign-in', { 'set-cookie': sessionCookie('', 0) });
+    session = { me: null, signedInAt: null }; me = null;
+  }
   if (url.pathname === '/') return redirect(res, me ? '/projects' : '/sign-in');
   if (url.pathname === '/sign-in' && req.method === 'GET') return send(res, 200, signInPage());
   if (url.pathname === '/sign-in' && req.method === 'POST') {
     const { email } = await readBody(req);
     const rows = await asPerson(null, (c) => c.query('select person_id from leave_demo_sign_in($1)', [email || '']).then((r) => r.rows));
     if (rows.length !== 1) return send(res, 401, signInPage('No seeded person has that work email.'));
-    return redirect(res, '/projects', { 'set-cookie': sessionCookie(rows[0].person_id, 8 * 3600) });
+    return redirect(res, '/projects', { 'set-cookie': sessionCookie(`${rows[0].person_id}|${Math.floor(Date.now() / 1000)}`, 8 * 3600) });
   }
   if (url.pathname === '/sign-out' && req.method === 'POST') return redirect(res, '/sign-in', { 'set-cookie': sessionCookie('', 0) });
   if (!me) return redirect(res, '/sign-in');
   if (url.pathname === '/projects') {
-    const rows = await asPerson(me, (c) => c.query('select code, name from my_health_projects()').then((r) => r.rows));
+    const rows = await asPerson(session, (c) => c.query('select code, name from my_health_projects()').then((r) => r.rows));
     const list = rows.map((r) => `<li><a href="/projects/${esc(r.code)}">${esc(r.code)} ${esc(r.name)}</a></li>`).join('');
     return send(res, 200, page('My projects', `<h1>Projects you run or bill</h1>${list ? `<ul class="projects">${list}</ul>` : '<p class="mut">None.</p>'}`, true));
   }
   if (url.pathname === '/digest' && req.method === 'GET') {
     const week = url.searchParams.get('week');
     if (week && !DATE.test(week)) return send(res, 400, page('Bad date', '<p class="msg">Give the week as YYYY-MM-DD.</p>', true));
-    const d = await asPerson(me, (c) => c.query("select time_rule_digest(coalesce($1::date, current_date - 7)) as d", [week]).then((r) => r.rows[0].d));
+    const d = await asPerson(session, (c) => c.query("select time_rule_digest(coalesce($1::date, current_date - 7)) as d", [week]).then((r) => r.rows[0].d));
     const note = url.searchParams.get('done') ? '<p class="msg ok">Pulled back: it is now in the inbox of the person you named.</p>' : '';
     return send(res, 200, page('Time approved by rule', note + renderDigest(d), true));
   }
@@ -100,7 +115,7 @@ async function handle(req, res) {
     const { entry, reason, to, week } = await readBody(req);
     if (!UUID.test(entry || '') || (week && !DATE.test(week))) return send(res, 400, page('Bad request', '<p class="msg">Bad request.</p>', true));
     try {
-      await asPerson(me, async (c) => {
+      await asPerson(session, async (c) => {
         let toId = null;
         if (to) {
           const r = await c.query('select person_id from leave_demo_sign_in($1)', [to]);
@@ -120,7 +135,7 @@ async function handle(req, res) {
     const asOf = url.searchParams.get('as_of');
     if (asOf && !DATE.test(asOf)) return send(res, 400, page('Bad date', '<p class="msg">Give the date as YYYY-MM-DD.</p>', true));
     try {
-      const h = await asPerson(me, (c) => c.query(`select get_project_health(p.id, coalesce($2::date, current_date)) as h
+      const h = await asPerson(session, (c) => c.query(`select get_project_health(p.id, coalesce($2::date, current_date)) as h
         from project p where p.code = $1`, [m[1], asOf]).then((r) => r.rows[0]?.h));
       if (!h) return send(res, 404, page('Not found', '<p class="msg">No such project.</p>', true));
       return send(res, 200, page(`${h.project.code} health`, renderProject(h), true));
