@@ -229,7 +229,18 @@ def test_the_export_honours_erasure(w, before, tmp_path):
 
 def test_the_command_line_prints_counts_and_hashes_and_never_the_password(w, tmp_path):
     secret = 'Zq-not-a-real-password'
-    uri = f"postgresql://{os.environ.get('PGUSER', 'postgres')}:{secret}@{os.environ['PGHOST']}:{os.environ.get('PGPORT', '5432')}/{w.name}"
+    # A login of its own with this password, so the URI works whether the server trusts local connections (a
+    # developer's database) or checks passwords (CI's service, where PGPASSWORD is the superuser's).
+    w.sql("drop role if exists sec015_cli")
+    w.sql(f"create role sec015_cli login superuser password '{secret}'")
+    try:
+        _the_command_line(w, tmp_path, secret)
+    finally:
+        w.sql("drop role sec015_cli")
+
+
+def _the_command_line(w, tmp_path, secret):
+    uri = f"postgresql://sec015_cli:{secret}@{os.environ['PGHOST']}:{os.environ.get('PGPORT', '5432')}/{w.name}"
     r = subprocess.run([sys.executable, str(ROOT / 'security' / 'exit' / 'export.py'), '--db', uri, '--out', str(tmp_path / 'o')],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
