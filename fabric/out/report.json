@@ -70,6 +70,19 @@
    "fact_worker_event[Hires]",
    "fact_worker_event[Leavers]"
   ],
+  "recruiter": [
+   "dim_job_profile[job_family]",
+   "dim_job_profile[management_level]",
+   "dim_location[location_name]",
+   "dim_org_unit[org_name]",
+   "fact_assignment[Headcount]",
+   "fact_assignment[Total FTE]",
+   "fact_leave_request[Leave days approved]",
+   "fact_leave_request[Leave days]",
+   "fact_leave_request[plan_code]",
+   "fact_worker_event[Hires]",
+   "fact_worker_event[Leavers]"
+  ],
   "revenue_accountant": [
    "dim_job_profile[job_family]",
    "dim_job_profile[management_level]",

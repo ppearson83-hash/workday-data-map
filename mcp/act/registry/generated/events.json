@@ -102,6 +102,92 @@
   "replay": "GET /events?after=<cursor>&limit=<n>",
   "events": [
     {
+      "type": "application.hire_started",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "application",
+      "description": "The hire of an application that was ready for hire was submitted for approval, from the offer as it stood (HR-013).",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002"
+      },
+      "system": "core 0072 application_hire",
+      "dataschema": "urn:tenant-atlas:events:application.hire_started:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "application.match_decided",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "application",
+      "description": "A match between an application's candidate and a person already on file was accepted (the application moved to that person) or dismissed (HR-013). Ids only; what matched is never in the event.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "provisional_person_id": "00000000-0000-4000-8000-000000000003",
+        "accepted": true
+      },
+      "system": "core 0077 application_match_decide, or the application_match review decided in the HR inbox (the application's recruiter or HR over the matched person, when they may read the match)",
+      "dataschema": "urn:tenant-atlas:events:application.match_decided:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "application.offer_recorded",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "application",
+      "description": "The offer on an application was recorded (HR-013). The payload carries the start date and no pay figure.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "start_date": "2031-03-03"
+      },
+      "system": "core 0072 application_set_offer",
+      "dataschema": "urn:tenant-atlas:events:application.offer_recorded:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "application.received",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "application",
+      "description": "An application to a posted requisition was entered; the candidate is a person row from this point (HR-013). Ids only, no name or contact detail.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "new_person": true
+      },
+      "system": "core 0072 application_receive (a recruiter in scope)",
+      "dataschema": "urn:tenant-atlas:events:application.received:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "application.status_changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "application",
+      "description": "An application moved to another status (HR-013); a rejection or withdrawal carries a reason code.",
+      "example": {
+        "requisition_id": "00000000-0000-4000-8000-000000000001",
+        "person_id": "00000000-0000-4000-8000-000000000002",
+        "from": "offer_accepted",
+        "to": "ready_for_hire"
+      },
+      "system": "core 0072 application_move, requisition_move (cancel), recruit_hire_follow (the hire completed)",
+      "dataschema": "urn:tenant-atlas:events:application.status_changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "assignment.changed",
       "version": 1,
       "emitted_by": "system",
@@ -596,6 +682,45 @@
       },
       "system": "psa 0013 invoicing (void_invoice)",
       "dataschema": "urn:tenant-atlas:events:customer_invoice.voided:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "cutover.reconciled",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "cutover",
+      "description": "A cutover domain (core_hr, absence or compensation) was reconciled against the source (HR-015): the run, how many lines were compared, how many differ, the hash of the report and the highest load batch whose rows the reconciliation saw. Never a figure.",
+      "example": {
+        "domain": "absence",
+        "reconciliation_id": 7,
+        "run_id": "hr-history-1",
+        "lines": 233,
+        "differences": 1,
+        "report_sha256": "…",
+        "seen_load_batch": 3
+      },
+      "system": "core 0073 cutover_record (blueprint/hr/load/reconcile.py --record)",
+      "dataschema": "urn:tenant-atlas:events:cutover.reconciled:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "cutover.signed_off",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "cutover",
+      "description": "A named person signed off one difference of a domain's latest cutover reconciliation (HR-015). The reason stays on cutover_signoff.",
+      "example": {
+        "domain": "absence",
+        "reconciliation_id": 7,
+        "difference_id": 12,
+        "metric": "time_off_balance"
+      },
+      "system": "core 0073 cutover_sign_off (an HR admin for the whole company, never an agent)",
+      "dataschema": "urn:tenant-atlas:events:cutover.signed_off:v1",
       "data_schema": {
         "type": "object"
       }
@@ -1358,6 +1483,22 @@
       }
     },
     {
+      "type": "migration.history",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A history load brought a job, organisation or base pay version, or time-off lines, that took effect on this event's effective date (HR-015). One per employment and date in a load batch. Names the staging run; never a value.",
+      "example": {
+        "source": "staging",
+        "run_id": "hr-history-1"
+      },
+      "system": "core 0073 hr_load_history and hr_load_leave (the HR history load, blueprint/hr/load/load.py --history)",
+      "dataschema": "urn:tenant-atlas:events:migration.history:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "migration.inflight",
       "version": 1,
       "emitted_by": "system",
@@ -1596,6 +1737,22 @@
       }
     },
     {
+      "type": "person.data_exported",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A privacy officer produced a subject access export of this person's record (SEC-011, UK GDPR Article 15). How many stores held rows and how many rows the document lists, never a value. A person reading their own data (my_data) writes no event.",
+      "example": {
+        "stores": 21,
+        "rows": 164
+      },
+      "system": "core 0068 core_subject_export (a privacy officer, for another person)",
+      "dataschema": "urn:tenant-atlas:events:person.data_exported:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "person.detail.changed",
       "version": 1,
       "emitted_by": "system",
@@ -1730,6 +1887,59 @@
       }
     },
     {
+      "type": "requisition.changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "requisition",
+      "description": "A requisition's pay range was set (HR-013). The payload names the fields, never the figures.",
+      "example": {
+        "fields": [
+          "pay_min",
+          "pay_max",
+          "pay_currency",
+          "pay_frequency"
+        ]
+      },
+      "system": "core 0072 requisition_set_pay_range",
+      "dataschema": "urn:tenant-atlas:events:requisition.changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "requisition.opened",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "requisition",
+      "description": "A draft requisition was opened for a position (HR-013).",
+      "example": {
+        "position_id": "00000000-0000-4000-8000-000000000001",
+        "worker_type": "employee"
+      },
+      "system": "core 0072 requisition_open (a recruiter in scope)",
+      "dataschema": "urn:tenant-atlas:events:requisition.opened:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "requisition.status_changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "requisition",
+      "description": "A requisition was posted, closed, reopened or cancelled (HR-013). Posting needs the whole pay range.",
+      "example": {
+        "from": "draft",
+        "to": "posted",
+        "applications_closed": 0
+      },
+      "system": "core 0072 requisition_move",
+      "dataschema": "urn:tenant-atlas:events:requisition.status_changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "resource_request.filled",
       "version": 1,
       "emitted_by": "system",
@@ -1763,6 +1973,41 @@
       },
       "system": "psa 0016 staffing (open_resource_request)",
       "dataschema": "urn:tenant-atlas:events:resource_request.opened:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "retention.batch_decided",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "bp_instance",
+      "description": "A privacy officer approved or denied a batch the retention job proposed (SEC-011). On approval each subject was erased under the officer's name, or skipped with the reason (a hold that appeared since, the officer's own record, one the officer acted in). Ids, erasure numbers and reasons, never a name or a value.",
+      "example": {
+        "decision": "approved",
+        "proposed": 3,
+        "erased": [
+          {
+            "kind": "person",
+            "id": "00000000-0000-4000-8000-000000000046",
+            "erasure_id": 7
+          },
+          {
+            "kind": "candidate",
+            "id": "00000000-0000-4000-8000-000000000901",
+            "erasure_id": 8
+          }
+        ],
+        "skipped": [
+          {
+            "kind": "person",
+            "id": "00000000-0000-4000-8000-000000000047",
+            "why": "live_employment"
+          }
+        ]
+      },
+      "system": "core 0070 retention_batch_decided (a privacy officer decides a retention batch in the inbox)",
+      "dataschema": "urn:tenant-atlas:events:retention.batch_decided:v1",
       "data_schema": {
         "type": "object"
       }
