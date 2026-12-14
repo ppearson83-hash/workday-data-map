@@ -158,7 +158,7 @@ def test_editing_an_area_file_shows_as_drift(tmp_path):
     assert b[target["id"]] == s[target["id"]] == "parked"
 
 
-KNOWN_CAP = 1   # lower this when you remove an entry from validate_known.json; never raise it
+KNOWN_CAP = 0   # lower this when you remove an entry from validate_known.json; never raise it
 
 
 def test_known_list_only_shrinks():

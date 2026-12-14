@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13",
+ "generated": "2026-12-14",
  "iteration": 3,
  "areas": [
   {
@@ -5114,7 +5114,7 @@
    "recommended": false
   },
   {
-   "id": "HR-029",
+   "id": "HR-035",
    "title": "HR admins set up only the teams and positions in their own org scope",
    "type": "hardening",
    "problem": "Core 0009 let any HR admin insert or update any org unit and any position whatever the scope on their role, so a branch-scoped admin could restructure outside HR-014's rule that a structure change needs rights over every team it touches (found in Platform's review of #398).",
@@ -5137,8 +5137,8 @@
    "depends_on": [
     "HR-014"
    ],
-   "evidence": "Platform core review of PR #398 (2026-12-03)",
-   "status": "in_progress",
+   "evidence": "Platform core review of PR #398 (2026-12-03); built as core 0054 under the duplicate id HR-029, renumbered HR-035 in the backlog only",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -8634,7 +8634,7 @@
     "MAP-016"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 3 to 5 (migration.history and migration.snapshot events, reconcile, coexist then cut over by domain) and section 2 cost cliffs",
-   "status": "proposed",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -9526,7 +9526,7 @@
     "SEC-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 (Supabase Auth with Entra ID or Google), person.auth_user_id, hire step {key:'account', type:'integration', topic:'provision.account'}; roadmap phase 0; /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim); /mnt/project-files/integration-engine/ENGINE_README.md (examples/scim)",
-   "status": "proposed",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -9554,7 +9554,7 @@
    "depends_on": [
     "HR-033"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -10051,7 +10051,7 @@
     "HR-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 hosting choices (Supabase + Vercel); psa-kb/README.md",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -10549,7 +10549,7 @@
     "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 5 (GET /exports/payroll?period=) and roadmap phase 5 ('Do not build a payroll engine'); hr-kb/docs/security-model.md (Employee As Self: payslips); /mnt/project-files/integration-engine/PAPDIS_FDD.md (55 fields, 18 agreed blank, 1 open decision on gender); /mnt/project-files/integration-engine/PAPDIS_FDD.md (55 fields, 18 agreed blank, 1 open decision on gender)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -10629,7 +10629,7 @@
     "SEC-008"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-02 (5% trigger), PE-03, PE-04, RW-03; Directive (EU) 2023/970 Art 5, 6, 7 and 10 (stated in the wishes, not in the knowledge base); backlog ASM-009 covers employer measures only",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -11004,7 +11004,7 @@
     "HR-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -12523,7 +12523,7 @@
     "SEC-011"
    ],
    "evidence": "hr-kb/docs/data-model.md recruiting chain (job_requisition, job_application, candidate, pre_hire, worker; person stub); ai-native-design.md section 3.9 and roadmap phase 3 exit test 'Offer to hire without re-keying'; blueprint/hr/schema.sql requisition (posting jsonb, no pay range column); check_catalogue.csv PE-04; blueprint/hr/schema.sql requisition (posting jsonb, no pay range column); check_catalogue.csv PE-04",
-   "status": "proposed",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -13482,7 +13482,7 @@
     "PSA-010"
    ],
    "evidence": "hr-kb/docs/data-model.md (talent_performance_learning, 111 tables); business-processes.md stage 4 (Performance Review, Manage Goals); roadmap note that talent and learning are left until last",
-   "status": "proposed",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },

@@ -11,7 +11,6 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | in_progress | yes |
-| 2 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-011 |
 
 ## Security and trust
 
@@ -23,7 +22,6 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 |---|---|---|---|---|
 | 1 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | in_progress | yes |
 | 2 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | yes |
-| 3 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | yes |
 
 ## Data map and knowledge bases
 
@@ -50,14 +48,8 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-029 HR admins set up only the teams and positions in their own org scope | P1 | in_progress | yes |
-| 2 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | yes |
-| 3 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | yes |
-| 4 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | yes |
-| 5 | HR-034 Pay-carrying process columns readable only by the initiator and logged functions | P2 | proposed | yes |
-| 6 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on SEC-016 |
-| 7 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on SEC-011 |
-| 8 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | yes |
+| 1 | HR-010 Produce a period payroll export with control totals and take results back | P2 | in_progress | yes |
+| 2 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | in_progress | yes |
 
 ## Finance app
 
