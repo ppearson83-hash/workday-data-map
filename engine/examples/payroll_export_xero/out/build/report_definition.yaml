@@ -1,0 +1,17 @@
+report_name: INT_PAYROLL_EXPORT_XERO_UK_Outbound
+report_type: Advanced
+enable_as_web_service: true
+primary_business_object: null
+data_source: All Active and Terminated Workers
+population_rules (build as data source filter / report filter):
+- Employees (not contingent workers) whose company on the day is the export's company
+- In headcount on the last day of the period, or left during it
+- Values as they stand on the last day of the period (for a leaver, on their last day)
+- A change effective after the last day of the period is not in the file; the export report lists it for the next period
+- A rerun after a correction holds only the employees whose record changed
+prompts:
+- earnings_rate_id
+- payroll_calendar_id
+columns: []
+raas_url (JSON): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_PAYROLL_EXPORT_XERO_UK_Outbound?format=json
+raas_url (XML): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_PAYROLL_EXPORT_XERO_UK_Outbound

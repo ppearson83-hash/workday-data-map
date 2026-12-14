@@ -1,0 +1,130 @@
+{
+  "summary": {
+    "bound": 0,
+    "gap": 0,
+    "unbound": 0,
+    "workday_sourced_fields": 0
+  },
+  "fields": [
+    {
+      "record": "employee",
+      "field": "employee.firstName",
+      "alias": "first_name",
+      "concept": "person.legal_first_name",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "employee.lastName",
+      "alias": "last_name",
+      "concept": "person.legal_last_name",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "employee.dateOfBirth",
+      "alias": "date_of_birth",
+      "concept": "person.date_of_birth",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "employee.gender",
+      "alias": "legal_sex",
+      "concept": "person.gender",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "employee.email",
+      "alias": "email",
+      "concept": "contact.email_work",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "employee.startDate",
+      "alias": "start_date",
+      "concept": null,
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "employee.endDate",
+      "alias": "end_date",
+      "concept": "worker.termination_date",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "employment.employeeNumber",
+      "alias": "employee_number",
+      "concept": "worker.employee_id",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "employment.startDate",
+      "alias": "start_date",
+      "concept": "worker.hire_date",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "employment.payrollCalendarID",
+      "alias": "payroll_calendar_id",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "salaryAndWages.annualSalary",
+      "alias": "annual_salary",
+      "concept": "compensation.annual_salary",
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "salaryAndWages.effectiveFrom",
+      "alias": "salary_effective_from",
+      "concept": null,
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "salaryAndWages.paymentType",
+      "alias": "payment_type",
+      "concept": null,
+      "workday_source": "input",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "salaryAndWages.status",
+      "alias": "status",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "employee",
+      "field": "salaryAndWages.earningsRateID",
+      "alias": "earnings_rate_id",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    }
+  ]
+}

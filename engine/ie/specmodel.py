@@ -55,6 +55,15 @@ def validate(spec):
     fmt = (spec.get('format') or {}).get('type')
     if fmt not in FORMATS:
         p.append(f'format.type must be one of {sorted(FORMATS)}')
+    js = (spec.get('format') or {}).get('json_schema')
+    if js is not None:   # HR-010: a supplier's published JSON schema, committed under engine/schemas/
+        if fmt != 'json':
+            p.append('format.json_schema applies to json files only')
+        if not isinstance(js, dict) or set(js) - {'file', 'sha256', 'parts', 'not_held'} or not js.get('file') \
+           or not re.fullmatch(r'[0-9a-f]{64}', str(js.get('sha256') or '')) \
+           or not isinstance(js.get('parts'), dict) or not js['parts'] \
+           or not isinstance(js.get('not_held') or [], list):
+            p.append('format.json_schema needs file, sha256 and parts: {record key: schema component}; not_held is a list of property paths')
     recs = spec.get('records') or []
     if not recs:
         p.append('records is empty')
