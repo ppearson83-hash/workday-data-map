@@ -11,22 +11,22 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 ## Taken, ranked by what it blocks
 
 ### Identity and payroll targets (hr#2)
-- **Blocks 3** (3 directly: HR-009, HR-010, SEC-016)
+- **Blocks 1** (1 directly: HR-010)
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
-
-### Paid tier and privacy regime for real data (security#1)
-- **Blocks 3** (1 directly: SEC-011)
-- **Default**: It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: Low before real data is loaded; high after.
 
 ### Pay transparency: country and what 'pay' means (hr#3)
 - **Blocks 1** (1 directly: HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
+
+### Paid tier and privacy regime for real data (security#1)
+- **Blocks 1** (1 directly: SEC-011)
+- **Default**: It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: Low before real data is loaded; high after.
 
 ### Finance approvers in the published map (ai-platform#1)
 - **Blocks 0** (0 directly: none)

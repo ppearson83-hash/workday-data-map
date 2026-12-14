@@ -22,39 +22,12 @@
       "owner_reason": null,
       "record": null,
       "direct": [
-        "HR-009",
-        "HR-010",
-        "SEC-016"
+        "HR-010"
       ],
       "blocks": [
-        "HR-009",
-        "HR-010",
-        "SEC-016"
+        "HR-010"
       ],
-      "blocks_count": 3
-    },
-    {
-      "key": "security#1",
-      "area": "security",
-      "short": "Paid tier and privacy regime for real data",
-      "question": "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
-      "default": "It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.",
-      "take_by": "2026-12-09",
-      "reverse": "Low before real data is loaded; high after.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "SEC-011"
-      ],
-      "blocks": [
-        "HR-013",
-        "SEC-011",
-        "SEC-015"
-      ],
-      "blocks_count": 3
+      "blocks_count": 1
     },
     {
       "key": "hr#3",
@@ -74,6 +47,27 @@
       ],
       "blocks": [
         "HR-018"
+      ],
+      "blocks_count": 1
+    },
+    {
+      "key": "security#1",
+      "area": "security",
+      "short": "Paid tier and privacy regime for real data",
+      "question": "Production floor and jurisdiction: will you fund a paid tier with backups before any real personal data is loaded, and which privacy regime and data region do we design retention and erasure for first (UK GDPR / EU GDPR, UK or EU region)?",
+      "default": "It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low before real data is loaded; high after.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "SEC-011"
+      ],
+      "blocks": [
+        "SEC-011"
       ],
       "blocks_count": 1
     },

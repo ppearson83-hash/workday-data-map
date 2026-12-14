@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13",
+ "generated": "2026-12-14",
  "wishes": 230,
  "personas": {
   "caio": [
@@ -640,7 +640,7 @@
      },
      {
       "id": "HR-015",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "PSA-025",
@@ -724,7 +724,7 @@
     "items": [
      {
       "id": "SEC-015",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel"
@@ -1258,7 +1258,7 @@
      },
      {
       "id": "HR-010",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "reason": "Taken into FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects; FIN-014 Build budgets and position-based headcount budget against actuals; HR-010 Produce a period payroll export with control totals and take results back"
@@ -1334,7 +1334,7 @@
      },
      {
       "id": "HR-015",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "FIN-035",
@@ -1652,7 +1652,7 @@
     "items": [
      {
       "id": "HR-013",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into HR-013 Carry an accepted offer into Hire on one person record"
@@ -1668,7 +1668,7 @@
      },
      {
       "id": "HR-009",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into HR-006 Ship Terminate with enforced onboarding and offboarding checklists; HR-009 Sign in through the company directory and drive accounts from HR events"
@@ -1716,7 +1716,7 @@
     "items": [
      {
       "id": "HR-016",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into HR-016 Add light check-ins and goals instead of a full talent suite"
@@ -1844,7 +1844,7 @@
      },
      {
       "id": "HR-015",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder; MAP-009 Publish a migration field-coverage report: which target columns have no Workday source; HR-008 Load current-state HR data from Workday and reconcile it; SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner; HR-015 Load full HR history as events and gate cutover on a parallel run"
@@ -1900,11 +1900,11 @@
     "items": [
      {
       "id": "HR-018",
-      "status": "proposed"
+      "status": "in_progress"
      },
      {
       "id": "HR-013",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes; HR-013 Carry an accepted offer into Hire on one person record"
@@ -2306,11 +2306,11 @@
     "items": [
      {
       "id": "HR-009",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "SEC-016",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into HR-009 Sign in through the company directory and drive accounts from HR events; SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events"
@@ -2330,7 +2330,7 @@
      },
      {
       "id": "HR-010",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "reason": "Taken into FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects; FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation; HR-010 Produce a period payroll export with control totals and take results back"
@@ -2342,7 +2342,7 @@
     "items": [
      {
       "id": "SEC-015",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel"
@@ -2406,7 +2406,7 @@
      },
      {
       "id": "HR-015",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "PSA-025",
@@ -2896,11 +2896,11 @@
      },
      {
       "id": "SEC-015",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "SEC-016",
-      "status": "proposed"
+      "status": "done"
      },
      {
       "id": "MAP-010",
@@ -3214,7 +3214,7 @@
      },
      {
       "id": "HR-010",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "reason": "Taken into HR-011 Give employees a self-service page for their own details, with safe bank changes; HR-010 Produce a period payroll export with control totals and take results back"
@@ -3310,7 +3310,7 @@
      },
      {
       "id": "HR-016",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into PSA-010 Add a worker-owned skills profile that staffing can read and explain; AI-007 Add hybrid semantic search over the map as an MCP search tool; SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports; HR-016 Add light check-ins and goals instead of a full talent suite"
@@ -3454,7 +3454,7 @@
      },
      {
       "id": "HR-018",
-      "status": "proposed"
+      "status": "in_progress"
      }
     ],
     "reason": "Taken into ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap); HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes"
@@ -3616,7 +3616,7 @@
      },
      {
       "id": "HR-013",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into HR-002 Ship Hire and Change Job as events with a dry-run diff; HR-006 Ship Terminate with enforced onboarding and offboarding checklists; HR-013 Carry an accepted offer into Hire on one person record"
@@ -3660,7 +3660,7 @@
     "items": [
      {
       "id": "HR-016",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into HR-016 Add light check-ins and goals instead of a full talent suite"
@@ -3748,7 +3748,7 @@
      },
      {
       "id": "SEC-016",
-      "status": "proposed"
+      "status": "done"
      }
     ],
     "reason": "Taken into HR-003 Build the unified approvals inbox with dated delegation; HR-006 Ship Terminate with enforced onboarding and offboarding checklists; SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events"

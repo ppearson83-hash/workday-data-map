@@ -1,6 +1,6 @@
 # Backlog
 
-Iteration 3, generated 2026-12-13 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-14 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
 419 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
@@ -2208,7 +2208,7 @@ Personas: ciso, employee, chro, manager. From wishes: CISO-07, EMP-10, CHRO-13, 
 
 ### SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel
 
-P2 · value 4 · effort M · safeguard · status proposed
+P2 · value 4 · effort M · safeguard · status done
 
 **Problem.** Leaving Workday for a different lock-in is a deal-breaker for the CEO and CIO. 'You can export' is a promise until someone has restored the export elsewhere.
 
@@ -2226,7 +2226,7 @@ Personas: ceo, cio, ciso. From wishes: CEO-11, CIO-12, CISO-15. Depends on: SEC-
 
 ### SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status done
 
 **Problem.** If sign-in and account removal are manual, a leaver keeps access and HR is not the source of truth for who can log in.
 
@@ -2709,9 +2709,9 @@ P1 · value 4 · effort S · build · status done
 
 Personas: chro, manager, caio. From wishes: CHRO-28, MGR-27. Depends on: HR-001, HR-022, HR-026. Evidence: blueprint/core/seed/seed.sql (every employment 'active', manager_k = 18 + (n - 42) / 7, no matrix, vacancy, delegation or leave case); seed/expected_counts.csv (person 209, position 209, employment 209, event_log 209, assignment 209, bp_definition 1); blueprint/core/tests/test_core.py; AI-014, PSA-001, ASM-001, SEC-005 acceptance (project manager who is not line manager).
 
-### HR-029 HR admins set up only the teams and positions in their own org scope
+### HR-035 HR admins set up only the teams and positions in their own org scope
 
-P1 · value 4 · effort S · hardening · status in_progress
+P1 · value 4 · effort S · hardening · status done
 
 **Problem.** Core 0009 let any HR admin insert or update any org unit and any position whatever the scope on their role, so a branch-scoped admin could restructure outside HR-014's rule that a structure change needs rights over every team it touches (found in Platform's review of #398).
 
@@ -2725,7 +2725,7 @@ P1 · value 4 · effort S · hardening · status in_progress
 - [ ] An agent session cannot insert or change org units or positions
 - [ ] Tests cover each case; core migration number comes from the Platform register
 
-Personas: chro, cio. From wishes: . Depends on: HR-014. Evidence: Platform core review of PR #398 (2026-12-03)
+Personas: chro, cio. From wishes: . Depends on: HR-014. Evidence: Platform core review of PR #398 (2026-12-03); built as core 0054 under the duplicate id HR-029, renumbered HR-035 in the backlog only
 
 ### HR-004 Make correct and rescind one-step actions with an as-known timeline
 
@@ -2818,7 +2818,7 @@ Personas: chro, cio. From wishes: . Depends on: INT-018. Evidence:
 
 ### HR-015 Load full HR history as events and gate cutover on a parallel run
 
-P2 · value 5 · effort L · safeguard · status proposed
+P2 · value 5 · effort L · safeguard · status done
 
 **Problem.** A current-state load answers today's questions only; cutting over with incomplete history or an unreconciled balance puts real pay and records at risk. Needs backup and a tested restore before production data (SEC-014) and the dependency-ordered extraction plan (MAP-016).
 
@@ -2853,7 +2853,7 @@ Personas: employee, chro, ciso. From wishes: EMP-25. Depends on: HR-001, HR-024,
 
 ### HR-009 Sign in through the company directory and drive accounts from HR events
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** HR should be the source of truth for who has access, yet the hire process only raises an unhandled 'provision.account' topic and a leaver's account depends on someone remembering. Needs the engine core for the SCIM example (INT-001), the disclosure record and owner sign-off before an HR interface runs (INT-014, INT-015, CHRO-21), SSO with enforced MFA and SCIM provisioning (SEC-016) and the agent identity decision (SEC-001).
 
@@ -2870,7 +2870,7 @@ Personas: cio, ciso, chro. From wishes: CIO-10, CHRO-05. Depends on: HR-001, HR-
 
 ### HR-034 Pay-carrying process columns readable only by the initiator and logged functions
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The task summary, change list and context, and the process input, are readable by the assignee and the initiator. An HR owner acting as fallback assignee without the compensation grant can read pay figures there directly, and that read is not logged.
 
@@ -2887,7 +2887,7 @@ Personas: chro, ciso, cfo. From wishes: . Depends on: HR-033. Evidence:
 
 ### HR-010 Produce a period payroll export with control totals and take results back
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** We will not build a payroll engine, so the payroll provider must accept our file with no manual fixes; today that hand-off is a hand-edited spreadsheet. Needs from integration: engine core, output validation and header and trailer records (INT-001, INT-003, INT-004), the blueprint schema as a second source (INT-018, CEO-18), source-tied totals and finance sign-off on money files (INT-017, CFO-21), disclosure sign-off (INT-015, CHRO-21) and the decision register for values a supplier cannot carry, starting with gender (INT-013, CHRO-20, EMP-18; HR-025 supplies the column). Needs the SEC-010 bank class wall and SEC-008 sensitive-read logging. FIN-013 (payroll results posting and labour cost allocation) consumes the export.
 
@@ -2922,7 +2922,7 @@ Personas: chro, manager, cfo. From wishes: CHRO-07, MGR-04, CHRO-16. Depends on:
 
 ### HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The assessment backlog produces the employer's pay gap report, but nothing serves the individual duties, which apply from transposition and not from the first report: a worker's right to their own pay level and their category's averages within two months, published progression criteria, and a joint assessment when a category gap reaches 5%. Needs the ASM-002 adjusted gap by category (PE-02) as the single calculation, the ASM-003 small-cohort and special-category privacy rule, ASM-009 regulation packs with effective dates, SEC-010 small-cell suppression and SEC-008 sensitive-read logging.
 
@@ -2940,7 +2940,7 @@ Personas: chro, employee. From wishes: CHRO-18, EMP-21. Depends on: HR-017, HR-0
 
 ### HR-013 Carry an accepted offer into Hire on one person record
 
-P2 · value 3 · effort L · build · status proposed
+P2 · value 3 · effort L · build · status done
 
 **Problem.** Workday's person is a three-column stub with no worker-to-person key, so recruiters retype offer data and a returning employee loses their history. Needs a recruiter role with requisition scope (SEC-005) and candidate retention and erasure (SEC-011).
 
@@ -2975,7 +2975,7 @@ Personas: chro, ceo. From wishes: CHRO-03, CHRO-19. Depends on: HR-001, HR-002, 
 
 ### HR-016 Add light check-ins and goals instead of a full talent suite
 
-P3 · value 2 · effort S · research · status proposed
+P3 · value 2 · effort S · research · status done
 
 **Problem.** Pay decisions need some record of performance, but Workday's talent and learning area is 111 tables and the roadmap deliberately leaves it until last. Needs the SEC-010 special-category and private-notes exclusion from models; the PSA-010 skills profile is the neighbouring object used for staffing.
 

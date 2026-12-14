@@ -550,7 +550,7 @@
     "HR-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s2 hosting choices (Supabase + Vercel); psa-kb/README.md",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-016",
@@ -586,7 +586,7 @@
     "HR-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-017",
