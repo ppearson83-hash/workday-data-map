@@ -1,0 +1,38 @@
+/// Recruiter: requisitions and applications for positions in the orgs in scope; no worker data. Classes it can see: public. Generated from the core access model.
+role recruiter
+	modelPermission: read
+
+	tablePermission dim_company
+		metadataPermission: none
+
+	tablePermission dim_job_profile
+		metadataPermission: none
+
+	tablePermission dim_location
+		metadataPermission: none
+
+	tablePermission dim_org_unit
+		metadataPermission: none
+
+	tablePermission dim_worker
+		metadataPermission: none
+
+	tablePermission dim_worker_current
+		metadataPermission: none
+
+	tablePermission fact_assignment
+		metadataPermission: none
+
+	tablePermission fact_leave_request
+		metadataPermission: none
+
+	tablePermission fact_worker_event
+		metadataPermission: none
+
+	tablePermission sec_hidden_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "recruiter"
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "recruiter"
+
+	tablePermission sec_scope_month = [viewer_email] = LOWER ( USERPRINCIPALNAME () ) && [role_code] = "recruiter"
+
+	annotation ClassesVisible = public

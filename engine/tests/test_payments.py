@@ -300,6 +300,22 @@ def test_a_file_that_fails_its_schema_does_not_use_up_the_run(tmp_path, capsys, 
     assert run_integration.main(args) == 0     # the period was not used up
 
 
+@needs_schema
+def test_a_bank_file_is_refused_on_any_issue_whatever_a_register_decision_says(tmp_path, capsys, monkeypatch):
+    """FIN-012 stays strict: the HR-010 allowance for a cell a register decision leaves blank is for a file checked
+    against a published JSON schema, never for a bank file (xsd). Here every cell is claimed as such an exception."""
+    class Everything(set):
+        def __contains__(self, cell):
+            return True
+    asked = []
+    monkeypatch.setattr(run_integration.decisions, 'exception_cells', lambda *a, **k: asked.append(1) or Everything())
+    args, out = _live(tmp_path, run_doc())
+    real = runtime.render
+    monkeypatch.setattr(runtime, 'render', lambda *a, **k: real(*a, **k).replace('<PmtMtd>TRF</PmtMtd>', ''))
+    assert run_integration.main(args) == 3 and not os.path.exists(out)
+    assert 'fails its schema or spec checks' in capsys.readouterr().err and not asked
+
+
 def test_a_money_file_is_not_written_inside_git(tmp_path, capsys):
     args, out = _live(tmp_path, run_doc())
     args[-1] = os.path.join(EX, NAME, 'live.xml')

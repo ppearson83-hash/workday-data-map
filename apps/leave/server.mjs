@@ -7,7 +7,9 @@
 // touches a table directly, so what a person can see and do is decided in the database.
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
+import { sessionClaims } from '../../mcp/act/claims.mjs';
 import { readFileSync } from 'node:fs';
 import { answer, rerun, saveQuestion } from '../../ask/answer.mjs';
 import { pgDb } from '../../ask/pg_db.mjs';
@@ -36,15 +38,23 @@ const unsign = (s) => {
 const cookies = (req) => Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+// The session cookie holds '<person id>|<epoch seconds the session started>', signed. The start time goes to the
+// database as iat (SEC-016): a session that began before the person's sessions were revoked is refused there.
+const sessionOf = (cookie) => {
+  const [id, at] = (unsign(cookie) || '').split('|');
+  return UUID.test(id || '') && /^\d{9,11}$/.test(at || '') ? { personId: id, signedInAt: Number(at) } : { personId: null, signedInAt: null };
+};
+const request = new AsyncLocalStorage();   // { signedInAt } of the request being served (set in handle)
+
 // Run fn(client) in one transaction as the signed-in person.
-async function asPerson(personId, fn, extraClaims = {}) {
+async function asPerson(personId, fn, { auth_time: reauthenticatedAt = null } = {}) {
   const c = await pool.connect();
   try {
     await c.query('begin');
     await c.query("select set_config('app.person_id', $1, true)", [personId || '']);
     // The core stamps the actor from token claims (SEC-028), and a core_app login without them cannot write an
     // event (FIN-023). run.sh gives each demo person auth_user_id = id, so the subject is the person id.
-    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify({ sub: personId, ...extraClaims }) : '']);
+    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify(sessionClaims(personId, { signed_in_at: request.getStore()?.signedInAt, reauthenticated_at: reauthenticatedAt })) : '']);
     const out = await fn(c);
     await c.query('commit');
     return out;
@@ -421,15 +431,24 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://local');
   const p = url.pathname;
   if (p === '/healthz') return send(res, 200, 'ok');
-  const personId = unsign(cookies(req).leave_session);
+  const { personId, signedInAt } = sessionOf(cookies(req).leave_session);
+  return request.run({ signedInAt }, async () => {
+    // SEC-016: a session the database no longer takes for a person (revoked since it began, or refused by the
+    // sign-in policy) is signed out here, whatever a page would have read through app.person_id.
+    if (personId && !(await asPerson(personId, (c) => c.query('select core_person_id() is not null as ok'))).rows[0].ok)
+      return p === '/sign-in' ? serve(req, res, url, p, null) : redirect(res, '/sign-in', { 'set-cookie': sessionCookie('', 0) });
+    return serve(req, res, url, p, personId);
+  });
+}
 
+async function serve(req, res, url, p, personId) {
   if (p === '/' ) return redirect(res, personId ? '/leave' : '/sign-in');
   if (p === '/sign-in' && req.method === 'GET') return send(res, 200, signInPage());
   if (p === '/sign-in' && req.method === 'POST') {
     const { email } = await readBody(req);
     const rows = await asPerson(null, (c) => c.query('select person_id from leave_demo_sign_in($1)', [email || '']).then((r) => r.rows));
     if (rows.length !== 1) return send(res, 401, signInPage('No seeded person has that work email.'));
-    return redirect(res, '/leave', { 'set-cookie': sessionCookie(sign(rows[0].person_id), 8 * 3600) });
+    return redirect(res, '/leave', { 'set-cookie': sessionCookie(sign(`${rows[0].person_id}|${Math.floor(Date.now() / 1000)}`), 8 * 3600) });
   }
   if (p === '/sign-out' && req.method === 'POST') return redirect(res, '/sign-in', { 'set-cookie': sessionCookie('', 0) });
   if (!personId) return redirect(res, '/sign-in');
@@ -572,9 +591,9 @@ async function handle(req, res) {
     const ask = async ({ question = '', sql = '', saved = '' }) => {
       if (saved) {
         const lib = LIBRARY.find((q) => q.id === saved);
-        return lib ? rerun(askDb, personId, lib, { sub: personId }) : { status: 'out_of_scope', question, reason: 'There is no saved question with that name.' };
+        return lib ? rerun(askDb, personId, lib, { sub: personId, signed_in_at: request.getStore()?.signedInAt }) : { status: 'out_of_scope', question, reason: 'There is no saved question with that name.' };
       }
-      return answer(askDb, { person_id: personId, sub: personId, question: String(question).slice(0, 500), sql: String(sql || '').trim() || null });
+      return answer(askDb, { person_id: personId, sub: personId, signed_in_at: request.getStore()?.signedInAt, question: String(question).slice(0, 500), sql: String(sql || '').trim() || null });
     };
     if (p === '/ask.json' && req.method === 'POST') {
       if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'send application/json' });
@@ -586,7 +605,7 @@ async function handle(req, res) {
     if (p === '/ask' && req.method === 'GET') {
       const saved = url.searchParams.get('saved'), n = url.searchParams.get('mine');
       const pick = saved ? LIBRARY.find((q) => q.id === saved) : (n != null && /^\d+$/.test(n) ? mine[Number(n)] : null);
-      const a = pick ? await rerun(askDb, personId, pick, { sub: personId }) : null;
+      const a = pick ? await rerun(askDb, personId, pick, { sub: personId, signed_in_at: request.getStore()?.signedInAt }) : null;
       return send(res, 200, askPage(await meOf(), { a, mine, saved: pick ? 'yes' : '' }));
     }
     if (p === '/ask' && req.method === 'POST') {

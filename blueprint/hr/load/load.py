@@ -91,6 +91,8 @@ REASON = """create function pg_temp.refused(p_state text, p_constraint text, p_m
          || regexp_replace(regexp_replace(regexp_replace(p_message, '\\([^)]*\\)=\\([^)]*\\)', '(...)=(...)', 'g'), '''[^'']*''', '''...''', 'g'), '"[^"]*"', '"..."', 'g')
 $f$;"""
 IN_SCOPE = [e['table'] for e in ENTITIES] + [c['table'] for c in CODED] + [v['table'] for v in VERSIONED] + ['external_ref']
+# HR-015: a history load also brings the leave ledger.
+HISTORY_SCOPE = IN_SCOPE + ['leave_ledger']
 
 
 def q(name: str) -> str:
@@ -109,7 +111,7 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def read_manifest(run: Path) -> dict:
+def read_manifest(run: Path, scope: list[str] = IN_SCOPE) -> dict:
     try:
         m = validate(run)   # INT-029: the one contract check
     except ContractError as e:
@@ -117,10 +119,10 @@ def read_manifest(run: Path) -> dict:
     core = m.get('schemas', {}).get('core')
     if not core:
         sys.exit(f'{run}: the run has no core schema')
-    missing = [t for t in IN_SCOPE if t not in core['tables']]
+    missing = [t for t in scope if t not in core['tables']]
     if missing:
         sys.exit(f'{run}: the run lacks {", ".join(missing)}')
-    for t in IN_SCOPE:
+    for t in scope:
         e = core['tables'][t]
         f = run / e['file']
         if sha256(f) != e['sha256']:
@@ -142,11 +144,11 @@ def text(v) -> str | None:
     return str(v)
 
 
-def stage(run: Path, manifest: dict, work: Path) -> tuple[list[str], dict]:
+def stage(run: Path, manifest: dict, work: Path, scope: list[str] = IN_SCOPE) -> tuple[list[str], dict]:
     """psql lines that create and fill stg_<table> (text columns) and the column info per table."""
     lines, info = [], {}
     core = manifest['schemas']['core']['tables']
-    for t in IN_SCOPE:
+    for t in scope:
         e = core[t]
         table = pq.read_table(run / e['file'])
         cols = table.column_names
@@ -199,7 +201,7 @@ def login_kind(psql_args: list[str]) -> str:
 
 
 def build_sql(info: dict, targets: dict, as_of: str, run_id: str, run_by: str, run_by_person: str | None,
-              source: str, apply: bool, out: Path, prerejects: list[dict]) -> str:
+              source: str, apply: bool, out: Path, prerejects: list[dict], history: bool = False) -> str:
     """The load as one psql script. prerejects: rows the database refused on an earlier attempt of this run
     ({tbl, key, reason}); they are rejected up front so whatever depends on them is rejected too."""
     s = [REASON]
@@ -396,6 +398,11 @@ do $$ declare r record; res text; st text; cn text; msg text; begin
         cols = [k for k in targets[t] if k in info[t] and k not in VERSION_SKIP]
         vals = [remap(k, v['fks'][k], 's') if k in v['fks'] else expr(k, info[t].get(k), targets[t][k], 's') for k in cols]
         grp_target = ' and '.join(f"x.{q(g)} = v.{q(g)}" for g in v['group'])
+        group = f"jsonb_build_object({', '.join(f'{lit(x)}, g.{q(x)}' for x in v['group'])})"
+        # HR-015: a history load hangs each version on a migration.history event dated the day the version started
+        # (hr_load_history writes them); a current-state load hangs the set on the employment's one snapshot event.
+        write = (f"n := hr_load_history({lit(t)}, {group}, g.staged);" if history else
+                 f"ev := pg_temp.snapshot(g.employment_id);\n        n := hr_load_replace({lit(t)}, {group}, g.staged, ev);")
         s.append(f"""
 create temp table vv_{t} as
 select s.id as staging_key, s.employment_id::uuid as staged_employment, {', '.join(f'{val} as {q(k)}' for k, val in zip(cols, vals))}
@@ -412,13 +419,39 @@ do $$ declare g record; n int; ev bigint; st text; cn text; msg text; begin
                               where {grp_target}), '[]') then
         update stats set unchanged = unchanged + g.rows where tbl = {lit(t)};
       else
-        ev := pg_temp.snapshot(g.employment_id);
-        n := hr_load_replace({lit(t)}, jsonb_build_object({', '.join(f"{lit(x)}, g.{q(x)}" for x in v['group'])}), g.staged, ev);
+        {write}
         update stats set inserted = inserted + (case when n = 0 then g.rows else 0 end),
                          updated = updated + (case when n > 0 then g.rows else 0 end) where tbl = {lit(t)};
       end if;{refused('employment', 'g.staged_employment', '(select external_id from idmap where tbl = ' + lit('employment') + ' and internal_id = g.employment_id)')}
     end;
   end loop; end $$;""")
+
+    # 4b. HR-015, history only: the leave ledger of every loaded employment, for each plan the run names, brought to
+    #     the staged lines date by date (hr_load_leave). An employment with no staged line is visited too, so a line
+    #     the source no longer has is reversed. A plan the target lacks rejects those lines; nothing depends on them.
+    if history:
+        s.append("""
+insert into stats (tbl, staged, rejected) select 'leave_ledger', count(*), count(*) filter (where not exists (
+  select 1 from idmap m where m.tbl = 'employment' and m.staging_id = s.employment_id::uuid and not m.rejected)) from stg_leave_ledger s;
+do $$ declare g record; n int; st text; cn text; msg text; begin
+  for g in select m.internal_id as employment_id, m.staging_id::text as staged_employment, m.external_id as wid, p.plan_code,
+                  (select count(*) from stg_leave_ledger s where s.employment_id::uuid = m.staging_id and s.plan_code = p.plan_code) as rows,
+                  coalesce((select jsonb_agg(jsonb_build_object('entry_type', s.entry_type, 'days', s.days, 'effective_date', s.effective_date))
+                            from stg_leave_ledger s where s.employment_id::uuid = m.staging_id and s.plan_code = p.plan_code), '[]') as lines
+           from idmap m cross join (select distinct plan_code from stg_leave_ledger) p
+           where m.tbl = 'employment' and not m.rejected order by 2, 4 loop
+    begin
+      n := hr_load_leave(g.employment_id, g.plan_code, g.lines);
+      update stats set inserted = inserted + n, unchanged = unchanged + (case when n = 0 then g.rows else 0 end) where tbl = 'leave_ledger';
+    exception when others then
+      get stacked diagnostics st = returned_sqlstate, cn = constraint_name, msg = message_text;
+      if g.rows > 0 then
+        insert into rejects values ('leave_ledger', g.staged_employment || ' ' || g.plan_code, g.wid, pg_temp.refused(st, cn, msg), false);
+        update stats set rejected = rejected + g.rows where tbl = 'leave_ledger';
+      end if;
+    end;
+  end loop; end $$;""")
+    s.append("select count(*) as history_events from event_log where event_type = 'migration.history' and load_batch_id = :batch \\gset")
 
     # 5. Stats, external_ref for every loaded entity row, then close the batch.
     for e in ENTITIES:
@@ -450,6 +483,7 @@ select core_close_load_batch();""")
     s.append(f"\\copy (select tbl as table, staging_key, workday_id, reason from rejects order by 1, 2) to {lit(str(out_rejects))} with (format csv, header)")
     s.append(f"""select 'SUMMARY ' || json_build_object('run_id', current_setting('hr_load.run_id'), 'as_of', current_setting('hr_load.as_of'),
   'applied', {str(apply).lower()}, 'load_batch', :batch, 'snapshot_events', (select count(*) from snap),
+  'history', {str(history).lower()}, 'history_events', :history_events,
   'tables', (select json_object_agg(tbl, json_build_object('staged', staged, 'inserted', inserted, 'updated', updated,
                                                           'unchanged', unchanged, 'rejected', rejected)) from stats),
   'rejected', (select count(*) from rejects));""")
@@ -463,13 +497,16 @@ def main(argv=None):
     ap.add_argument('--out', required=True, type=Path, help='folder for load_summary.json and rejects.csv')
     ap.add_argument('--apply', action='store_true', help='commit; without it the load runs and is rolled back')
     ap.add_argument('--run-by', required=True, help='the person running the load, by name or work email (on the load batch)')
+    ap.add_argument('--history', action='store_true',
+                    help='HR-015: load every version on a migration.history event dated the day it started, and the leave ledger')
     ap.add_argument('--run-by-person', help='their person id in the core, when they have one (on the load batch)')
     args, psql_args = ap.parse_known_args(argv)
     try:
         require_private_run(args.run)   # INT-023: a tenant run is read only from the private store
     except LocationError as e:
         sys.exit(f'staging: {e}')
-    manifest = read_manifest(args.run)
+    scope = HISTORY_SCOPE if args.history else IN_SCOPE
+    manifest = read_manifest(args.run, scope)
     run_id = str(manifest.get('run_id', ''))
     if not RUN_ID.fullmatch(run_id):
         sys.exit(f'{args.run}: run_id must be letters, digits and . _ : - (at most 100)')
@@ -492,12 +529,12 @@ def main(argv=None):
     source = f"staging run {run_id} ({origin})"
     prerejects: list[dict] = []
     with tempfile.TemporaryDirectory() as tmp:
-        lines, info = stage(args.run, manifest, Path(tmp))
-        targets = {t: target_columns(t, psql_args) for t in IN_SCOPE}
+        lines, info = stage(args.run, manifest, Path(tmp), scope)
+        targets = {t: target_columns(t, psql_args) for t in scope}
         # A row the database refuses is rejected up front on the next attempt, so whatever depends on it is too.
         for _ in range(MAX_ATTEMPTS):
             sql = '\n'.join(['\\set ON_ERROR_STOP on', 'set client_min_messages = warning;', 'begin;', *lines,
-                             build_sql(info, targets, as_of, run_id, args.run_by, person, source, args.apply, args.out, prerejects)])
+                             build_sql(info, targets, as_of, run_id, args.run_by, person, source, args.apply, args.out, prerejects, args.history)])
             r = subprocess.run(['psql', '-X', '-q', '-A', '-t', *psql_args, '-f', '-'], input=sql, capture_output=True, text=True)
             if r.returncode:
                 # Only the error lines, with quoted values masked: Actions logs are public.

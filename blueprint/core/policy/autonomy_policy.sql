@@ -2792,6 +2792,14 @@ select core_load_autonomy_policy($policy${
 "max_rows": "5000",
 "rule_id": "R-REORG-001",
 "tier": "rule_completed"
+},
+{
+"command_id": "job/propose_retention",
+"family": "",
+"max_amount": "0",
+"max_rows": "200",
+"rule_id": "R-RETAIN-001",
+"tier": "rule_completed"
 }
 ],
 "rules": [
@@ -2849,6 +2857,14 @@ select core_load_autonomy_policy($policy${
 "kill_switch": "AUTONOMY_OFF_R-REORG-001",
 "review_sample_rate": "0.05",
 "rule_id": "R-REORG-001",
+"version": "1"
+},
+{
+"accountable_role": "Privacy Officer",
+"amount_limit": "0",
+"kill_switch": "AUTONOMY_OFF_R-RETAIN-001",
+"review_sample_rate": "1.00",
+"rule_id": "R-RETAIN-001",
 "version": "1"
 }
 ]

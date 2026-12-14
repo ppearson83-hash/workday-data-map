@@ -5,7 +5,7 @@ everyone, person 9 is made an HR admin here. Team 18 is person 18 (its manager, 
 42-48. The HR owner is P-000002.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_terminate.py -q
 """
-import datetime, json, os, uuid
+import datetime, json, os, time, uuid
 import pytest
 
 from test_server_set_audit import CORE, run
@@ -260,9 +260,15 @@ def test_a_leaver_decides_nothing_and_their_pending_changes_and_delegations_end(
     # Even with a delegation in force, someone who no longer works here cannot decide.
     w.sql(f"update task_delegation set revoked_at = null where delegate_person_id = '{pid(46)}'")
     try:
+        # The token 46 held when they left is no longer a session at all (SEC-016, migration 0075) ...
         r = w.as_(46, f"select inbox_decide('{t43}', 'approved', null);")
+        assert r.returncode and 'no signed-in person' in w.as_(46, "select count(*) from inbox_my_tasks();").stderr
+        # ... and one signed in afresh after the termination still decides nothing.
+        claims = json.dumps({'sub': w.val(f"select auth_user_id from person where id = '{pid(46)}'"), 'iat': int(time.time()) + 5})
+        fresh = lambda q: w.sql(f"begin; set local role {w.login}; set local request.jwt.claims = '{claims}';\n{q}\ncommit;", check=False)
+        r = fresh(f"select inbox_decide('{t43}', 'approved', null);")
         assert r.returncode, r.stdout
-        assert w.ok(46, "select count(*) from inbox_my_tasks();") == '0'
+        assert w.last(fresh("select count(*) from inbox_my_tasks();")) == '0'
         assert w.val(f"select (inbox_access('{t43}', '{pid(46)}')).allowed") == 'f'
     finally:
         w.sql(f"update task_delegation set revoked_at = now() where delegate_person_id = '{pid(46)}'")

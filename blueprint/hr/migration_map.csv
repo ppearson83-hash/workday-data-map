@@ -97,8 +97,8 @@ job_profile,pay_grade,web_service,Human_Resources.Get_Job_Profiles,/Response_Dat
 job_profile,active,web_service,Human_Resources.Get_Job_Profiles,/Response_Data/Job_Profile/Job_Profile_Data/Job_Profile_Request_Data/Job_Profile_Basic_Data/Inactive,,,Negated
 job_profile,attrs,defaulted,,,,,Other job profile fields kept as JSON
 requisition,status,web_service,Recruiting.Get_Job_Requisitions,/Response_Data/Job_Requisition/Job_Requisition_Data/Job_Requisition_Status_Reference,,,
-requisition,target_start,web_service,Recruiting.Get_Job_Requisitions,/Response_Data/Job_Requisition/Job_Requisition_Data/Hiring_Requirement_Data/Target_Hire_Date,,,
-requisition,posting,web_service,Recruiting.Get_Job_Requisitions,/Response_Data/Job_Requisition/Job_Requisition_Data/Job_Requisition_Detail_Data/Job_Posting_Title,,,Posting title and description kept as JSON
+requisition,target_start_date,web_service,Recruiting.Get_Job_Requisitions,/Response_Data/Job_Requisition/Job_Requisition_Data/Hiring_Requirement_Data/Target_Hire_Date,,,
+requisition,title,web_service,Recruiting.Get_Job_Requisitions,/Response_Data/Job_Requisition/Job_Requisition_Data/Job_Requisition_Detail_Data/Job_Posting_Title,,,Posting title
 leave_of_absence,actual_return,web_service,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Leave_Status_Data/Leave_End_Date,,,
 leave_of_absence,expected_during,web_service,Human_Resources.Get_Workers,/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Leave_Status_Data/Estimated_Leave_End_Date,,,From the leave start date to the estimated end date
 leave_of_absence,employment_id,defaulted,,,,,Link the loader sets to the row it created for the same worker

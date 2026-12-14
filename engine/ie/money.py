@@ -3,7 +3,7 @@
 A spec that carries pay, pension contributions or payments declares where its control figures come from:
 
     money:
-      control_source: pay_results        # pay_results | payment_run | ledger_control
+      control_source: pay_results        # pay_results | payment_run | ledger_control | payroll_export
       amounts: [employer_contributions_amount, ...]   # detail fields whose totals must tie
       period: [employer_id, pay_period_end]           # launch parameters that name one period's file
       minor_units: 2                                  # optional (INT-011): the file writes amounts in pence/cents
@@ -24,7 +24,7 @@ from . import delta, runtime
 # sums never round: 60 digits holds any payroll total with its pence
 CTX = decimal.Context(prec=60, traps=[decimal.InvalidOperation, decimal.Inexact, decimal.Overflow])
 
-CONTROL_SOURCES = ('pay_results', 'payment_run', 'ledger_control')
+CONTROL_SOURCES = ('pay_results', 'payment_run', 'ledger_control', 'payroll_export')   # payroll_export: the locked HR export record (HR-010)
 MASKED_CLASSES = ('bank', 'gov_id')
 
 
