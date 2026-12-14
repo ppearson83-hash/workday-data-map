@@ -27,4 +27,10 @@ group by 2
 union all
 select 'base_pay_by_grade', coalesce(e.pay_grade, '(none)') || ' ' || coalesce(e.currency, '---'), round(sum(e.annual), 2)::text
 from e where e.annual is not null group by 2
+union all
+-- HR-015 (build.sh --history): each employment's time-off balance per plan on the date, keyed by the employment's
+-- Workday id and the plan, summed from the ledger lines dated up to then.
+select 'time_off_balance', r.external_id || ' ' || l.plan_code, sum(l.days)::text
+from leave_ledger l join external_ref r on r.system = 'workday' and r.object = 'employment' and r.internal_id = l.employment_id
+where :'time_off' = '1' and l.effective_date <= :'as_of'::date group by 2
 order by 1, 2;

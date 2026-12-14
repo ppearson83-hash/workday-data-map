@@ -30,15 +30,8 @@ create table benefit_election (
   coverage_level text, dependents uuid[], employee_cost numeric(10,2),
   valid_during daterange not null, recorded_during tstzrange not null default tstzrange(now(),null), event_id bigint not null references event_log);
 
--- 3.9 Recruiting (phase 2): candidate = person + application
-create table requisition (
-  id uuid primary key default gen_random_uuid(), public_id text unique, position_id uuid references position,
-  hiring_manager_id uuid references employment, recruiter_id uuid references employment,
-  status text not null default 'draft', target_start date, posting jsonb);
-create table application (
-  id uuid primary key default gen_random_uuid(), requisition_id uuid references requisition,
-  person_id uuid references person, stage text not null default 'applied', -- screen|interview|offer|background|ready_for_hire|hired|declined
-  disposition text, offer jsonb, resume_doc_id uuid);
+-- 3.9 Recruiting: requisition and application are in the shared core (HR-013, migration 0072). The candidate is a
+-- person from the first application; the requisition carries a pay range and neither table holds pay history.
 
 -- 3.10 and 3.11 (event_log, bp_definition, bp_instance, bp_task, outbox) are in the shared core (HR-001).
 
