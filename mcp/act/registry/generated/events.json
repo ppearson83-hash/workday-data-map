@@ -1551,7 +1551,7 @@
         "due_on": "2027-02-14",
         "late": false
       },
-      "system": "core 0071 me_pay_information_request (automatic statement) and hr_pay_information_answer (a person in HR)",
+      "system": "core 0079 me_pay_information_request (automatic statement) and hr_pay_information_answer (a person in HR)",
       "dataschema": "urn:tenant-atlas:events:pay_information.answered:v1",
       "data_schema": {
         "type": "object"
@@ -1568,7 +1568,7 @@
         "as_of": "2026-12-14",
         "due_on": "2027-02-14"
       },
-      "system": "core 0071 me_pay_information_request (request_pay_information process)",
+      "system": "core 0079 me_pay_information_request (request_pay_information process)",
       "dataschema": "urn:tenant-atlas:events:pay_information.requested:v1",
       "data_schema": {
         "type": "object"
