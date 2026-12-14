@@ -1,0 +1,133 @@
+{
+  "spec_id": "payroll-export-xero-uk",
+  "recipient": "Xero Payroll UK (period payroll export)",
+  "purpose": "Give the payroll provider the starters, leavers and base pay of one company for one pay period, from the HR record, so that nobody retypes them. A payroll administrator locks the period's export; a rerun gives the same bytes, and after a correction only what changed. It is a file only: nothing here pays anyone (SEC-002).",
+  "purpose_plain": "Give the payroll provider the starters, leavers and base pay of one company for one pay period, from the HR record, so that nobody retypes them. A payroll administrator locks the period's export; a rerun gives the same bytes, and after a correction only what changed. It is a file only: nothing here pays anyone (SEC-002).",
+  "frequency": "per pay period, and again after a correction",
+  "delivery": "https_api",
+  "retention": null,
+  "personal_fields": [
+    {
+      "record": "employee",
+      "field_id": "first_name",
+      "name": "employee.firstName",
+      "label": "Legal first name",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "last_name",
+      "name": "employee.lastName",
+      "label": "Legal last name (surname)",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "date_of_birth",
+      "name": "employee.dateOfBirth",
+      "label": "Date of birth",
+      "class": "gov_id",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "gender",
+      "name": "employee.gender",
+      "label": "Gender (legal or sex)",
+      "class": "gov_id",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "email",
+      "name": "employee.email",
+      "label": "Work email address",
+      "class": "internal",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The provider sends the payslip notice and the employee's sign-in invitation to this address"
+    },
+    {
+      "record": "employee",
+      "field_id": "employee_start_date",
+      "name": "employee.startDate",
+      "label": "Start date",
+      "class": "employment",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Pay for a starter is pro-rated from the start date"
+    },
+    {
+      "record": "employee",
+      "field_id": "end_date",
+      "name": "employee.endDate",
+      "label": "Termination or leaving date",
+      "class": "employment",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Final pay for a leaver is worked out to the last day employed"
+    },
+    {
+      "record": "employee",
+      "field_id": "employee_number",
+      "name": "employment.employeeNumber",
+      "label": "Employee ID or payroll number",
+      "class": "internal",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "start_date",
+      "name": "employment.startDate",
+      "label": "Hire date (most recent)",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "annual_salary",
+      "name": "salaryAndWages.annualSalary",
+      "label": "Annual base salary",
+      "class": "compensation",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "effective_from",
+      "name": "salaryAndWages.effectiveFrom",
+      "label": "Effective from",
+      "class": "compensation",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "employee",
+      "field_id": "payment_type",
+      "name": "salaryAndWages.paymentType",
+      "label": "Payment type",
+      "class": "compensation",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    }
+  ],
+  "blank_fields": [],
+  "map_version": "map-5a732fa309"
+}

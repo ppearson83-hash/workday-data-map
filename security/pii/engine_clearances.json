@@ -5,6 +5,7 @@
     {"rule": "person_field", "file": "engine/examples/*/out/test/*", "reason": "column names of the supplier file layout; the values are synthetic (engine/ie/testdata.py)"},
     {"rule": "workday_id", "file": "engine/examples/*/out/test/raas_sample.xml", "reason": "md5 of a synthetic descriptor, shaped like a WID (engine/ie/testdata.py to_xml)"},
     {"rule": "row_count", "file": "engine/examples/*/out/test/test_report.json", "reason": "row count of the synthetic test run, not of a tenant"},
-    {"rule": "membership", "file": "engine/examples/*/out/test/output_*.csv", "reason": "column name of the supplier file layout (scheme membership), synthetic values"}
+    {"rule": "membership", "file": "engine/examples/*/out/test/output_*.csv", "reason": "column name of the supplier file layout (scheme membership), synthetic values"},
+    {"rule": "person_field", "file": "engine/schemas/xero/payroll-uk.extract.json", "reason": "property names of Xero's published Payroll UK schema (engine/schemas/xero/SOURCE.md); the file holds definitions and no values"}
   ]
 }

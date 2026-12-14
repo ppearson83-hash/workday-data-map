@@ -7,7 +7,9 @@
 // touches a table directly, so what a person can see and do is decided in the database.
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
+import { sessionClaims } from '../../mcp/act/claims.mjs';
 import { readFileSync } from 'node:fs';
 import { answer, rerun, saveQuestion } from '../../ask/answer.mjs';
 import { pgDb } from '../../ask/pg_db.mjs';
@@ -36,15 +38,23 @@ const unsign = (s) => {
 const cookies = (req) => Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+// The session cookie holds '<person id>|<epoch seconds the session started>', signed. The start time goes to the
+// database as iat (SEC-016): a session that began before the person's sessions were revoked is refused there.
+const sessionOf = (cookie) => {
+  const [id, at] = (unsign(cookie) || '').split('|');
+  return UUID.test(id || '') && /^\d{9,11}$/.test(at || '') ? { personId: id, signedInAt: Number(at) } : { personId: null, signedInAt: null };
+};
+const request = new AsyncLocalStorage();   // { signedInAt } of the request being served (set in handle)
+
 // Run fn(client) in one transaction as the signed-in person.
-async function asPerson(personId, fn, extraClaims = {}) {
+async function asPerson(personId, fn, { auth_time: reauthenticatedAt = null } = {}) {
   const c = await pool.connect();
   try {
     await c.query('begin');
     await c.query("select set_config('app.person_id', $1, true)", [personId || '']);
     // The core stamps the actor from token claims (SEC-028), and a core_app login without them cannot write an
     // event (FIN-023). run.sh gives each demo person auth_user_id = id, so the subject is the person id.
-    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify({ sub: personId, ...extraClaims }) : '']);
+    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify(sessionClaims(personId, { signed_in_at: request.getStore()?.signedInAt, reauthenticated_at: reauthenticatedAt })) : '']);
     const out = await fn(c);
     await c.query('commit');
     return out;
@@ -288,7 +298,27 @@ ${diff || `<form method="post" action="/me/contact"><div class="row"><div><label
 <section class="card" aria-label="Pay account"><h2>Pay account</h2><p>Paid into <b data-testid="pay-account">${txt(o.pay_account?.account) || '<span class="mut">no account</span>'}</b></p>
 ${(o.pay_account_changes || []).map((x) => `<p class="mut">Changes to ${txt(x.account)} from ${txt(x.from)}.</p>`).join('')}
 ${o.bank_change_request ? `<p class="msg ok">A change to ${txt(o.bank_change_request.account)} waits for your code.</p>` : ''}<p><a href="/me/bank">Change my pay account</a></p></section>
-<section class="card" aria-label="Documents"><h2>Documents</h2><p class="mut">No documents yet.</p></section>`);
+<section class="card" aria-label="Documents"><h2>Documents</h2><p class="mut">No documents yet.</p></section>
+<section class="card" aria-label="My data"><h2>My data</h2><p><a href="/me/data">See everything held about me</a></p></section>`);
+}
+
+// SEC-011: "My data". Everything comes from my_data(), which takes no person and returns only the signed-in
+// person's record, read with their own rights: what the row rules hide from them is not in it. The page lists each
+// store with the rows shown, says how many stores are not shown here, and the download is the same document as JSON.
+function myDataPage(me, d) {
+  const label = (c) => `${txt(c.store.replace(/^public\./, '').replace(/_/g, ' '))}${c.role === 'names' ? ' <span class="mut">(names you)</span>' : ''}`;
+  const held = (d.coverage || []).filter((c) => c.rows > 0);
+  const rows = held.map((c) => `<li data-store="${txt(c.store)}">${label(c)}: <b>${txt(c.rows)}</b> ${c.rows === 1 ? 'row' : 'rows'}</li>`).join('');
+  const empty = (d.coverage || []).length - held.length;
+  const withheld = new Set((d.withheld || []).map((c) => c.store)).size;
+  return page('My data', me, `<h1>My data</h1>
+<p>What this system holds about you that you can see yourself, found from the database itself. Records that are about you are in the download in full. Where a record about someone or something else only names you (a request you approved, say), the download lists which record it is, not what it says.</p>
+<section class="card" aria-label="What is held"><h2>What is held</h2><ul class="list" data-testid="my-data-stores">${rows}</ul>
+<p class="mut">${txt(empty)} other ${empty === 1 ? 'place was' : 'places were'} checked and ${empty === 1 ? 'shows' : 'show'} nothing about you.</p>
+<p class="mut" data-testid="my-data-withheld">${txt(withheld)} ${withheld === 1 ? 'place is' : 'places are'} not shown on this page (audit and delivery logs, and records you cannot open yourself). For a complete copy, ask the privacy officer.</p>
+<p><a href="/me/data.json" download="my-data.json" data-testid="my-data-download">Download my data (JSON)</a></p></section>
+<section class="card" aria-label="Your rights"><h2>Questions</h2><p>To ask for a complete copy, a correction or for your data to be erased, contact the privacy officer. Who read your pay, bank, ID or diversity data is in the download under <b>read_log</b>.</p></section>
+<p><a href="/me">Back to my page</a></p>`);
 }
 
 function bankPage(me, o, flash, step = {}) {
@@ -401,15 +431,24 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://local');
   const p = url.pathname;
   if (p === '/healthz') return send(res, 200, 'ok');
-  const personId = unsign(cookies(req).leave_session);
+  const { personId, signedInAt } = sessionOf(cookies(req).leave_session);
+  return request.run({ signedInAt }, async () => {
+    // SEC-016: a session the database no longer takes for a person (revoked since it began, or refused by the
+    // sign-in policy) is signed out here, whatever a page would have read through app.person_id.
+    if (personId && !(await asPerson(personId, (c) => c.query('select core_person_id() is not null as ok'))).rows[0].ok)
+      return p === '/sign-in' ? serve(req, res, url, p, null) : redirect(res, '/sign-in', { 'set-cookie': sessionCookie('', 0) });
+    return serve(req, res, url, p, personId);
+  });
+}
 
+async function serve(req, res, url, p, personId) {
   if (p === '/' ) return redirect(res, personId ? '/leave' : '/sign-in');
   if (p === '/sign-in' && req.method === 'GET') return send(res, 200, signInPage());
   if (p === '/sign-in' && req.method === 'POST') {
     const { email } = await readBody(req);
     const rows = await asPerson(null, (c) => c.query('select person_id from leave_demo_sign_in($1)', [email || '']).then((r) => r.rows));
     if (rows.length !== 1) return send(res, 401, signInPage('No seeded person has that work email.'));
-    return redirect(res, '/leave', { 'set-cookie': sessionCookie(sign(rows[0].person_id), 8 * 3600) });
+    return redirect(res, '/leave', { 'set-cookie': sessionCookie(sign(`${rows[0].person_id}|${Math.floor(Date.now() / 1000)}`), 8 * 3600) });
   }
   if (p === '/sign-out' && req.method === 'POST') return redirect(res, '/sign-in', { 'set-cookie': sessionCookie('', 0) });
   if (!personId) return redirect(res, '/sign-in');
@@ -552,9 +591,9 @@ async function handle(req, res) {
     const ask = async ({ question = '', sql = '', saved = '' }) => {
       if (saved) {
         const lib = LIBRARY.find((q) => q.id === saved);
-        return lib ? rerun(askDb, personId, lib, { sub: personId }) : { status: 'out_of_scope', question, reason: 'There is no saved question with that name.' };
+        return lib ? rerun(askDb, personId, lib, { sub: personId, signed_in_at: request.getStore()?.signedInAt }) : { status: 'out_of_scope', question, reason: 'There is no saved question with that name.' };
       }
-      return answer(askDb, { person_id: personId, sub: personId, question: String(question).slice(0, 500), sql: String(sql || '').trim() || null });
+      return answer(askDb, { person_id: personId, sub: personId, signed_in_at: request.getStore()?.signedInAt, question: String(question).slice(0, 500), sql: String(sql || '').trim() || null });
     };
     if (p === '/ask.json' && req.method === 'POST') {
       if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'send application/json' });
@@ -566,7 +605,7 @@ async function handle(req, res) {
     if (p === '/ask' && req.method === 'GET') {
       const saved = url.searchParams.get('saved'), n = url.searchParams.get('mine');
       const pick = saved ? LIBRARY.find((q) => q.id === saved) : (n != null && /^\d+$/.test(n) ? mine[Number(n)] : null);
-      const a = pick ? await rerun(askDb, personId, pick, { sub: personId }) : null;
+      const a = pick ? await rerun(askDb, personId, pick, { sub: personId, signed_in_at: request.getStore()?.signedInAt }) : null;
       return send(res, 200, askPage(await meOf(), { a, mine, saved: pick ? 'yes' : '' }));
     }
     if (p === '/ask' && req.method === 'POST') {
@@ -620,6 +659,13 @@ async function handle(req, res) {
     const q = url.searchParams.get('person');
     const o = await asPerson(personId, (c) => c.query('select me_overview($1::uuid) as o', [q && UUID.test(q) ? q : null]).then((x) => x.rows[0].o));
     return o ? sendJson(res, 200, o) : sendJson(res, 404, { error: 'not found' });
+  }
+  if ((p === '/me/data' || p === '/me/data.json') && req.method === 'GET') {
+    const [me, d] = await asPerson(personId, async (c) => [(await c.query('select leave_me() as me')).rows[0].me,
+      (await c.query('select my_data() as d')).rows[0].d]);
+    if (p === '/me/data') return send(res, 200, myDataPage(me, d));
+    res.setHeader('content-disposition', 'attachment; filename="my-data.json"');
+    return sendJson(res, 200, d);
   }
   if (p === '/me/contact' && req.method === 'POST') {
     const f = await readBody(req);

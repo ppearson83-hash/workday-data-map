@@ -43,7 +43,7 @@ def link(spec, mapping, register):
     for row in mapping['fields']:
         f = fields.get((row['record'], row['field_id'])) or {}
         rc = recodes(row)
-        if not f.get('allowed') or not rc or row['source']['kind'] != 'workday':
+        if not f.get('allowed') or not rc or row['source']['kind'] not in runtime.INPUT_KINDS:   # a hand-off key recodes like a report column (HR-010)
             continue
         k = key(row.get('code_set_of') or row.get('concept') or f.get('concept') or '', [a['code'] for a in f['allowed']])
         d = idx.get(k)
@@ -90,3 +90,16 @@ def affected(mapping, links, entries):
             n = sum(1 for e in entries if hit(row, runtime.raw(e, row['alias'])))
             out.append({'decision': d['id'], 'field': row['name'], 'handling': d['handling'], 'people_affected': n})
     return out
+
+
+def exception_cells(mapping, entries, register=None):
+    """HR-010: the (row number, field name) cells a register decision with handling `exception` leaves blank in this
+    run. The decision says the supplier rejects that row until the source is corrected, so a schema or spec check on
+    exactly that cell is the recorded outcome, not a fault in the file."""
+    by_id = {d['id']: d for d in load(register)}
+    cells = set()
+    for row in mapping['fields']:
+        d = by_id.get(row.get('decision'))
+        if d and d['handling'] == 'exception':
+            cells |= {(i, row['name']) for i, e in enumerate(entries, 1) if hit(row, runtime.raw(e, row['alias']))}
+    return cells

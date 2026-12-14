@@ -24,6 +24,7 @@ export const JOBS = [
   { workflow: 'actions-usage.yml', hour: 7, minute: 23, dow: 1 },
   { workflow: 'kb-drift.yml', hour: 3, minute: 47, dow: 3 },           // AI-015: weekly PSA KB check against Workday's operation directory
   { workflow: 'exit-drill.yml', hour: 4, minute: 53, dow: 2 },         // SEC-015: weekly export and restore on plain Postgres
+  { workflow: 'retention-propose.yml', hour: 5, minute: 41, dow: 1 }, // SEC-011: weekly retention proposals for a privacy officer
 ];
 
 // Jobs whose time is in (tick - TICK_MINUTES, tick], so each fires once a day when every tick arrives.
