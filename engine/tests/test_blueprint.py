@@ -134,6 +134,19 @@ def db():
         subprocess.run(['dropdb', '--if-exists', name], capture_output=True)
 
 
+def test_the_core_directory_job_runs_this_examples_extract_word_for_word():
+    """HR-009: core_directory_extract() (the newest core migration that defines it) holds this example's extract
+    between two markers, so the SCIM handler reads exactly what the engine built. When this fails, the example's
+    extract changed: add a core migration that replaces the function with the new text."""
+    import glob, re
+    migs = [m for m in sorted(glob.glob(os.path.join(ROOT, 'blueprint', 'core', 'migrations', '*.sql')))
+            if 'function core_directory_extract(' in open(m).read()]
+    assert migs, 'no core migration defines core_directory_extract'
+    pinned = open(migs[-1]).read().split('-- engine extract begin\n')[1].split('-- engine extract end')[0]
+    lines = lambda t: [l.strip() for l in t.strip().rstrip(';').splitlines() if l.strip() and not l.strip().startswith('--')]
+    assert lines(pinned) == lines(blueprint.extract_sql(scim()[1]))
+
+
 def test_scim_output_is_identical_from_workday_and_blueprint(db):
     spec, mapping = scim()
     bp = blueprint.extract(blueprint.extract_sql(mapping), '-d', db)
