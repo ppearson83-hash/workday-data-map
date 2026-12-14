@@ -106,6 +106,21 @@ Known gaps, stated plainly:
   are not checked there. A deployment's engine must run its statements as the person, as the event feed and the
   gateway do.
 
+## Accounts follow HR events (core migration 0076)
+
+| Rule | Where | Test |
+|---|---|---|
+| A completed hire creates the directory account; a job change updates it; a termination disables it from the day after the last day; a rescind of any of them updates the account at once | outbox topics `provision.account`, `provision.account_update`, `provision.account_close`; `blueprint/core/jobs/directory_sync.py` | `blueprint/core/tests/test_directory_sync.py` (timed) |
+| The handler is the integration engine's SCIM example, 12 of 12 fields resolved, not a second connector | `core_directory_extract()` holds `engine/examples/scim/out/blueprint/extract.sql`; the engine renders and validates each User; an unsigned mapping sends nothing | same, and `engine/tests/test_blueprint.py` |
+| Every call is on the outbox row with its result; a failed call is retried, then listed with its error, and never touches the HR event | `outbox.result`, `core_integration_failures()` (directory messages only) | same |
+| The lists are read by security admins and by HR admins for everyone (scope all), not by an HR admin for one org; a security admin is not told why a worker is not employed | `core_directory_reader()`, `directory_account` policy | same |
+| One run at a time: a second instance sends nothing | `core_directory_lock()`, held for the whole run | same |
+| An erasure clears the sign-in name held for the person, and a later listing does not bring it back | trigger on `person` inside `core_erase` (0067), `core_directory_erased()` | same |
+| The reconciliation lists active accounts with no active employment and active employments with no account | `directory_account`, `core_directory_reconciliation()` | same (empty after a full sync of the demo data; a seeded orphan and a seeded worker with no account are both listed) |
+
+The directory in those tests is a small SCIM server inside the test process. The job, its settings and its service
+account are in `blueprint/core/jobs/README.md`.
+
 ## What stays outside the repository
 
 1. **The provider itself.** Registering the application in Entra ID or Google Workspace, requiring a second factor
@@ -123,6 +138,20 @@ Known gaps, stated plainly:
    sessions should be ended there as well.
 5. **Admin sign-in to the hosting provider** (the Supabase dashboard, the database owner's login) is not a token
    session and is not covered here: `environment_gate.admin_mfa_reviewed_on` (SEC-014) records its review.
-6. **Proof against a live tenant.** The acceptance criterion "a user without MFA cannot obtain a session" is met here
+6. **The SCIM endpoint and its schedule.** The handler speaks plain SCIM 2.0 `/Users` (find by `externalId`, `POST`,
+   `PUT`) with a provisioning token. `PUT` replaces the whole resource (RFC 7644, 3.5.1): an attribute the directory
+   holds that the engine's mapping does not send (a phone number someone typed in the directory, group membership
+   kept on the user, a second email) is cleared by a server that follows the RFC. Check this with the customer's
+   identity team before the first run; where the directory keeps attributes of its own, the transport needs `PATCH`
+   with the mapped attributes only, which is not built. The job never deletes an account: after an erasure the
+   directory's own copy is the directory's to delete, and the job must run as one instance
+   (`blueprint/core/jobs/README.md`). Whether the customer's directory accepts that for its own users has to be
+   checked with their identity team before go-live, and has not been checked here: Entra ID's SCIM support is mainly
+   for provisioning out to applications and its inbound provisioning API takes SCIM bulk requests, and Google
+   Workspace manages users through its own Directory API. Where the directory does not take these calls, the choices
+   are an identity product in front of it that does, or a second transport for the same engine mapping. Nothing in
+   this repository schedules the job, the committed engine example is unsigned (INT-015), and a pre-hire gets an
+   account on the hire date, not before.
+7. **Proof against a live tenant.** The acceptance criterion "a user without MFA cannot obtain a session" is met here
    as "a token without a second factor is not a session". Whether the provider issues such a token at all has to be
    checked in the customer's tenant.
