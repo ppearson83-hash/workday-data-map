@@ -7,7 +7,7 @@
 | Frequency | per released payment run |
 | Delivery | portal_upload |
 | Retention at the recipient | ⚠ Not recorded yet: agree it in the data processing terms with the recipient |
-| Map version | `map-5a732fa309` |
+| Map version | `map-5d0cdaecec` |
 
 ## Personal fields sent (6)
 

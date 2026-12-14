@@ -138,6 +138,10 @@ Live score, 2026-12-02 (Workers AI `@cf/qwen/qwen2.5-coder-32b-instruct`, before
 
 Two causes, both fixed in the prompt (`nl2sql/server.mjs`): every view now shows its key columns (`[key: ...]`, `KEYS`) and the model is told to put them first, unrenamed, with one or two readable columns; and a negated condition on a column with allowed values is `<> 'value'`. The scorer is unchanged: an answer a person cannot follow back to a row should not pass.
 
+**Second run (2026-12-13 19:11, after #554): 3 of 5.** NL-001, NL-003 and NL-014 passed. NL-005 ("Which tables point at the worker table?") returned `DISTINCT from_table, from_column` under LIMIT 200, so 435 rows were cut to 200 and some tables were lost; NL-006 still returned `DISTINCT title` without `hc.id`, following the "distinct names" exception. The prompt now names the identifier for each kind of thing asked about ("which health checks" -> `hc.id`), asks for DISTINCT on the identifier only where a view has several rows per thing, and raises the list limit to 1000.
+
+**Third run (2026-12-14 00:30, after #586): 4 of 5 (80%), the first run at or above the bar.** NL-005 wrote `SELECT DISTINCT from_table, table_name FROM rel`: it followed "add one readable column" with a column rel does not have, and DuckDB refused it. The rule now says the readable column must be listed for the same view, and that a rel answer is the identifier alone.
+
 ## Traces (AI-011)
 
 `node evals/run.mjs --model ... --trace` records each case as one agent run in the core's trace tables (the PGlite

@@ -1,6 +1,6 @@
 # Technical Design: PAPDIS (UK workplace pension providers) interface
 
-Integration `INT_PAPDIS_1_1_Outbound` · spec `papdis-1.1` · map `map-5a732fa309` (catalog export 2026-12-01) · DRAFT
+Integration `INT_PAPDIS_1_1_Outbound` · spec `papdis-1.1` · map `map-5d0cdaecec` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **EIB (Enterprise Interface Builder) outbound** + **Document Transformation (XSLT / Workday XTT) integration**.

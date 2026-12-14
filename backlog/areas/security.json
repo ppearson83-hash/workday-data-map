@@ -1349,7 +1349,8 @@
     "FAB-011",
     "FAB-007"
    ],
-   "status": "proposed"
+   "status": "done",
+   "evidence": "Released 2026-12-13: FAB-007/010/011/012 merged (#559, #574, #578)"
   },
   {
    "id": "SEC-042",
@@ -1536,7 +1537,7 @@
    ],
    "source_wishes": [],
    "value": 2,
-   "effort": 1,
+   "effort": "S",
    "priority": "P2",
    "acceptance_criteria": [
     "TEMP is revoked from PUBLIC in the Supabase setup and granted only to named roles that need it",

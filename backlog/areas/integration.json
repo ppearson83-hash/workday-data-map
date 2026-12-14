@@ -727,8 +727,8 @@
     "FIN-019",
     "FIN-016"
    ],
-   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/journals.js balance checks before posting and comparison after; src/reconcile.js counts per entity and trial balance by period); FIN-019; FIN-016; INT-017",
-   "status": "in_progress"
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/journals.js balance checks before posting and comparison after; src/reconcile.js counts per entity and trial balance by period); FIN-019; FIN-016; INT-017; Released 2026-12-13: #583",
+   "status": "done"
   },
   {
    "id": "INT-025",
@@ -760,8 +760,8 @@
     "SEC-004",
     "INT-014"
    ],
-   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004",
-   "status": "in_progress"
+   "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004; Released 2026-12-13: #573",
+   "status": "done"
   },
   {
    "id": "INT-026",

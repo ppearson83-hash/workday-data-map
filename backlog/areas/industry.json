@@ -386,7 +386,8 @@
    "depends_on": [
     "IND-003"
    ],
-   "status": "picked"
+   "status": "done",
+   "evidence": "Released 2026-12-13: #579; tenant-build run 49150568660 dry run: 7 files, 81 creates, 0 failures"
   },
   {
    "id": "IND-017",

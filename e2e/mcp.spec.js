@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 
 const SOURCES = ['catalog', 'public_api_directory', 'workday_docs', 'inferred'];
-const TOOLS = ['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema', 'list_checks', 'explain_check'];
+const TOOLS = ['find_object', 'describe_table', 'trace_chain', 'list_operations_for', 'who_can_see', 'compare_to_target_schema', 'list_checks', 'explain_check', 'search_map'];
 let id = 1;
 async function rpc(request, method, params) {
   const res = await request.post('/mcp', {

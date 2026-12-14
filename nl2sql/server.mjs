@@ -58,10 +58,11 @@ Rules:
 - Match names loosely: Workday names are snake_case ids in table_name and bp_id (e.g. 'worker', 'hire') and words in name/field/description columns, so use ILIKE '%word%' on the readable column when the user gives words.
 - When a column lists its allowed values, use those exact values.
 - Double-quote column names that are SQL keywords, such as "check" in chk and "group" in proc_step.
-- For a list of names use SELECT DISTINCT on the name, so the LIMIT does not cut the answer short with repeats.
-- When the question asks for a list of distinct names (tables, processes, domains, operations), SELECT DISTINCT that name and nothing else needs to come with it. Otherwise, when the answer lists rows, put the view's key column(s) (shown as [key: ...]) first, unrenamed, then one or two readable columns such as a title or name. Select only the columns that answer the question; never aggregate list columns.
+- "Which X ..." asks for X's own identifier, first and unrenamed: health checks -> hc.id, assessment checks -> chk.check_id, tables -> table_name (or from_table/to_table in rel), processes -> proc.bp_id, name, operations -> api.name, domains -> domain. Add one readable column (a title or name) after it only when that column is listed for the same view; rel has none, so a rel answer is the identifier alone.
+- When the view holds several rows per X (rel has one row per column, dom one row per column, proc_tbl one per table), SELECT DISTINCT the identifier and its readable name only (for processes join proc: distinct p.bp_id, p.name), leaving out per-row columns such as from_column, column_name or access, so each X appears once.
+- Otherwise, when the answer lists rows of a view, put its key column(s) (shown as [key: ...]) first, unrenamed. Select only the columns that answer the question; never aggregate list columns.
 - A negated condition on a column with allowed values ("not supported", "not active") means every other value: write column <> 'value', not one of the other values.
-- Return the columns a person needs to read the answer. Add ORDER BY. Add LIMIT 200 unless the question asks for a count or a full list.
+- Return the columns a person needs to read the answer. Add ORDER BY, breaking ties by the identifier. Add LIMIT 1000 unless the question asks for a count or a top N (then LIMIT N).
 - If the question cannot be answered from these views, reply with a SQL block containing: select 'This map has no data for that question' as answer
 
 Views:

@@ -2,14 +2,6 @@
  "_doc": "AI-023: findings already in the backlog files when backlog/tools/validate.py arrived. Each is reported, not failed. Remove a line once its finding is fixed (the validator fails on a line that no longer matches).",
  "known": [
   {
-   "finding": "security/SEC-049: effort has the wrong type",
-   "reason": "SEC-049 records effort as the number 1, not S/M/L/XL; the Security area owns the fix (status edits stay out of feature PRs)."
-  },
-  {
-   "finding": "security/SEC-049: effort 1",
-   "reason": "Same row as above."
-  },
-  {
    "finding": "duplicate item id HR-029 (hr and hr)",
    "reason": "Two HR rows share HR-029 (org-unit scope, done; teams and positions scope, in progress); the HR area renumbers the second."
   }

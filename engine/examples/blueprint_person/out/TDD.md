@@ -1,6 +1,6 @@
 # Technical Design: Free-to-run blueprint schema interface
 
-Integration `INT_BLUEPRINT_CORE_PERSON_Outbound` · spec `blueprint-core-person` · map `map-5a732fa309` (catalog export 2026-12-01) · DRAFT
+Integration `INT_BLUEPRINT_CORE_PERSON_Outbound` · spec `blueprint-core-person` · map `map-5d0cdaecec` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job**.
