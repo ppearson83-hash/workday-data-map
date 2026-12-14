@@ -26,6 +26,13 @@
 --   payslips and holds the erasure while one is inside its retention period: core_retention_payslip_years (6) from
 --   the end of the UK tax year (5 April) its pay period ends in, the payslip row of security/privacy/retention.csv.
 --   The erase deletes them. The subject export (0068) finds the table by its foreign keys.
+-- * The subject export lists a document, it does not carry it. 0068 put every column of an "about" row into the one
+--   jsonb document, and a bytea column goes into jsonb as hex text, twice its size: a person's payslips (up to 5 MB
+--   each, one a month for years) would pass the 255 MB a jsonb value can hold and the export would fail for exactly
+--   the people with the longest record. core_subject_store_rows now gives any bytea column as its length and its
+--   SHA-256 ({"bytes": n, "sha256": hex}), for every store, the officer's export and my_data() alike. A payslip row
+--   in the export so names the document (file_name, bytes, content_sha256) without holding it; the person opens
+--   their own from payslip, and the officer hands over the files by that list.
 --
 -- Events: payslip.imported (one per import, with the count) and payslip.withdrawn (with the reason code), both about
 -- the company. Neither names an employee, so an erasure has nothing to shred in them.
@@ -278,7 +285,7 @@ comment on function payslip_tax_year_end(date) is 'HR-010: the last day (5 April
 
 alter function core_erase_scope(text, uuid) rename to core_erase_scope_before_payslips;
 comment on function core_erase_scope_before_payslips(text, uuid) is
-  'SEC-011: the erasure scope as it was before 0078. core_erase_scope (0078) wraps it with a person''s payslips.';
+  'SEC-011: the erasure scope as it stood before this wrap. core_erase_scope calls it and adds a person''s payslips.';
 
 create function core_erase_scope(p_kind text, p_id uuid, out holds jsonb, out counts jsonb, out people uuid[],
                                  out employments uuid[], out instances uuid[], out events bigint[], out sods bigint[],
@@ -305,7 +312,7 @@ comment on function core_erase_scope(text, uuid) is
 alter function core_erase(text, uuid, text, text) rename to core_erase_before_payslips;
 revoke execute on function core_erase_before_payslips(text, uuid, text, text) from core_app;
 comment on function core_erase_before_payslips(text, uuid, text, text) is
-  'SEC-011: the erasure as it was before 0078. Called only by core_erase (0078), which also deletes the person''s payslips.';
+  'SEC-011: the erasure as it stood before this wrap. Called only by core_erase, which also deletes the person''s payslips.';
 
 create function core_erase(p_kind text, p_id uuid, p_reason text, p_token text) returns jsonb
 language plpgsql volatile security definer as $$
@@ -322,11 +329,52 @@ end $$;
 comment on function core_erase(text, uuid, text, text) is
   'SEC-011: erases a person, or a rejected candidate''s hire process, after core_erase_plan: a privacy officer, as a person, never an agent, never their own record or one they acted in, with a reason that does not name them and the plan''s token; refused while any hold stands. Writes person.erased or candidate.erased with the counts and the erased log rows, and a row in erasure_register. A person''s payslips are deleted (HR-010).';
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- The subject export lists documents, it does not carry them. 0068's row reader as it stands, with one change: a
+-- bytea column is given as its length and SHA-256, not its bytes (which jsonb would hold as hex, twice the size, and
+-- a person's payslips together could pass the 255 MB one jsonb value may hold). For every store, not just payslip:
+-- any document column a later table adds is listed the same way.
+create or replace function core_subject_store_rows(p_sch text, p_tbl text, p_col text, p_role text, p_via text, p_via_col text,
+                                                   p_ref_cols text[], p_ids uuid[])
+returns jsonb language plpgsql stable as $$
+declare
+  reg regclass := format('%I.%I', p_sch, p_tbl)::regclass;
+  cond text; cols text; got jsonb;
+begin
+  cond := case when p_via is null then format('t.%I = any ($1)', p_col)
+               else format('t.%I in (select v.%I from %I.%I v where v.%I = any ($1))', p_col, split_part(p_via, '.', 3),
+                           split_part(p_via, '.', 1), split_part(p_via, '.', 2), p_via_col) end;
+  if p_role = 'about' then
+    select string_agg(
+             case when 'bytea'::regtype in (a.atttypid, ty.typbasetype)
+                  then format('case when t.%1$I is not null then jsonb_build_object(''bytes'', octet_length(t.%1$I), '
+                              '''sha256'', encode(sha256(t.%1$I), ''hex'')) end as %1$I', a.attname)
+                  else format('t.%I', a.attname) end, ', ' order by a.attnum)
+      into cols
+      from pg_attribute a join pg_type ty on ty.oid = a.atttypid
+     where a.attrelid = reg and a.attnum > 0 and not a.attisdropped and has_column_privilege(reg, a.attnum, 'select');
+    if cols is null then
+      return '[]';
+    end if;
+    execute format('select coalesce(jsonb_agg(to_jsonb(q)), ''[]'') from (select %s from %s t where %s) q', cols, reg, cond)
+      into got using p_ids;
+  else
+    cols := case when coalesce(cardinality(p_ref_cols), 0) = 0 then 'jsonb_build_object(''row'', row_number() over ())'
+                 else 'jsonb_build_object(' || (select string_agg(format('%L, t.%I', k, k), ', ') from unnest(p_ref_cols) k) || ')' end;
+    execute format('select coalesce(jsonb_agg(q.k), ''[]'') from (select %s as k from %s t where %s) q', cols, reg, cond)
+      into got using p_ids;
+  end if;
+  return got;
+end $$;
+comment on function core_subject_store_rows(text, text, text, text, text, text, text[], uuid[]) is
+  'SEC-011: the rows of one discovered store for a set of person or employment ids, with the caller''s rights (security invoker): rows in full for an about store, a row reference for a names store. A bytea column (a document, such as payslip.content) is given as {"bytes", "sha256"}, never its bytes: the export lists a document and does not carry it (HR-010). Used by the subject export and my_data.';
+
 do $$ declare f text; begin
   foreach f in array array['payslip_kept()', 'payslip_payroll_reader()', 'payslip_version(uuid, date, integer)',
                            'payslip_import(uuid, date, integer, jsonb, boolean)', 'payslip_withdraw(bigint, text)',
                            'core_retention_payslip_years()', 'payslip_tax_year_end(date)',
-                           'core_erase_scope(text, uuid)', 'core_erase(text, uuid, text, text)'] loop
+                           'core_erase_scope(text, uuid)', 'core_erase(text, uuid, text, text)',
+                           'core_subject_store_rows(text, text, text, text, text, text, text[], uuid[])'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;

@@ -5,7 +5,7 @@ administrator of one org, 7 an HR partner for everyone, 18 the manager of team 1
 privacy officer. March 2031 is locked first, then payslips are imported for it.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_payslips.py -q
 """
-import base64, json, os, uuid
+import base64, hashlib, json, os, uuid
 import pytest
 
 from test_server_set_audit import CORE, run
@@ -259,9 +259,29 @@ def test_the_subject_export_and_my_data_carry_the_payslips(w):
     full = json.loads(w.val(f"select core_subject_export_build('{pid(OWNER)}')"))
     got = [s for s in full['stores'] if s['store'].endswith('.payslip') and s['column'] == 'person_id']
     assert got and len(got[0]['rows']) == 1 and got[0]['rows'][0]['file_name'] == f'payslip-{w.number(OWNER)}.pdf'
+    # The export lists the document, it does not carry it: a bytea column comes as its length and SHA-256, so a
+    # long record of payslips cannot outgrow the one jsonb document (bytea in jsonb is hex, twice the size).
+    held = w.val(f"select encode(content, 'hex') from payslip where person_id = '{pid(OWNER)}'")
+    body = bytes.fromhex(held)
+    assert body.startswith(b'%PDF-') and len(held) > 40
+    listed = {'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest()}
+    row = got[0]['rows'][0]
+    assert row['content'] == listed and row['bytes'] == listed['bytes'] and row['content_sha256'] == listed['sha256']
     mine = json.loads(w.ok(OWNER, 'select my_data();'))
     got = [s for s in mine['stores'] if s['store'].endswith('payslip') and s['column'] == 'person_id']
-    assert got and len(got[0]['rows']) == 1
+    assert got and len(got[0]['rows']) == 1 and got[0]['rows'][0]['content'] == listed
+    # Not under either entry (person and employment), in any spelling of the bytes, in either document.
+    for d in (full, mine):
+        text = json.dumps(d)
+        assert held not in text.lower() and held[:40] not in text.lower() and 'JVBER' not in text
+        assert all(r['content'] == listed for s in d['stores'] if s['store'].endswith('payslip') and 'rows' in s for r in s['rows'])
+    # The officer's logged export is built by the same reader.
+    out = json.loads(w.ok(PRIV, f"select core_subject_export('{pid(OWNER)}');"))
+    assert held[:40] not in json.dumps(out).lower()
+    assert [r['content'] for s in out['stores'] if s['store'].endswith('.payslip') and s['column'] == 'person_id' for r in s['rows']] == [listed]
+    # The reader keeps its pinned search path and stays closed to public after being replaced.
+    assert w.val("""select (proconfig::text like '%search_path=%') || ' ' || has_function_privilege('public', oid, 'execute')
+                    from pg_proc where proname = 'core_subject_store_rows'""") == 'true false'
     # Rows that only name a person (the importer) are someone else's logged record: my_data does not read them.
     assert {s['column'] for s in mine['withheld'] if s['store'].endswith('payslip')} == {'imported_by'}
     # The administrator who imported them is only named by those rows: a reference, never the document.
