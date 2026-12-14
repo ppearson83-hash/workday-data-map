@@ -17,8 +17,10 @@
 --   asking either side of one joiner, leaver or raise get n1 x average1 and n2 x average2, and the difference is
 --   that one person's pay. Three reviews each found such a sum. So:
 --   - a sex group in the category with fewer than pay_information_auto_min people (hr_event_setting; 20; distinct
---     people, primary employment; never under core_suppression_min()) on the reference date gets no automatic
---     average: the request goes to a person in HR, who answers by hand (below);
+--     people, primary employment) on the reference date gets no automatic average: the request goes to a person
+--     in HR, who answers by hand (below). The setting can be raised, not lowered: its check refuses a value under
+--     20, because the bounds measured below are for figures of 20 or more people each and say nothing of smaller
+--     ones;
 --   - the figures describe a fixed reference date, the last day of the month before the request
 --     (pay_information_reference_date), and are stored the first time anyone in the category asks in that month;
 --     everyone who asks in the month gets the same stored figures, whatever was recorded in between;
@@ -96,12 +98,17 @@
 -- cannot select: the person reads their own through me_pay_information(), and HR never reads another's statement.
 -- The task, the process input and the events carry no figures, so HR-033's pay hiding has nothing to hide here.
 --
+-- Erasure (SEC-011): a request and its statement are kept as written, and deleted when the person who asked is
+-- erased. core_erase_scope and core_erase are wrapped, not copied, so whatever they are when this migration runs
+-- still runs inside: the scope counts the person's requests, the erase deletes them with their statements. A request
+-- still with HR holds the erasure as an open process. The subject export (0068) finds both tables from the schema.
+--
 -- Slice 2 (not here): progression criteria per category on the 'me' page, and the joint pay assessment case when a
 -- category's gap reaches the configured threshold.
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Settings: months to answer, days within which a repeat returns the earlier statement, and the smallest group of
--- one sex that gets an automatic average.
+-- one sex that gets an automatic average (20 or more: the header's measured bounds hold from 20 people up).
 alter table hr_event_setting drop constraint hr_event_setting_key_check;
 alter table hr_event_setting add constraint hr_event_setting_key_check
   check (key in ('payroll_cutoff_day', 'pay_change_review_pct', 'one_time_payment_review_pct', 'termination_notice_days',
@@ -110,12 +117,12 @@ alter table hr_event_setting drop constraint hr_event_setting_value_check;
 alter table hr_event_setting add constraint hr_event_setting_value_check
   check (case key when 'payroll_cutoff_day' then value between 1 and 31
                   when 'pay_information_due_months' then value between 1 and 12
-                  when 'pay_information_auto_min' then value between 5 and 1000
+                  when 'pay_information_auto_min' then value between 20 and 1000
                   else value between 0 and 1000 end);
 insert into hr_event_setting (key, value) values ('pay_information_due_months', 2), ('pay_information_repeat_days', 30),
   ('pay_information_auto_min', 20);
 comment on column hr_event_setting.key is 'Setting name: payroll_cutoff_day, pay_change_review_pct, one_time_payment_review_pct, termination_notice_days, pay_information_due_months, pay_information_repeat_days or pay_information_auto_min.';
-comment on column hr_event_setting.value is 'Setting value: a day of the month from 1 to 31 for payroll_cutoff_day; months from 1 to 12 for pay_information_due_months; people from 5 to 1000 for pay_information_auto_min (the smallest group of one sex in a category that gets an automatic pay average); a whole number from 0 to 1000 for the others (percentages for the two review limits, days for termination_notice_days and pay_information_repeat_days).';
+comment on column hr_event_setting.value is 'Setting value: a day of the month from 1 to 31 for payroll_cutoff_day; months from 1 to 12 for pay_information_due_months; people from 20 to 1000 for pay_information_auto_min (the smallest group of one sex in a category that gets an automatic pay average; 20 is the least the measured bound on combining published figures holds for); a whole number from 0 to 1000 for the others (percentages for the two review limits, days for termination_notice_days and pay_information_repeat_days).';
 
 insert into bp_definition (bp_type, version, active, input_schema, steps) values
   ('request_pay_information', 1, true,
@@ -213,7 +220,7 @@ comment on function pay_information_round(numeric) is 'HR-018: how a published a
 create function pay_information_auto_min() returns int language sql stable as $$
   select greatest(core_suppression_min(), (select value from hr_event_setting where key = 'pay_information_auto_min'))
 $$;
-comment on function pay_information_auto_min() is 'HR-018: the smallest group of one sex in a category (distinct people, primary employment) that gets an automatic pay average: hr_event_setting pay_information_auto_min (20), never under core_suppression_min(). A smaller group''s request goes to a person in HR.';
+comment on function pay_information_auto_min() is 'HR-018: the smallest group of one sex in a category (distinct people, primary employment) that gets an automatic pay average: hr_event_setting pay_information_auto_min (20; the setting''s check refuses less, since the measured bound on combining published figures is for groups of 20 or more), never under core_suppression_min(). A smaller group''s request goes to a person in HR.';
 
 -- Publishes the figures of one category and currency for a reference date, once. Called by the request under the
 -- requester's transaction; reads everyone (definer), writes only this table.
@@ -337,21 +344,34 @@ create policy pay_information_request_read on pay_information_request for select
       and ((select core_reads_all('employment')) or person_id in (select core_readable_people('employment')))));
 
 -- Rows change only inside the two functions below (a marker for their transaction, never granted), and never in a
--- load: a statement is something the system or a named person said on a day.
-create unlogged table pay_information_writing (xact bigint primary key);
+-- load: a statement is something the system or a named person said on a day. They are deleted only by the erasure
+-- of the person who asked (core_erase, at the end of this file), whose marker names that person.
+create unlogged table pay_information_writing (xact bigint primary key, erasing uuid);
 alter table pay_information_writing enable row level security;
 revoke all on pay_information_writing from public;
-comment on table pay_information_writing is 'HR-018: set by the pay information functions for their own transaction; the request and statement rows refuse any other writer.';
+comment on table pay_information_writing is 'HR-018: set by the pay information functions, and by the erasure of a person, for their own transaction; the request and statement rows refuse any other writer.';
 comment on column pay_information_writing.xact is 'The transaction id.';
+comment on column pay_information_writing.erasing is 'Null while a request is made or answered. During an erasure, the person being erased: the only person whose requests and statements may then be deleted, and nothing may be written.';
 
 create function pay_information_guard() returns trigger language plpgsql security definer as $$
+declare asker uuid;
 begin
-  if not exists (select 1 from pay_information_writing where xact = txid_current()) then
-    raise exception '%: written only by me_pay_information_request() and hr_pay_information_answer()', tg_table_name
+  if tg_op = 'DELETE' then
+    -- Only the erasure of the person who asked: its marker names them, and only core_erase writes one.
+    if tg_table_name = 'pay_information_request' then
+      asker := old.person_id;
+    else
+      select r.person_id into asker from pay_information_request r where r.id = old.request_id;
+    end if;
+    if exists (select 1 from pay_information_writing m where m.xact = txid_current() and m.erasing = asker) then
+      return old;
+    end if;
+    raise exception '%: a request and its statement are kept until the person who asked is erased', tg_table_name
       using errcode = 'insufficient_privilege';
   end if;
-  if tg_op = 'DELETE' then
-    raise exception '%: a request and its statement are kept', tg_table_name using errcode = 'insufficient_privilege';
+  if not exists (select 1 from pay_information_writing m where m.xact = txid_current() and m.erasing is null) then
+    raise exception '%: written only by me_pay_information_request() and hr_pay_information_answer()', tg_table_name
+      using errcode = 'insufficient_privilege';
   end if;
   return new;
 end $$;
@@ -665,6 +685,67 @@ comment on column rpt_pay_information_open.days_remaining is 'Days until due_on;
 comment on column rpt_pay_information_open.overdue is 'True when today is past due_on.';
 comment on column rpt_pay_information_open.hr_task_id is 'The inbox to-do that holds it.';
 grant select on rpt_pay_information_open to core_app;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Erasure (SEC-011). A statement holds the person's own pay and HR's free-text answer, and nothing else deleted it:
+-- the guard above refused every delete, and the erasure knew nothing of these tables. The scope and the erase as
+-- they stand run unchanged inside these wrappers, called by name, so it does not matter which other migrations have
+-- wrapped them before this one or wrap them after it.
+-- * Scope: the person's requests are counted. No hold of its own is needed: a request still with HR is an open
+--   process about the person, which holds the erasure already (open_process), and a request needs an employment,
+--   which holds it for core_retention_employment_years() after it ends (security/privacy/retention.csv).
+-- * Erase: the person's statements and requests are deleted, statements first. Their process, its task and the
+--   pay_information events are about the person and are emptied by the erasure as it stood. Requests the erased
+--   person answered for others stay: they are the other person's record, and name the answerer by id only.
+alter function core_erase_scope(text, uuid) rename to core_erase_scope_before_pay_information;
+comment on function core_erase_scope_before_pay_information(text, uuid) is
+  'SEC-011: the erasure scope as it stood before this wrap. core_erase_scope calls it and adds a person''s pay information requests.';
+
+create function core_erase_scope(p_kind text, p_id uuid, out holds jsonb, out counts jsonb, out people uuid[],
+                                 out employments uuid[], out instances uuid[], out events bigint[], out sods bigint[],
+                                 out subjects uuid[], out names text[])
+language plpgsql stable security definer as $$
+begin
+  select b.holds, b.counts, b.people, b.employments, b.instances, b.events, b.sods, b.subjects, b.names
+    into holds, counts, people, employments, instances, events, sods, subjects, names
+  from core_erase_scope_before_pay_information(p_kind, p_id) b;
+  if p_kind <> 'person' then
+    return;
+  end if;
+  counts := counts || jsonb_build_object('pay_information_requests',
+    (select count(*) from pay_information_request r where r.person_id = p_id));
+end $$;
+comment on function core_erase_scope(text, uuid) is
+  'SEC-011: what an erasure of a person or a rejected candidate''s hire process would touch, and the holds that refuse it, with a person''s pay information requests counted (HR-018): each goes with its statement. A request still with HR is an open process, which holds the erasure. Internal to core_erase_plan and core_erase.';
+
+alter function core_erase(text, uuid, text, text) rename to core_erase_before_pay_information;
+revoke execute on function core_erase_before_pay_information(text, uuid, text, text) from core_app;
+comment on function core_erase_before_pay_information(text, uuid, text, text) is
+  'SEC-011: the erasure as it stood before this wrap. Called only by core_erase, which also deletes the person''s pay information requests and statements.';
+
+create function core_erase(p_kind text, p_id uuid, p_reason text, p_token text) returns jsonb
+language plpgsql volatile security definer as $$
+declare res jsonb;
+begin
+  res := core_erase_before_pay_information(p_kind, p_id, p_reason, p_token);
+  if p_kind = 'person' then
+    insert into pay_information_writing (xact, erasing) values (txid_current(), p_id)
+    on conflict (xact) do update set erasing = excluded.erasing;
+    delete from pay_information_statement s using pay_information_request r where r.id = s.request_id and r.person_id = p_id;
+    delete from pay_information_request r where r.person_id = p_id;
+    delete from pay_information_writing where xact = txid_current();
+  end if;
+  return res;
+end $$;
+comment on function core_erase(text, uuid, text, text) is
+  'SEC-011: erases a person, or a rejected candidate''s hire process, after core_erase_plan: a privacy officer, as a person, never an agent, never their own record or one they acted in, with a reason that does not name them and the plan''s token; refused while any hold stands. Writes person.erased or candidate.erased with the counts and the erased log rows, and a row in erasure_register. A person''s pay information requests and statements are deleted (HR-018).';
+do $$ declare f text; begin
+  foreach f in array array['core_erase_scope(text, uuid)', 'core_erase(text, uuid, text, text)'] loop
+    execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
+    execute format('revoke execute on function %s from public', f);
+  end loop;
+end $$;
+grant execute on function core_erase(text, uuid, text, text) to core_app;
 
 do $$ declare f text; begin
   foreach f in array array['rpt_category_pay_by_sex(date)', 'pay_information_cohort(date)', 'pay_information_reference_date(date)',

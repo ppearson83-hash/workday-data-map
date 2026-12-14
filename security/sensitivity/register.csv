@@ -2335,3 +2335,4 @@ core,pay_information_average,figures_from,internal,HR-018 published category ave
 core,pay_information_average,member_marks,employment,HR-018 one-way marks of who was counted in a published average; salted with the row id; used only to count joiners and leavers.,blueprint/core/migrations/0071_pay_information_request.sql
 core,pay_information_average,published_at,internal,HR-018 published category average by sex for a month end; an aggregate over at least 20 people rounded to 1000; no person ids.,blueprint/core/migrations/0071_pay_information_request.sql
 core,pay_information_writing,xact,internal,HR-018 transaction marker for pay information writes; no personal data.,blueprint/core/migrations/0071_pay_information_request.sql
+core,pay_information_writing,erasing,internal,HR-018 the person an erasure in progress is deleting pay information rows for; an id held only for the length of that transaction.,blueprint/core/migrations/0071_pay_information_request.sql

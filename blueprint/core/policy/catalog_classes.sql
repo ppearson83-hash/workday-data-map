@@ -1979,6 +1979,7 @@ do $catalog$ begin
 ["public", "pay_information_statement", "request_id", "employment"],
 ["public", "pay_information_statement", "routed_reason", "internal"],
 ["public", "pay_information_statement", "statement", "compensation"],
+["public", "pay_information_writing", "erasing", "internal"],
 ["public", "pay_information_writing", "xact", "internal"],
 ["public", "payment", "amount", "internal"],
 ["public", "payment", "bank_account_id", "internal"],

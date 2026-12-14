@@ -14,6 +14,7 @@ import pytest
 from test_server_set_audit import CORE, run
 from test_hire_and_change_job import Hr, emp, pid
 from test_terminate import term, day
+from test_person_erasure import found, plan, erase
 
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
 AGENT = 'agent:test-helper'
@@ -200,7 +201,7 @@ def test_asking_for_someone_else_returns_nothing(w):
     r = w.sql(f"update pay_information_request set due_on = due_on + 30 where person_id = '{pid(46)}'", check=False)
     assert r.returncode and 'written only by' in r.stderr
     r = w.sql(f"delete from pay_information_statement", check=False)
-    assert r.returncode and 'written only by' in r.stderr
+    assert r.returncode and 'kept until the person who asked is erased' in r.stderr
 
 
 def test_a_repeat_returns_the_earlier_statement(w):
@@ -341,14 +342,19 @@ def test_a_group_of_19_goes_to_hr_and_a_group_of_20_is_answered(w):
         set_sex(w, oper[3:4], 'prefer_not_to_say')
         unpublish(w, 'OPER')
         assert ask(w, c)['status'] == 'with_hr'
-        # The number is a setting: at 19 the same 19 women are answered. It cannot be set under the small-cell
-        # minimum of five.
-        w.sql("update hr_event_setting set value = 19 where key = 'pay_information_auto_min'")
+        # The number is a setting that can be raised, not lowered: at 21, 20 women are no longer enough. Under 20
+        # the check refuses it (19, and the small-cell minimum of five), since the measured bound on combining
+        # published figures is for groups of 20 or more.
+        set_sex(w, oper[3:4], 'female')
         unpublish(w, 'OPER')
+        assert women() == '20'
+        w.sql("update hr_event_setting set value = 21 where key = 'pay_information_auto_min'")
         s = ask(w, d)
-        assert s['status'] == 'answered' and s['averages']['female'], s
-        r = w.sql("update hr_event_setting set value = 4 where key = 'pay_information_auto_min'", check=False)
-        assert r.returncode and 'hr_event_setting_value_check' in r.stderr
+        assert s['status'] == 'with_hr' and s['averages'] is None, s
+        for low in (19, 5, 4):
+            r = w.sql(f"update hr_event_setting set value = {low} where key = 'pay_information_auto_min'", check=False)
+            assert r.returncode and 'hr_event_setting_value_check' in r.stderr, low
+        assert w.val("select pay_information_auto_min()") == '21'
     finally:
         w.sql("update hr_event_setting set value = 20 where key = 'pay_information_auto_min'")
         restore_sexes(w, was)
@@ -656,3 +662,122 @@ def test_four_published_figures_of_twenty_or_more_do_not_give_one_pay(w):
                  update hr_event_setting set value = 30 where key = 'pay_information_repeat_days';""")
         restore_sexes(w, was)
         unpublish(w, 'PROF')
+
+
+def test_erasing_the_person_removes_their_requests_statements_and_hr_answer(w):
+    # SEC-011: a statement holds the person's own pay and HR's free-text answer. Nothing deleted them (the guard
+    # refused every delete and the erasure did not know the tables), so an erased person's statement stayed.
+    officer, n, other = 5, 48, 44
+    token = 'Qzvpayanswertoken'
+    w.sql(f"""insert into role_assignment (position_id, role_code, scope)
+              select a.position_id, 'privacy_officer', 'all' from assignment a join employment e on e.id = a.employment_id
+              where e.person_id = '{pid(officer)}' and upper_inf(a.recorded_during)""")
+    # 48's category has one woman this month, so the request goes to HR; a colleague's request is answered at once.
+    cat = w.val(f"select category_code from employment_category_as_of(current_date) where employment_id = '{emp(n)}'")
+    was = sexes(w, members(w, cat))
+    try:
+        set_sex(w, [k for k in members(w, cat) if k != n], 'male')
+        set_sex(w, [n], 'female')
+        unpublish(w, cat)
+        s = ask(w, n)
+    finally:
+        restore_sexes(w, was)
+        unpublish(w, cat)
+    assert s['status'] == 'with_hr' and s['pay']['annual_base_pay'] > 0
+    req = s['request_id']
+    if w.val(f"select count(*) from pay_information_request where person_id = '{pid(other)}'") == '0':
+        ask(w, other)
+    others = w.val(f"select count(*) from pay_information_request where person_id <> '{pid(n)}'")
+    others_stmt = w.val(f"""select count(*) from pay_information_statement s join pay_information_request r on r.id = s.request_id
+                            where r.person_id <> '{pid(n)}'""")
+    assert int(others) >= 1 and others == others_stmt
+    # The scope counts the request; while HR still has it the erasure is held (an open process about the person).
+    w.sql(f"""update employment set hire_date = current_date - interval '12 years', original_hire_date = current_date - interval '12 years'
+               where id = '{emp(n)}';
+              update employment set status = 'terminated', termination_date = current_date - interval '7 years 2 months'
+               where id = '{emp(n)}';""")
+    p = plan(w, officer, 'person', pid(n))
+    assert p['counts']['pay_information_requests'] == 1, p['counts']
+    assert not p['erasable'] and [h['hold'] for h in p['holds']] == ['open_process'], p['holds']
+    r = erase(w, officer, 'person', pid(n), p['token'])
+    assert r.returncode and 'still open' in r.stderr
+    # HR answers in writing; the answer quotes something about the person.
+    holder = w.val(f"select t.assignee_person_id from bp_task t join pay_information_request r on r.hr_task_id = t.id where r.id = '{req}'")
+    hr = next(k for k in (7, 8) if pid(k) == holder)
+    answer = f'Your pay is above the middle of your grade; reference {token} for the meeting we held.'
+    assert json.loads(w.ok(hr, f"select hr_pay_information_answer('{req}', '{answer}', false);"))['ok']
+    assert 'pay_information_statement:1' in found(w, token)
+    # Kept as written until then: no delete by the app, by the owner, or by an owner who writes a marker for
+    # someone else's erasure or an ordinary writing marker; and the app cannot write a marker at all.
+    for q in (f"delete from pay_information_statement where request_id = '{req}';",
+              f"delete from pay_information_request where id = '{req}';",
+              "insert into pay_information_writing (xact) values (txid_current());",
+              f"insert into pay_information_writing (xact, erasing) values (txid_current(), '{pid(n)}');"):
+        r = w.as_(n, q)
+        assert r.returncode and 'permission denied' in r.stderr, (q, r.stderr)
+    for marker in ('', "insert into pay_information_writing (xact) values (txid_current());",
+                   f"insert into pay_information_writing (xact, erasing) values (txid_current(), '{pid(other)}');"):
+        for t, k in (('pay_information_statement', 'request_id'), ('pay_information_request', 'id')):
+            r = w.sql(f"begin; {marker} delete from {t} where {k} = '{req}'; commit;", check=False)
+            assert r.returncode and 'kept until the person who asked is erased' in r.stderr, (marker, t, r.stderr)
+    # An erasure's marker lets nothing be written, only that person's rows deleted.
+    r = w.sql(f"""begin; insert into pay_information_writing (xact, erasing) values (txid_current(), '{pid(n)}');
+                  update pay_information_statement set hr_answer = 'Rewritten during an erasure, which is refused.'
+                  where request_id = '{req}'; commit;""", check=False)
+    assert r.returncode and 'written only by' in r.stderr
+    assert w.val("select count(*) from pay_information_writing") == '0'
+    # The erasure as it stood before the wrap is not the app's to call: it would leave the statement behind.
+    p = plan(w, officer, 'person', pid(n))
+    assert p['erasable'] and p['holds'] == [] and p['counts']['pay_information_requests'] == 1, p
+    r = w.as_(officer, f"select core_erase_before_pay_information('person', '{pid(n)}', 'subject asked; retention has ended', '{p['token']}');")
+    assert r.returncode and 'permission denied' in r.stderr
+    r = w.as_(officer, f"select core_erase_scope('person', '{pid(n)}');")
+    assert r.returncode and 'permission denied' in r.stderr
+    # Erased: the request, the statement (own pay) and HR's answer are gone; nobody else's are touched.
+    r = erase(w, officer, 'person', pid(n), p['token'])
+    assert r.returncode == 0, r.stderr
+    done = json.loads(w.last(r))
+    assert done['counts']['pay_information_requests'] == 1
+    assert w.val(f"select count(*) from pay_information_request where person_id = '{pid(n)}'") == '0'
+    assert w.val(f"select count(*) from pay_information_statement where request_id = '{req}'") == '0'
+    assert found(w, token) == ''
+    # The request id is left only where an erasure lists the ids of what it erased: its own event.
+    assert found(w, req) == 'public.event_log:1'
+    assert w.val(f"select string_agg(distinct event_type, ',') from event_log where payload::text like '%{req}%'") == 'person.erased'
+    assert w.val(f"select count(*) from pay_information_request where person_id <> '{pid(n)}'") == others
+    assert w.val(f"""select count(*) from pay_information_statement s join pay_information_request r on r.id = s.request_id
+                     where r.person_id <> '{pid(n)}'""") == others_stmt
+    assert w.val("select count(*) from pay_information_writing") == '0'
+    assert w.val(f"""select count(*) || ' ' || count(*) filter (where payload = '{{"erased": true}}') from event_log
+                     where subject_id = '{pid(n)}' and event_type like 'pay_information.%'""") == '2 2'
+    # The erasure event carries the count; a second plan says it is done.
+    assert w.val(f"""select payload -> 'counts' ->> 'pay_information_requests' from event_log
+                     where event_type = 'person.erased' and subject_id = '{pid(n)}'""") == '1'
+    assert [h['hold'] for h in plan(w, officer, 'person', pid(n))['holds']] == ['already_erased']
+    # The person who answered is still named by id on nothing of the erased person's, and their own page works.
+    assert json.loads(w.ok(other, "select me_pay_information();"))[0]['status'] in ('answered', 'with_hr')
+
+
+def test_the_subject_export_finds_the_request_and_its_statement(w):
+    # 0068 finds stores from the schema: the request by its person_id, the statement through the request.
+    assert w.val("select count(*) from core_subject_export_gaps()") == '0'
+    stores = w.val("""select string_agg(distinct tbl || ':' || role, ',' order by tbl || ':' || role) from core_subject_stores()
+                      where tbl like 'pay_information%'""")
+    assert stores == 'pay_information_request:about,pay_information_request:names,pay_information_statement:about', stores
+    # The privacy officer's export of a person carries their request and its statement in full (and logs the read
+    # of pay). The person's own copy shows the request row, which they may select; the statement is listed as
+    # withheld there, since the app cannot select that table: they read it with me_pay_information().
+    officer, n = 5, 44
+    if w.val(f"select count(*) from pay_information_request where person_id = '{pid(n)}'") == '0':
+        ask(w, n)
+    reqs = w.val(f"select string_agg(id::text, ',' order by id) from pay_information_request where person_id = '{pid(n)}'").split(',')
+    doc = json.loads(w.ok(officer, f"select core_subject_export('{pid(n)}');"))
+    got = lambda d, name, col: [r for x in d['stores'] if x['store'] == name and x['column'] == col for r in x['rows']]
+    assert sorted(r['id'] for r in got(doc, 'public.pay_information_request', 'person_id')) == reqs
+    stmts = [r for x in doc['stores'] if x['store'] == 'public.pay_information_statement' for r in x['rows']]
+    assert reqs[0] in {r['request_id'] for r in stmts} and all(r['statement']['title'] == 'Pay information statement' for r in stmts)
+    mine = json.loads(w.ok(n, "select my_data();"))
+    assert sorted(r['id'] for r in got(mine, 'public.pay_information_request', 'person_id')) == reqs
+    assert not [x for x in mine['stores'] if x['store'] == 'public.pay_information_statement']
+    assert 'public.pay_information_statement' in {x['store'] for x in mine['withheld']}
+    assert 'Pay information statement' not in json.dumps(mine)
