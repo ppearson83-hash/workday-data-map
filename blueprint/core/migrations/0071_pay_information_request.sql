@@ -12,9 +12,13 @@
 -- * The statement: the caller's base pay as a yearly amount, the grade range and where the pay sits in it, the
 --   category, and the published average pay of women and of men in that category, with the date each figure
 --   describes, the definition of pay used and the query the averages come from. No head counts are shown.
--- * The averages are published figures, not a fresh sum (pay_information_average). Averages worked out on the day
---   each person asks can be differenced: two colleagues asking either side of one joiner, leaver or raise get
---   n1 x average1 and n2 x average2, and the difference is that one person's pay. So:
+-- * The averages are published figures, not a fresh sum (pay_information_average), and are given automatically
+--   only for large groups. Averages worked out on the day each person asks can be differenced: two colleagues
+--   asking either side of one joiner, leaver or raise get n1 x average1 and n2 x average2, and the difference is
+--   that one person's pay. Three reviews each found such a sum. So:
+--   - a sex group in the category with fewer than pay_information_auto_min people (hr_event_setting; 20; distinct
+--     people, primary employment; never under core_suppression_min()) on the reference date gets no automatic
+--     average: the request goes to a person in HR, who answers by hand (below);
 --   - the figures describe a fixed reference date, the last day of the month before the request
 --     (pay_information_reference_date), and are stored the first time anyone in the category asks in that month;
 --     everyone who asks in the month gets the same stored figures, whatever was recorded in between;
@@ -26,25 +30,56 @@
 --     joiner made five "changes", a new figure was published, and n2 x new - n1 x old was the joiner's pay less
 --     amounts the asker knew. A pay change is not a person entering or leaving the sum, and its size can be tiny
 --     or known to everyone, so it hides nobody;
---   - the figures are rounded to the nearest 100 (pay_information_round).
+--   - the figures are rounded to the nearest 1000 (pay_information_round, pay_information_round_to).
 --   The table keeps no person ids and no pay: each published figure carries one-way marks of who was counted,
 --   salted with the row's own id, which is all the comparison needs. core_app cannot select it.
---   What remains (the bound of any cell of five, not removed here): two published figures differ by the pay of at
---   least five people who joined or left plus the pay changes of those who stayed. Someone who knows both head
---   counts and the pay of all but one of the people who joined or left (four colleagues comparing notes, say), and
---   the changes of those who stayed, can estimate the last one's pay to within the rounding (50 x (n1 + n2)). And a
---   group that nobody joins or leaves keeps its figure through pay rounds, so a carried figure can be old; the
---   statement shows the month end it describes, and the person may ask HR for more.
+--
+--   Accepted residual (measured, not removed). These steps make an estimate of one colleague's pay rough; they do
+--   not make it impossible. Published figures can still be combined so that everyone but one person cancels: the
+--   third review's probe took four figures F1..F4, each new under the five-person rule (groups R+x, R+B, R+B+C,
+--   R+C), and n1 x F1 - n2 x F2 + n3 x F3 - n4 x F4 gave x's pay exactly when groups could be as small as five and
+--   the rounding error (50 x the head counts) was a few hundred. What is left of that is the rounding alone: each
+--   figure is off by up to 500, so a sum over k figures is off by up to 500 x (n1 + ... + nk), and every n is 20
+--   or more. For someone who knows every head count:
+--   - four figures of 20+ people (the smallest such chain is 20, 24, 29 and 24 people) give one pay only to within
+--     +-48,500 at worst. The probe rerun on those groups, 20 targets with pay spread from 32,000 to 78,000, was
+--     off by 6,400 on average and by up to 15,200; 4 of the 20 estimates fell within 2,500 (5% of a pay of 50,000)
+--     by chance;
+--   - three figures (20, 39 and 20 people: the whole group replaced) give it to within +-39,500 at worst; measured
+--     10,600 off on average, up to 31,600, 3 of 20 within 2,500;
+--   - for comparison, guessing that the target earns the published average was off by 9,600 on average on the
+--     same people, so at this rounding the sums tell the asker about as much as the statement already does. With
+--     rounding to 100 the same probes were off by 1,100 and 1,200 on average and 18 and 19 of 20 were within
+--     2,500, and with 500 by 8,300 and 6,800 (2 and 6 of 20): that is why the rounding is 1000;
+--   - two figures and four colleagues who joined with the target and pool their own pay (20 then 25 people): within
+--     +-22,500 at worst (not measured);
+--   - someone who also knows the exact pay of every other person in a figure learns the last person's pay only to
+--     a window 1000 x n wide (20,000 at 20 people): a test moves the target's pay across such a window and none
+--     of the four figures changes.
+--   The error is not always large: it is spread between zero and the bound, and some estimates land close by
+--   chance, as above. The asker cannot tell which. An estimate repeated over several independent chains of figures
+--   would narrow it; each chain needs at least five joiners or leavers per figure, so that takes years of turnover
+--   in one category. The rounding is an absolute step, not a share of pay: for a currency whose yearly amounts run
+--   to millions it hides less, and for one where they are a few thousand it hides the average itself. A category
+--   whose pay is all within a few thousand gives the target away to that extent by its average alone. And the
+--   cost of the rounding is on the statement: each average is stated only to within 500.
+--   Also left: a group that nobody joins or leaves keeps its figure through pay rounds, so a carried figure can be
+--   old; the statement shows the month end it describes, and the person may ask HR for more. And female_as_of and
+--   male_as_of tell the reader whether at least core_suppression_min() people have joined or left the group since
+--   an earlier figure (a new date means they have), which is head count movement, not pay.
 -- * rpt_category_pay_by_sex(date) is the documented query behind a published figure: people (one row each, their
 --   primary employment), run with the caller's rights. Someone who reads pay and legal sex for the whole
 --   organisation gets, rounded the same way, the figure published for that date; the statement gives the query.
--- * When either sex in the category has fewer people than core_suppression_min() (SEC-010; 5) on the reference
---   date, or the pay, grade currency or category needed is missing, no average is given and nothing is said about
---   why: the statement carries the caller's own figures, says a person in HR will answer and by when, and an HR
---   partner gets a to-do in the inbox due on that date (hr_pay_information_answer). The reason for routing is kept
---   where only HR reads it. Known limit: someone whose statement shows their pay and category but no averages can
---   work out that the reason is a small group of one sex, since the other reasons would also blank the pay or the
---   category; the statement does not say which sex or how few.
+-- * When either sex in the category has fewer people than pay_information_auto_min (20) on the reference date, or
+--   the pay, grade currency or category needed is missing, no average is given and nothing is said about why: the
+--   statement carries the caller's own figures, says a person in HR will answer and by when, and an HR partner
+--   gets a to-do in the inbox due on that date (hr_pay_information_answer). The reason for routing is kept where
+--   only HR reads it. HR answers by hand: it is told the figures published for the category (a group of 20 or
+--   more keeps its published figure even when the other sex has none), never to give a figure for a group under
+--   core_suppression_min() (SEC-010; 5), and that a figure given by hand for a group in between can be set against
+--   other answers. Known limit: someone whose statement shows their pay and category but no averages can work out
+--   that the reason is a group of one sex under 20 people, since the other reasons would also blank the pay or
+--   the category; the statement does not say which sex or how few.
 -- * Every request has a due date pay_information_due_months (hr_event_setting; 2) after it was made.
 --   rpt_pay_information_open lists the open ones by days remaining, overdue first.
 -- * The same question again within pay_information_repeat_days (30) returns the earlier statement. That saves a
@@ -65,19 +100,22 @@
 -- category's gap reaches the configured threshold.
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Settings: months to answer, and days within which a repeat returns the earlier statement.
+-- Settings: months to answer, days within which a repeat returns the earlier statement, and the smallest group of
+-- one sex that gets an automatic average.
 alter table hr_event_setting drop constraint hr_event_setting_key_check;
 alter table hr_event_setting add constraint hr_event_setting_key_check
   check (key in ('payroll_cutoff_day', 'pay_change_review_pct', 'one_time_payment_review_pct', 'termination_notice_days',
-                 'pay_information_due_months', 'pay_information_repeat_days'));
+                 'pay_information_due_months', 'pay_information_repeat_days', 'pay_information_auto_min'));
 alter table hr_event_setting drop constraint hr_event_setting_value_check;
 alter table hr_event_setting add constraint hr_event_setting_value_check
   check (case key when 'payroll_cutoff_day' then value between 1 and 31
                   when 'pay_information_due_months' then value between 1 and 12
+                  when 'pay_information_auto_min' then value between 5 and 1000
                   else value between 0 and 1000 end);
-insert into hr_event_setting (key, value) values ('pay_information_due_months', 2), ('pay_information_repeat_days', 30);
-comment on column hr_event_setting.key is 'Setting name: payroll_cutoff_day, pay_change_review_pct, one_time_payment_review_pct, termination_notice_days, pay_information_due_months or pay_information_repeat_days.';
-comment on column hr_event_setting.value is 'Setting value: a day of the month from 1 to 31 for payroll_cutoff_day; months from 1 to 12 for pay_information_due_months; a whole number from 0 to 1000 for the others (percentages for the two review limits, days for termination_notice_days and pay_information_repeat_days).';
+insert into hr_event_setting (key, value) values ('pay_information_due_months', 2), ('pay_information_repeat_days', 30),
+  ('pay_information_auto_min', 20);
+comment on column hr_event_setting.key is 'Setting name: payroll_cutoff_day, pay_change_review_pct, one_time_payment_review_pct, termination_notice_days, pay_information_due_months, pay_information_repeat_days or pay_information_auto_min.';
+comment on column hr_event_setting.value is 'Setting value: a day of the month from 1 to 31 for payroll_cutoff_day; months from 1 to 12 for pay_information_due_months; people from 5 to 1000 for pay_information_auto_min (the smallest group of one sex in a category that gets an automatic pay average); a whole number from 0 to 1000 for the others (percentages for the two review limits, days for termination_notice_days and pay_information_repeat_days).';
 
 insert into bp_definition (bp_type, version, active, input_schema, steps) values
   ('request_pay_information', 1, true,
@@ -108,7 +146,7 @@ comment on function pay_information_cohort(date) is
 -- rpt views. Not passed through rpt_suppress, on purpose: every row counted is one the caller may select one by one
 -- (pay and legal sex both), so a small cell tells them nothing they cannot already read, and the person in HR who
 -- answers a routed request needs the true small counts to decide what can be said. What an employee sees is never
--- this function's output but the published figures below, which have their own minimum.
+-- this function's output but the published figures below, which have their own, larger minimum.
 create function rpt_category_pay_by_sex(p_on date default current_date)
 returns table (as_of date, category_code text, currency text, legal_sex text, workers int, average_annual_base_pay numeric)
 language sql stable security invoker as $$
@@ -126,7 +164,8 @@ comment on function rpt_category_pay_by_sex(date) is
 --   a new figure   average and marks set, figures_from = reference_date;
 --   carried        the last new figure again (figures_from is its date), because fewer than the minimum number of
 --                  people joined or left since some earlier new figure;
---   none           fewer than the minimum number of people on the reference date: no average, the request goes to HR.
+--   none           fewer than pay_information_auto_min() people on the reference date: no average, the request goes
+--                  to HR.
 create table pay_information_average (
   id uuid primary key default gen_random_uuid(),
   category_code text not null,
@@ -141,13 +180,13 @@ create table pay_information_average (
   check ((average_annual_base_pay is null) = (figures_from is null)),
   check (figures_from <= reference_date),
   check ((member_marks is not null) = (figures_from is not distinct from reference_date)));
-comment on table pay_information_average is 'HR-018 (owner: HR): the average base pay published for a worker category, currency and legal sex for a month-end reference date, as shown on pay information statements. Stored once per reference date so everyone who asks in the following month reads the same figure; a new figure is published only when at least core_suppression_min() people joined or left since every earlier one (pay changes do not count), otherwise the last is carried forward. No person ids and no individual pay. core_app cannot select it.';
+comment on table pay_information_average is 'HR-018 (owner: HR): the average base pay published for a worker category, currency and legal sex for a month-end reference date, as shown on pay information statements; only a group of at least pay_information_auto_min() people (20) has one. Stored once per reference date so everyone who asks in the following month reads the same figure; a new figure is published only when at least core_suppression_min() people joined or left since every earlier one (pay changes do not count), otherwise the last is carried forward. No person ids and no individual pay. core_app cannot select it.';
 comment on column pay_information_average.id is 'Surrogate key; also the salt of the row''s marks.';
 comment on column pay_information_average.category_code is 'The worker category (worker_category.code).';
 comment on column pay_information_average.currency is 'The currency of the pay averaged.';
 comment on column pay_information_average.legal_sex is 'The group: female or male (person_statutory.legal_sex of the people counted).';
 comment on column pay_information_average.reference_date is 'The month end the row was published for: the last day of the month before the requests it serves.';
-comment on column pay_information_average.average_annual_base_pay is 'The published average yearly base pay of the group, rounded by pay_information_round; null when the group had fewer than core_suppression_min() people on the reference date.';
+comment on column pay_information_average.average_annual_base_pay is 'The published average yearly base pay of the group, rounded by pay_information_round; null when the group had fewer than pay_information_auto_min() people on the reference date.';
 comment on column pay_information_average.figures_from is 'The reference date the average was worked out for: the row''s own for a new figure, an earlier one when the figure is carried forward; null with no average.';
 comment on column pay_information_average.member_marks is 'For a new figure: one one-way mark (md5 of this row''s id and the person id) per person counted, used only to count who joined or left before the next figure is published. Null on carried rows.';
 comment on column pay_information_average.published_at is 'When the row was written: the first request from the category after the reference date.';
@@ -160,17 +199,28 @@ create function pay_information_reference_date(p_asked date default current_date
 $$;
 comment on function pay_information_reference_date(date) is 'HR-018: the date the averages on a statement asked for on p_asked describe: the last day of the month before, so everyone who asks in one month reads figures for the same date.';
 
+-- The rounding is what bounds a sum over several published figures (the header has the measured numbers): at 100
+-- a four-figure sum over groups of 20+ still came within 1,100 of one person's pay on average; at 1000, 6,400,
+-- no better than guessing the average.
+create function pay_information_round_to() returns int language sql immutable as $$ select 1000 $$;
+comment on function pay_information_round_to() is 'HR-018: the step a published average is rounded to: 1000 of the currency. Chosen so that a sum over several published figures of 20 or more people each misses one person''s pay by thousands.';
+
 create function pay_information_round(p_amount numeric) returns numeric language sql immutable as $$
-  select round(round(p_amount, 2), -2)
+  select round(round(p_amount, 2) / pay_information_round_to()) * pay_information_round_to()
 $$;
-comment on function pay_information_round(numeric) is 'HR-018: how a published average is rounded: to the nearest 100 of the currency.';
+comment on function pay_information_round(numeric) is 'HR-018: how a published average is rounded: to the nearest pay_information_round_to() (1000) of the currency.';
+
+create function pay_information_auto_min() returns int language sql stable as $$
+  select greatest(core_suppression_min(), (select value from hr_event_setting where key = 'pay_information_auto_min'))
+$$;
+comment on function pay_information_auto_min() is 'HR-018: the smallest group of one sex in a category (distinct people, primary employment) that gets an automatic pay average: hr_event_setting pay_information_auto_min (20), never under core_suppression_min(). A smaller group''s request goes to a person in HR.';
 
 -- Publishes the figures of one category and currency for a reference date, once. Called by the request under the
 -- requester's transaction; reads everyone (definer), writes only this table.
 create function pay_information_publish(p_category text, p_currency text, p_ref date) returns void
 language plpgsql volatile security definer as $$
 declare
-  k int := core_suppression_min(); sex text; n int; mean numeric; ids uuid[];
+  k int := core_suppression_min(); auto_min int := pay_information_auto_min(); sex text; n int; mean numeric; ids uuid[];
   j pay_information_average; last pay_information_average; fresh boolean; joined int; new_id uuid;
 begin
   perform pg_advisory_xact_lock(hashtext('pay_information_average:' || p_category || ':' || p_currency));
@@ -183,7 +233,9 @@ begin
       into n, mean, ids
     from pay_information_cohort(p_ref) c
     where c.category_code = p_category and c.currency = p_currency and c.legal_sex = sex;
-    if n < k then
+    -- A small group gets no automatic figure: with few people in each figure, a sum over several figures leaves one
+    -- person's pay within a rounding error that is small too. HR answers by hand.
+    if n < auto_min then
       insert into pay_information_average (category_code, currency, legal_sex, reference_date)
       values (p_category, p_currency, sex, p_ref);
       continue;
@@ -222,7 +274,7 @@ begin
     end if;
   end loop;
 end $$;
-comment on function pay_information_publish(text, text, date) is 'HR-018: writes the published averages of one category and currency for a reference date if they are not there yet: for each sex a new figure (at least core_suppression_min() people, and at least that many joined or left since every earlier figure; pay changes do not count), the last figure carried forward, or none (too few people). Owner only; called by me_pay_information_request.';
+comment on function pay_information_publish(text, text, date) is 'HR-018: writes the published averages of one category and currency for a reference date if they are not there yet: for each sex a new figure (at least pay_information_auto_min() people, and at least core_suppression_min() joined or left since every earlier figure; pay changes do not count), the last figure carried forward, or none (fewer than pay_information_auto_min() people). Owner only; called by me_pay_information_request.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 create table pay_information_request (
@@ -409,10 +461,13 @@ begin
                  when f_avg is null or m_avg is null then 'small_cohort' end;
   if reason is null then
     averages := jsonb_build_object('female', f_avg, 'male', m_avg, 'currency', own.currency,
-      'as_of', ref, 'female_as_of', f_from, 'male_as_of', m_from, 'rounded_to', 100,
-      'note', format('Averages are published for the end of each month and rounded to the nearest 100. A figure is kept from an '
-                     'earlier month end (see female_as_of and male_as_of) until at least %s people have joined the group or left '
-                     'it, so that no one person''s pay can be worked out from two statements.',
+      'as_of', ref, 'female_as_of', f_from, 'male_as_of', m_from, 'rounded_to', pay_information_round_to(),
+      'note', format('Averages are published for the end of each month, only for a group of at least %s people, and rounded to '
+                     'the nearest %s, so each may be up to %s away from the exact average. A figure is kept from an earlier '
+                     'month end (see female_as_of and male_as_of) until at least %s people have joined the group or left it. '
+                     'These steps keep an estimate of one colleague''s pay made by comparing statements rough, usually '
+                     'thousands out; they do not make such an estimate impossible.',
+                     pay_information_auto_min(), pay_information_round_to(), pay_information_round_to() / 2,
                      core_suppression_min()),
       'source', format('select legal_sex, pay_information_round(average_annual_base_pay) as average_annual_base_pay from rpt_category_pay_by_sex(date %L) '
                        'where category_code = %L and currency = %L and legal_sex = ''female'' union all '
@@ -465,7 +520,7 @@ begin
   return pay_information_view(r) || jsonb_build_object('dry_run', false, 'repeated', false);
 end $$;
 comment on function me_pay_information_request(uuid, boolean) is
-  'HR-018: the signed-in person asks for their own pay information (EU 2023/970 Art. 7). A dry run (the default) says what would be asked and the due date, with no pay. A submit returns the statement: own base pay as a yearly amount, the grade range and position in it, the category, and the average pay of women and of men in the category as published for the end of the month before (pay_information_average: the same figures for everyone who asks that month, rounded, and renewed only when at least core_suppression_min() people have joined or left), with the dates and the definition of pay. When the averages cannot be given automatically (a sex under core_suppression_min() people, or data missing) it says a person in HR will answer and by when, and HR gets a to-do. Asked for anyone else it returns null. An agent session can only preview.';
+  'HR-018: the signed-in person asks for their own pay information (EU 2023/970 Art. 7). A dry run (the default) says what would be asked and the due date, with no pay. A submit returns the statement: own base pay as a yearly amount, the grade range and position in it, the category, and the average pay of women and of men in the category as published for the end of the month before (pay_information_average: the same figures for everyone who asks that month, only for a group of at least pay_information_auto_min() people (20), rounded to the nearest 1000, and renewed only when at least core_suppression_min() people have joined or left), with the dates and the definition of pay. When the averages cannot be given automatically (a sex under pay_information_auto_min() people, or data missing) it says a person in HR will answer and by when, and HR gets a to-do. Asked for anyone else it returns null. An agent session can only preview.';
 
 create function me_pay_information(p_person uuid default null) returns jsonb language plpgsql stable security definer as $$
 declare me uuid := core_person_id();
@@ -511,11 +566,11 @@ begin
   ref := pay_information_reference_date(r.as_of);
   cur := s.statement #>> '{pay,currency}';
   -- What is published for the category for the request's month end: the only averages an employee may be given.
-  -- A row with no average is a group under the minimum on that date. In the person's own currency when they have
+  -- A row with no average is a group under pay_information_auto_min() on that date. In the person's own currency when they have
   -- pay on record, otherwise every currency published.
   select coalesce(jsonb_agg(jsonb_build_object('legal_sex', a.legal_sex, 'currency', a.currency,
                                                'average_annual_base_pay', a.average_annual_base_pay,
-                                               'figures_from', a.figures_from, 'rounded_to', 100)
+                                               'figures_from', a.figures_from, 'rounded_to', pay_information_round_to())
                             order by a.currency, a.legal_sex), '[]')
     into published
   from pay_information_average a
@@ -523,19 +578,23 @@ begin
   return jsonb_build_object('request_id', r.id, 'person_id', r.person_id, 'requested_at', r.requested_at, 'as_of', r.as_of,
     'due_on', r.due_on, 'days_remaining', r.due_on - current_date, 'overdue', current_date > r.due_on,
     'not_answered_automatically_because', s.routed_reason, 'category_code', s.category_code,
-    'min_cohort', core_suppression_min(), 'pay_definition', pay_information_definition(),
+    'min_cohort', core_suppression_min(), 'auto_min', pay_information_auto_min(), 'pay_definition', pay_information_definition(),
     'averages_as_of', ref,
     'published', published,
     'query', format('select * from rpt_category_pay_by_sex(date %L) where category_code = %L', ref, s.category_code),
-    'note', 'The person already has their own pay, grade range and position. If you give an average, quote only a figure listed '
+    'note', format('The person already has their own pay, grade range and position. For a group with a published average, quote only a figure listed '
             'under published, with the month end it describes (figures_from): those are the figures every colleague in the '
-            'category is given, so nothing can be worked out by comparing your answer with a statement. A group with no '
-            'published average is under the minimum: do not give a figure for it. The query, run with your own rights (the '
-            'read is logged), shows today''s unrounded averages and head counts so you can see why the request came to you; '
+            'category is given, so your answer adds nothing to compare with a statement. A group with no published average '
+            'has fewer than %s people (auto_min), so no figure is given automatically and that part of the answer is yours to '
+            'write. Never give a figure for a group of fewer than %s people (min_cohort). For a group in between, any figure you '
+            'give can be set against what colleagues were told before or are told later, and in a small group the difference '
+            'can be one person''s pay: prefer words or a broad range, keep to what was said to others in the category, and when '
+            'in doubt go through it in person without a figure. The query, run with your own rights (the '
+            'read is logged), shows the unrounded averages and head counts so you can see why the request came to you; '
             'do not quote its output, since a fresh unrounded figure set against a published one can give away one '
-            'colleague''s pay. Answer with hr_pay_information_answer().');
+            'colleague''s pay. Answer with hr_pay_information_answer().', pay_information_auto_min(), core_suppression_min()));
 end $$;
-comment on function hr_pay_information_request(uuid) is 'HR-018: for the person who holds its to-do: why a pay information request was not answered automatically, the category, the due date, the averages published for the category for the request''s month end (the rounded figures colleagues are given, each with the month end it describes; none for a group under the minimum) and a query for context. HR quotes the published figures, never the query''s fresh unrounded ones. No individual pay.';
+comment on function hr_pay_information_request(uuid) is 'HR-018: for the person who holds its to-do: why a pay information request was not answered automatically, the category, the due date, the averages published for the category for the request''s month end (the rounded figures colleagues are given, each with the month end it describes; none for a group under pay_information_auto_min() people, which HR answers by hand) and a query for context. HR quotes the published figures, never the query''s fresh unrounded ones. No individual pay.';
 
 create function hr_pay_information_answer(p_request uuid, p_answer text, p_dry_run boolean default true) returns jsonb
 language plpgsql volatile security definer as $$
@@ -609,7 +668,7 @@ grant select on rpt_pay_information_open to core_app;
 
 do $$ declare f text; begin
   foreach f in array array['rpt_category_pay_by_sex(date)', 'pay_information_cohort(date)', 'pay_information_reference_date(date)',
-                           'pay_information_round(numeric)', 'pay_information_publish(text, text, date)', 'pay_information_guard()', 'pay_information_task_guard()',
+                           'pay_information_round(numeric)', 'pay_information_round_to()', 'pay_information_auto_min()', 'pay_information_publish(text, text, date)', 'pay_information_guard()', 'pay_information_task_guard()',
                            'pay_information_view(pay_information_request)', 'pay_information_definition()',
                            'me_pay_information_request(uuid, boolean)', 'me_pay_information(uuid)',
                            'pay_information_mine_to_answer(uuid)', 'hr_pay_information_request(uuid)',
@@ -619,5 +678,5 @@ do $$ declare f text; begin
   end loop;
 end $$;
 grant execute on function rpt_category_pay_by_sex(date), pay_information_cohort(date), pay_information_reference_date(date),
-  pay_information_round(numeric), pay_information_definition(), me_pay_information_request(uuid, boolean),
+  pay_information_round(numeric), pay_information_round_to(), pay_information_auto_min(), pay_information_definition(), me_pay_information_request(uuid, boolean),
   me_pay_information(uuid), hr_pay_information_request(uuid), hr_pay_information_answer(uuid, text, boolean) to core_app;
