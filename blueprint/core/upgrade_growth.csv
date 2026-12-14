@@ -84,3 +84,7 @@ migration,table,reason
 0070_retention_job.sql,bp_definition,SEC-011 registers retention_batch (one review step for the privacy officer role)
 0070_retention_job.sql,bp_decision_hook,SEC-011 registers retention_batch_decided for the privacy_review step
 0070_retention_job.sql,event_reason_code,SEC-011 adds the reason code retention
+0074_payroll_export.sql,sensitivity_register,HR-010 registers payroll_export_line (employment)
+0074_payroll_export.sql,catalog_column_class,HR-010 register rows (payroll_export_version and payroll_export_line and payroll_export_key) loaded by the policy file migrate.sh applies
+0078_payslips.sql,sensitivity_register,HR-010 registers payslip (compensation)
+0078_payslips.sql,catalog_column_class,HR-010 register rows (payslip) loaded by the policy file migrate.sh applies
