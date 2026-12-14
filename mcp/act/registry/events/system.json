@@ -1810,7 +1810,7 @@
   {
     "type": "pay_information.requested",
     "version": 1,
-    "emitted_by": "core 0071 me_pay_information_request (request_pay_information process)",
+    "emitted_by": "core 0079 me_pay_information_request (request_pay_information process)",
     "subject_type": "person",
     "description": "An employee asked for their pay information. The payload names the request, the as-of date and the due date; no pay figures.",
     "example": {
@@ -1822,7 +1822,7 @@
   {
     "type": "pay_information.answered",
     "version": 1,
-    "emitted_by": "core 0071 me_pay_information_request (automatic statement) and hr_pay_information_answer (a person in HR)",
+    "emitted_by": "core 0079 me_pay_information_request (automatic statement) and hr_pay_information_answer (a person in HR)",
     "subject_type": "person",
     "description": "A pay information request was answered. The payload names who or what answered (automatic, or the person in HR) and when; no pay figures.",
     "example": {

@@ -1,4 +1,4 @@
--- 0071: an employee asks for their pay information and gets a one-page statement, or a person's answer by a due
+-- 0079: an employee asks for their pay information and gets a one-page statement, or a person's answer by a due
 -- date (HR-018, slice 1).
 --
 -- Before: the merit worksheet (0063) shows HR the pay gap by worker category, but nothing serves the individual's
@@ -517,7 +517,7 @@ begin
             jsonb_build_object('request_id', r.id, 'as_of', today, 'due_on', due), null, null, null, inst, null, null, null);
   if reason is null then
     ev := core_insert_event('pay_information.answered', 'person', me, today,
-            jsonb_build_object('request_id', r.id, 'answered_by_kind', 'automatic', 'answered_by', 'me_pay_information_request (core 0071)',
+            jsonb_build_object('request_id', r.id, 'answered_by_kind', 'automatic', 'answered_by', 'me_pay_information_request (core 0079)',
                                'answered_by_person_id', null, 'answered_at', now(), 'as_of', today, 'due_on', due,
                                'averages_given', true),
             null, null, null, inst, null, null, null);

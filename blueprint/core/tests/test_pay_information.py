@@ -1,4 +1,4 @@
-"""HR-018 slice 1 (migration 0071): an employee asks for their pay information and gets a statement, or a person's
+"""HR-018 slice 1 (migration 0079): an employee asks for their pay information and gets a statement, or a person's
 answer by a due date.
 
 Seed people as in test_pay_changes.py: person n has id md5('person:'||n); 42-48 sit in team 18 under manager 18;
@@ -382,7 +382,7 @@ def test_an_agent_previews_only_and_missing_data_goes_to_hr(w):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Review findings on 0071.
+# Review findings on 0079.
 def test_colleagues_either_side_of_one_joiner_get_identical_averages(w):
     # The blocker: with averages worked out on the day each person asked, 85 x average2 - 84 x average1 was the
     # joiner's pay. Now the figures are published once for the month end before and stand for the month.
