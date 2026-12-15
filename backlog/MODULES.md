@@ -38,9 +38,8 @@ Owns: `mcp/`, `api/`, `evals/`.
 |---|---|---|---|---|
 | 1 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | in_progress | yes |
 | 2 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | in_progress | yes |
-| 3 | AI-047 Raise the question-to-SQL score from 40% to the 75% bar | P1 | in_progress | yes |
-| 4 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
-| 5 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | in_progress | yes |
+| 3 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | in_progress | yes |
+| 4 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | in_progress | yes |
 
 ## HR app
 

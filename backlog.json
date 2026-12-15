@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-14",
+ "generated": "2026-12-15",
  "iteration": 3,
  "areas": [
   {
@@ -6364,8 +6364,8 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "in_progress",
-   "evidence": "2026-12-13: #554, #586; open until two nightly runs score 75% or more",
+   "status": "done",
+   "evidence": "2026-12-13: #554, #586; open until two nightly runs score 75% or more; Done 2026-12-15: nightly question-to-SQL 4/5 (12-14) and 5/5 (12-15, run 49429718292); #554, #586, #593, #604 (daily job now fails under 75%)",
    "area": "ai-platform",
    "recommended": false
   },
