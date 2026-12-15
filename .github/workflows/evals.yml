@@ -9,7 +9,8 @@ name: evals
 # AI-039: with no ANTHROPIC_API_KEY (this project holds none: no paid services), the model runs use the site's free
 # Workers AI model through /api/eval-model, authorised by this job's GitHub OIDC token (no secret). A daily run scores a
 # dated sample of the map questions, the live-tool pack and the plain-English SQL box, sized for the free allowance;
-# its scores are reported, not gating, because they measure the free model rather than a change.
+# its map and live scores are reported, not gating, because they measure the free model rather than a change; the
+# plain-English SQL score gates the daily job (AI-047).
 # AI-008: release-gate scores the act-tool scenarios (dry-run diff against the expected diff) and the text-to-SQL
 # cases (result sets on the demo company, as the asking reader) with their reference answers, and fails below the
 # documented minimum or on any failing case tagged scope-leak. It runs on every pull request ci.yml sends here, so
@@ -295,7 +296,8 @@ jobs:
 
   # AI-039: the daily free-model run. A dated sample of each suite on the site's Workers AI model, sized for the free
   # daily allowance (every case is covered over a few days). No secret: the endpoint checks this job's OIDC token.
-  # Scores are reported in the job summary and artifacts, not gating. A run past the allowance is reported as skipped.
+  # Map and live scores are reported in the job summary and artifacts, not gating; plain-English SQL fails the job under
+  # 75% (AI-047), including when Workers AI refuses its requests. A map or live run past the allowance is reported as skipped.
   # AI-011: each map case is traced as an agent run; the job fails if a case has no complete trace.
   # AI-043/AI-046: each suite on the eval share has its own slice (see the steps), so one suite running into the
   # allowance no longer leaves the others unscored, and one suite failing does not stop the next. Samples are stratified by module. Dispatch with daily=true to run it by
