@@ -9,7 +9,8 @@ name: evals
 # AI-039: with no ANTHROPIC_API_KEY (this project holds none: no paid services), the model runs use the site's free
 # Workers AI model through /api/eval-model, authorised by this job's GitHub OIDC token (no secret). A daily run scores a
 # dated sample of the map questions, the live-tool pack and the plain-English SQL box, sized for the free allowance;
-# its scores are reported, not gating, because they measure the free model rather than a change.
+# its map and live scores are reported, not gating, because they measure the free model rather than a change; the
+# plain-English SQL score gates the daily job (AI-047).
 # AI-008: release-gate scores the act-tool scenarios (dry-run diff against the expected diff) and the text-to-SQL
 # cases (result sets on the demo company, as the asking reader) with their reference answers, and fails below the
 # documented minimum or on any failing case tagged scope-leak. It runs on every pull request ci.yml sends here, so
@@ -295,7 +296,8 @@ jobs:
 
   # AI-039: the daily free-model run. A dated sample of each suite on the site's Workers AI model, sized for the free
   # daily allowance (every case is covered over a few days). No secret: the endpoint checks this job's OIDC token.
-  # Scores are reported in the job summary and artifacts, not gating. A run past the allowance is reported as skipped.
+  # Map and live scores are reported in the job summary and artifacts, not gating; plain-English SQL fails the job under
+  # 75% (AI-047), including when Workers AI refuses its requests. A map or live run past the allowance is reported as skipped.
   # AI-011: each map case is traced as an agent run; the job fails if a case has no complete trace.
   # AI-043/AI-046: each suite on the eval share has its own slice (see the steps), so one suite running into the
   # allowance no longer leaves the others unscored, and one suite failing does not stop the next. Samples are stratified by module. Dispatch with daily=true to run it by
@@ -336,11 +338,13 @@ jobs:
         env:
           EVAL_PACK_NEURONS: '3900'
         run: node evals/live/run.mjs --quiet --model workers-ai --sample 6 --seed "$(date -u +%F)" --report-only
-      - name: Plain-English SQL on the free model (dated sample of 5)
+      # AI-047: blocking since 2026-12-15 (two nightlies in a row at or above 75%: 4/5 on 12-14, 5/5 on 12-15). A score
+      # under the minimum fails this step, and the Scorecards step then fails the job; continue-on-error keeps it last.
+      - name: Plain-English SQL on the free model (dated sample of 5, blocking)
         id: nl2sql
         timeout-minutes: 9   # AI-043: a hung pack must not use the job's 30 minutes and skip the next one
         continue-on-error: true
-        run: python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql --sample 5 --seed "$(date -u +%F)" --report-only
+        run: python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql --sample 5 --seed "$(date -u +%F)"
       - name: Scorecards
         if: always()
         env:
@@ -351,7 +355,7 @@ jobs:
           { echo "## Daily free-model run"; echo; echo "| Suite | Step |"; echo "|---|---|"
             echo "| Plain-English SQL | $NL2SQL |"; echo "| Live-tool pack | $LIVE |"; echo "| Map questions | $MAP |"; echo
             cat evals/scorecards/out/*.md 2>/dev/null || true; } >> "$GITHUB_STEP_SUMMARY"
-          # Scores are reported, not gating; a step that crashed (not one that scored low) still fails the job.
+          # Map and live scores are reported, not gating (a crash still fails); plain-English SQL also fails on a low score (AI-047).
           [ "$NL2SQL" = success ] && [ "$LIVE" = success ] && [ "$MAP" = success ]
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

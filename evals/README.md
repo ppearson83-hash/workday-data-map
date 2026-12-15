@@ -142,6 +142,8 @@ Two causes, both fixed in the prompt (`nl2sql/server.mjs`): every view now shows
 
 **Third run (2026-12-14 00:30, after #586): 4 of 5 (80%), the first run at or above the bar.** NL-005 wrote `SELECT DISTINCT from_table, table_name FROM rel`: it followed "add one readable column" with a column rel does not have, and DuckDB refused it. The rule now says the readable column must be listed for the same view, and that a rel answer is the identifier alone.
 
+**Fourth run (2026-12-15 00:30, after #593): 5 of 5.** Two nightlies in a row at or above 75%, so the plain-English SQL step in the daily free-model job is now blocking: a score under 75% fails the job (it no longer passes `--report-only`).
+
 ## Traces (AI-011)
 
 `node evals/run.mjs --model ... --trace` records each case as one agent run in the core's trace tables (the PGlite
