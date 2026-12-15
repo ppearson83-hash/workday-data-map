@@ -336,11 +336,13 @@ jobs:
         env:
           EVAL_PACK_NEURONS: '3900'
         run: node evals/live/run.mjs --quiet --model workers-ai --sample 6 --seed "$(date -u +%F)" --report-only
-      - name: Plain-English SQL on the free model (dated sample of 5)
+      # AI-047: blocking since 2026-12-15 (two nightlies in a row at or above 75%: 4/5 on 12-14, 5/5 on 12-15). A score
+      # under the minimum fails this step, and the Scorecards step then fails the job; continue-on-error keeps it last.
+      - name: Plain-English SQL on the free model (dated sample of 5, blocking)
         id: nl2sql
         timeout-minutes: 9   # AI-043: a hung pack must not use the job's 30 minutes and skip the next one
         continue-on-error: true
-        run: python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql --sample 5 --seed "$(date -u +%F)" --report-only
+        run: python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql --sample 5 --seed "$(date -u +%F)"
       - name: Scorecards
         if: always()
         env:
@@ -351,7 +353,7 @@ jobs:
           { echo "## Daily free-model run"; echo; echo "| Suite | Step |"; echo "|---|---|"
             echo "| Plain-English SQL | $NL2SQL |"; echo "| Live-tool pack | $LIVE |"; echo "| Map questions | $MAP |"; echo
             cat evals/scorecards/out/*.md 2>/dev/null || true; } >> "$GITHUB_STEP_SUMMARY"
-          # Scores are reported, not gating; a step that crashed (not one that scored low) still fails the job.
+          # Map and live scores are reported, not gating (a crash still fails); plain-English SQL also fails on a low score (AI-047).
           [ "$NL2SQL" = success ] && [ "$LIVE" = success ] && [ "$MAP" = success ]
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
