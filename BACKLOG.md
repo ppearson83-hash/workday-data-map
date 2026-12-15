@@ -1,6 +1,6 @@
 # Backlog
 
-Iteration 3, generated 2026-12-14 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-15 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
 419 items from 230 persona wishes (8 personas, 16 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
@@ -1109,7 +1109,7 @@ Personas: cio, caio. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-047 Raise the question-to-SQL score from 40% to the 75% bar
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The first scored nightly gave question-to-SQL 2 of 5 (40%) against a minimum of 75%. Three questions returned SQL that does not contain the reference answer, so the feature gives wrong answers more often than right ones.
 
@@ -1122,7 +1122,7 @@ P1 · value 4 · effort M · build · status in_progress
 - [ ] The gate moves from report-only to blocking once it holds.
 - [ ] Still free: Workers AI only.
 
-Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence: 2026-12-13: #554, #586; open until two nightly runs score 75% or more
+Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence: 2026-12-13: #554, #586; open until two nightly runs score 75% or more; Done 2026-12-15: nightly question-to-SQL 4/5 (12-14) and 5/5 (12-15, run 49429718292); #554, #586, #593, #604 (daily job now fails under 75%)
 
 ### CI-006 Merge the module and sensitivity registers row by row
 
