@@ -27,6 +27,9 @@
     "externalFieldResultAsOfJST",
     "externalFieldResultAsOfPST"
    ],
+   "volatile": [
+    "^lastChangedByUser$"
+   ],
    "name": "all_domain_security_policies",
    "domain": "security",
    "mode": "full",
@@ -146,6 +149,9 @@
     "externalFieldResultAsOfHST",
     "externalFieldResultAsOfJST",
     "externalFieldResultAsOfPST"
+   ],
+   "volatile": [
+    "^lastChangedByUser$"
    ],
    "name": "all_business_process_types",
    "domain": "business_process",
